@@ -87,7 +87,9 @@ input[type=range]:disabled{opacity:.45}
 .sitefoot{max-width:1320px;margin:-90px auto 120px;padding:0 max(16px,3vw);font-size:14px;color:var(--muted)}
 .flybtns{display:flex;gap:6px}
 .secbar{position:absolute;left:10px;right:10px;bottom:8px;z-index:2}
-.secbar .seg{margin:0 0 4px}
+.secbar .seg{margin:0 0 4px;display:inline-flex}
+.secbar .secex{position:absolute;right:0;top:0;min-height:34px;font-size:14px}
+.secbar .secex[aria-pressed=true]{background:var(--ochre);border-color:var(--ochre);color:#1c120d}
 .secbar .seg button{min-height:34px;font-size:14px}
 .secrow{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--panel) 85%,transparent);border:1px solid var(--line);border-radius:12px;padding:0 12px}
 .secrow output{font:700 16px "Barlow Condensed",sans-serif;white-space:nowrap;color:var(--ochre)}
@@ -132,7 +134,7 @@ input[type=range]:disabled{opacity:.45}
           <button id="v3d" aria-pressed="true">3D</button><button id="vplan" aria-pressed="false">Plan</button><button id="vsec" aria-pressed="false">Section</button><button id="vfly" aria-pressed="false">Fly</button>
         </div>
         <button class="btn under" id="flip">Flip</button>
-        <div class="secbar" id="secBar" hidden><div class="seg" id="secArms" role="group" aria-label="Arm"></div>
+        <div class="secbar" id="secBar" hidden><div class="seg" id="secArms" role="group" aria-label="Arm"></div><button class="btn secex" id="secEx" aria-pressed="false">Stretch height ×3</button>
           <div class="secrow"><input type="range" id="secAt" min="0.08" max="0.95" step="0.01" aria-label="Distance along the arm"><output id="secAtOut"></output></div></div>
         <div class="under flybtns" id="flyBtns" hidden><button class="btn" id="replay">Replay</button><button class="btn" id="slow" aria-pressed="false">Slow-mo</button></div>
         <div class="siminfo" id="simInfo" hidden></div>
@@ -1100,7 +1102,7 @@ for (const g of Object.values(CTL)) for (const d of g) FMT[d[0]] = d[5];
 function buildControls() {
   const radial = P.family === 'radial';
   $('shapeHelp').textContent = radial
-    ? 'Blades leave a central hub. Each blade’s leading edge faces the spin.'
+    ? 'Blades leave a central hub. Every blade gets the same shape and section; only the undercut, if you turn it on, goes on the blade you choose. Each blade’s leading edge faces the spin.'
     : 'A bent stick: two arms from an elbow. The lift arm’s outer edge leads; the dingle arm’s inner edge leads.';
   $('armsSeg').innerHTML = radial ? [2,3,4].map(n => `<button data-n="${n}" aria-pressed="${P.arms===n}">${n} blades</button>`).join('') : '';
   $('shapeCtl').innerHTML = (radial ? CTL.shapeR : CTL.shapeV).concat(CTL.shapeAll, radial ? CTL.hubR : CTL.elbowV).map(slider).join('');
@@ -1354,7 +1356,7 @@ function drawPlan() {
 }
 
 // ---------- cross-section of the blade ----------
-const SEC = { arm: 0, at: 0.5 };
+const SEC = { arm: 0, at: 0.5, ex: 1 };
 function secArms() { return model.arms.map((a, i) => ({ i, name: model.radial ? 'Blade ' + (i + 1) : a.name })); }
 function secBar() {
   const arms = secArms(); if (SEC.arm >= arms.length) SEC.arm = 0;
@@ -1362,6 +1364,7 @@ function secBar() {
   $('secAt').value = SEC.at; $('secAtOut').textContent = Math.round(SEC.at * 100) + '% out';
 }
 $('secArms').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SEC.arm = +b.dataset.i; secBar(); draw(); });
+$('secEx').addEventListener('click', () => { SEC.ex = SEC.ex === 1 ? 3 : 1; $('secEx').setAttribute('aria-pressed', SEC.ex === 3); draw(); });
 $('secAt').addEventListener('input', e => { SEC.at = +e.target.value; $('secAtOut').textContent = Math.round(SEC.at * 100) + '% out'; draw(); });
 // the station: a point on the arm's centre-line and the direction toward its leading edge (design space)
 function station() {
@@ -1379,7 +1382,7 @@ function drawSection() {
     if (e.sdf < 0) pts.push([-u, e.H, e.B]);        // leading edge (u > 0) drawn on the left
   }
   if (pts.length < 2) return;
-  const ex = 3, top = 64, bot = 112, x0 = pts[0][0], x1 = pts[pts.length - 1][0], chord = x1 - x0;
+  const ex = SEC.ex, top = 64, bot = 112, x0 = pts[0][0], x1 = pts[pts.length - 1][0], chord = x1 - x0;
   const sc = Math.min((W - 60) / chord, (H - top - bot) / (P.thick * ex + 1)), ox = (W - chord * sc) / 2;
   const base = top + (H - top - bot + P.thick * ex * sc) / 2;
   const X = x => ox + (x - x0) * sc, Y = z => base - z * ex * sc;
@@ -1414,7 +1417,7 @@ function drawSection() {
   // width dimension
   const yd = base + 12; ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(X(x0), yd); ctx.lineTo(X(x1), yd); ctx.moveTo(X(x0), yd - 5); ctx.lineTo(X(x0), yd + 5); ctx.moveTo(X(x1), yd - 5); ctx.lineTo(X(x1), yd + 5); ctx.stroke();
-  ctx.fillStyle = css('--muted'); ctx.fillText(`${chord.toFixed(0)} mm wide · height drawn 3×`, W / 2, yd + 16);
+  ctx.fillStyle = css('--muted'); ctx.fillText(`${chord.toFixed(0)} mm wide · ${ex === 1 ? 'true scale' : 'height drawn 3×'}`, W / 2, yd + 16);
   // airflow arrow: the leading edge meets the air as the boomerang spins
   ctx.strokeStyle = css('--sky'); ctx.lineWidth = 2.5; const ay = top + 22, ax0 = Math.max(16, X(x0) - 40);
   ctx.beginPath(); ctx.moveTo(ax0 - 4, ay); ctx.lineTo(ax0 + 34, ay); ctx.moveTo(ax0 + 26, ay - 6); ctx.lineTo(ax0 + 34, ay); ctx.lineTo(ax0 + 26, ay + 6); ctx.stroke();
