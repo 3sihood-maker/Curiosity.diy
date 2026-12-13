@@ -97,6 +97,29 @@ input[type=text]{font-family:var(--font-head);font-size:1.1rem;font-weight:600}
 .chip{border:1px solid var(--tan);background:var(--card2);color:var(--ink-soft);
   font-size:.8rem;padding:7px 12px;border-radius:20px;cursor:pointer;transition:.12s}
 .chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.check{display:flex;align-items:center;gap:9px;font-size:.86rem;color:var(--ink);margin:0 0 11px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--rust);flex:0 0 auto}
+.sizesum{font-family:var(--font-mono);font-size:.76rem;line-height:1.55;color:var(--ink-soft);
+  background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin:2px 0 10px}
+.sizesum b{color:var(--rust-deep);font-weight:600}
+.szrow{display:grid;grid-template-columns:34px 1fr;gap:4px 10px;align-items:center;
+  border-top:1px dashed var(--line);padding:9px 0}
+.szrow:first-child{border-top:none}
+.szch{grid-row:span 2;font-family:var(--font-head,Fraunces,serif);font-weight:900;font-size:1.5rem;line-height:1;
+  color:var(--ink);text-align:center}
+.szinfo{font-family:var(--font-mono);font-size:.74rem;line-height:1.5;color:var(--ink-soft)}
+.szinfo b{color:var(--ink);font-weight:600}
+.szinfo .warn{color:var(--rust-deep);font-weight:600}
+.szsteps{display:flex;gap:14px;flex-wrap:wrap}
+.szstep{display:flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:.76rem;color:var(--ink-soft)}
+.szstep button{width:30px;height:30px;border-radius:8px;border:1px solid var(--tan);background:var(--card2);
+  color:var(--ink);font-size:1.05rem;line-height:1;cursor:pointer;padding:0}
+.szstep button:disabled{opacity:.35;cursor:default}
+.szstep span{font-size:1.05rem;line-height:1;color:var(--ink)}
+.szstep b{min-width:18px;text-align:center;color:var(--ink);font-weight:600}
+.szstep b.adj{color:var(--rust-deep)}
+.linkbtn{border:none;background:none;padding:0;font-family:var(--font-mono);font-size:.74rem;color:var(--rust-deep);
+  text-decoration:underline;cursor:pointer}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
 .btn{font-family:var(--font-mono);font-size:.8rem;border-radius:10px;padding:11px 15px;cursor:pointer;
   border:1px solid var(--tan);background:var(--card2);color:var(--ink);transition:.12s;flex:1;min-width:120px;
@@ -183,7 +206,7 @@ footer{max-width:1220px;margin:22px auto 0;padding:0 18px;color:var(--ink-faint)
         <p class="glabel">Piece shape</p>
         <div class="row"><label>Tab size</label><input type="range" id="r_tab" min="30" max="150" value="100"><span class="val" id="r_tab_v">1.00</span></div>
         <div class="row"><label>Neck</label><input type="range" id="r_neck" min="60" max="150" value="100"><span class="val" id="r_neck_v">1.00</span></div>
-        <div class="row"><label>Curviness</label><input type="range" id="r_round" min="0" max="100" value="0"><span class="val" id="r_round_v">0.00</span></div>
+        <div class="row"><label>Roundness</label><input type="range" id="r_round" min="0" max="100" value="0"><span class="val" id="r_round_v">0.00</span></div>
         <div class="row"><label>Wobble</label><input type="range" id="r_jit" min="0" max="100" value="35"><span class="val" id="r_jit_v">0.35</span></div>
       </div>
 
@@ -205,7 +228,7 @@ footer{max-width:1220px;margin:22px auto 0;padding:0 18px;color:var(--ink-faint)
     <!-- ---- SHAPED ---- -->
     <div id="ctl-shaped" class="hidden">
       <h2>Shapes &amp; Letters</h2>
-      <p class="hint">Jigsaw pieces clipped to a shape or your own word.</p>
+      <p class="hint">Jigsaw pieces fitted to a shape, or to each letter of your own word or number.</p>
 
       <div class="group">
         <p class="glabel">Boundary</p>
@@ -215,19 +238,20 @@ footer{max-width:1220px;margin:22px auto 0;padding:0 18px;color:var(--ink-faint)
           <div class="chip" data-v="star">Star</div>
           <div class="chip" data-v="hexagon">Hexagon</div>
           <div class="chip" data-v="flower">Flower</div>
-          <div class="chip" data-v="letters">Letters</div>
+          <div class="chip" data-v="letters">Words &amp; numbers</div>
         </div>
       </div>
 
       <div class="group hidden" id="s_textgroup">
-        <p class="glabel">Your word</p>
+        <p class="glabel">Your word or number</p>
         <input type="text" id="s_text" value="PLAY" maxlength="14" spellcheck="false">
         <div class="row" style="margin-top:12px"><label>Font</label><select id="s_font" style="flex:1">
           <option value="block">Block — chunky</option>
           <option value="round">Rounded — chunky</option>
           <option value="serif">Storybook serif</option>
         </select></div>
-        <p class="hint" style="margin:8px 0 0">Block &amp; rounded fonts give the sturdiest pieces. Short words work best.</p>
+        <div class="row" style="margin-top:12px"><label>Letter gap</label><input type="range" id="s_gap" min="-6" max="20" step="0.5" value="2"><span class="val" id="s_gap_v">2 mm</span></div>
+        <p class="hint" style="margin:0">Block &amp; rounded fonts give the sturdiest pieces. Each separate letter or digit is divided evenly on its own &mdash; slide the gap below zero to join a word into one puzzle.</p>
       </div>
 
       <div class="group" id="s_detailgroup">
@@ -242,13 +266,23 @@ footer{max-width:1220px;margin:22px auto 0;padding:0 18px;color:var(--ink-faint)
           <div class="field"><label>Sheet H (mm)</label><input type="number" id="s_h" value="200" min="20" max="900"></div>
         </div>
         <div class="row" style="margin-top:12px"><label>Piece ~mm</label><input type="range" id="s_piece" min="12" max="60" value="26"><span class="val" id="s_piece_v">26</span></div>
+        <div class="row"><label>Min piece</label><input type="range" id="s_min" min="0" max="90" step="5" value="55"><span class="val" id="s_min_v">14 mm</span></div>
+        <label class="check"><input type="checkbox" id="s_snap" checked> Nudge cuts into the gaps between strokes</label>
+      </div>
+
+      <div class="group" id="s_sizegroup">
+        <p class="glabel">Cut sizes &amp; piece tweaks</p>
+        <label class="check"><input type="checkbox" id="s_dims" checked> Show sizes on the preview</label>
+        <div class="sizesum" id="s_sizesum"></div>
+        <div id="s_sizelist"></div>
+        <p class="hint" style="margin:8px 0 4px">Tap &minus; / + to change how many pieces run across (&harr;) or down (&varr;) each one. <button class="linkbtn hidden" id="s_adjreset">Reset tweaks</button></p>
       </div>
 
       <div class="group">
         <p class="glabel">Piece shape</p>
         <div class="row"><label>Tab size</label><input type="range" id="s_tab" min="30" max="150" value="95"><span class="val" id="s_tab_v">0.95</span></div>
         <div class="row"><label>Neck</label><input type="range" id="s_neck" min="60" max="150" value="100"><span class="val" id="s_neck_v">1.00</span></div>
-        <div class="row"><label>Curviness</label><input type="range" id="s_round" min="0" max="100" value="0"><span class="val" id="s_round_v">0.00</span></div>
+        <div class="row"><label>Roundness</label><input type="range" id="s_round" min="0" max="100" value="0"><span class="val" id="s_round_v">0.00</span></div>
         <div class="row"><label>Wobble</label><input type="range" id="s_jit" min="0" max="100" value="30"><span class="val" id="s_jit_v">0.30</span></div>
         <div class="row"><label>Seed</label><input type="number" id="s_seed" value="7" min="0" style="flex:1"></div>
       </div>
@@ -415,7 +449,7 @@ footer{max-width:1220px;margin:22px auto 0;padding:0 18px;color:var(--ink-faint)
 
 <footer>
   <span><a href="https://curiosity.diy" class="homelink">curiosity.diy</a> · the curious puzzle maker</span>
-  <span id="foot_ver">v1.3 · sections 1–4 live · build: sawtooth sp13 · 18 Jul 2026 — if this line is missing you're viewing a cached copy</span>
+  <span id="foot_ver">v1.4 · sections 1–4 live · build: sawtooth sp15 · 13 Dec 2026 — if this line is missing you're viewing a cached copy</span>
 </footer>
 
 <script>
@@ -520,7 +554,7 @@ function roundRectPath(x,y,w,h,r){
     ' L '+f(x2-rTR)+' '+f(y)+(rTR>e?' Q '+f(x2)+' '+f(y)+' '+f(x2)+' '+f(y+rTR):' L '+f(x2)+' '+f(y))+
     ' L '+f(x2)+' '+f(y2-rBR)+(rBR>e?' Q '+f(x2)+' '+f(y2)+' '+f(x2-rBR)+' '+f(y2):' L '+f(x2)+' '+f(y2))+
     ' L '+f(x+rBL)+' '+f(y2)+(rBL>e?' Q '+f(x)+' '+f(y2)+' '+f(x)+' '+f(y2-rBL):' L '+f(x)+' '+f(y2))+
-    ' L '+f(x)+' '+f(y+rTL)+(rTL>e?' Q '+f(x)+' '+f(y)+' '+f(x+rTL):' L '+f(x)+' '+f(y))+' Z';
+    ' L '+f(x)+' '+f(y+rTL)+(rTL>e?' Q '+f(x)+' '+f(y)+' '+f(x+rTL)+' '+f(y):' L '+f(x)+' '+f(y))+' Z';
 }
 // per-corner radius that never reaches the nearest interior cut touching the boundary
 function safeCornerRadii(pts,x,y,w,h,maxR){
@@ -571,64 +605,71 @@ function clipByInside(pl,inside){
 }
 
 /* ---------- letters -> boundary contours via marching squares ---------- */
-function letterField(text,W,H,margin,fontKey){
+function letterField(text,W,H,margin,fontKey,gapMM){
   const res=3; // px per mm
   const gw=Math.round(W*res),gh=Math.round(H*res);
   const cv=document.createElement('canvas');cv.width=gw;cv.height=gh;
   const cx=cv.getContext('2d');cx.fillStyle='#000';cx.fillRect(0,0,gw,gh);
-  cx.fillStyle='#fff';cx.textBaseline='middle';cx.textAlign='center';
+  cx.fillStyle='#fff';cx.textBaseline='alphabetic';cx.textAlign='left';
   const stacks={
     block:w=>'900 '+w+'px "Archivo Black","Arial Black","Helvetica Neue",sans-serif',
     round:w=>'800 '+w+'px "Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif',
     serif:w=>'900 '+w+'px Fraunces,Georgia,serif'
   };
   const face=stacks[fontKey]||stacks.block;
-  let fs=gh*0.9;cx.font=face(fs);
-  const avail=(W-2*margin)*res;
-  let w=cx.measureText(text).width;
-  if(w>avail){fs*=avail/w;cx.font=face(fs);}
-  // vertical fit
-  const m=cx.measureText(text);
-  const ah=(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)||fs;
-  const availH=(H-2*margin)*res;
-  if(ah>availH){fs*=availH/ah;cx.font=face(fs);}
-  cx.fillText(text,gw/2,gh/2);
+  // the gap is a real distance in mm added between neighbouring characters (negative = overlap / join up)
+  const gaps=Math.max(0,text.length-1), gapPx=(gapMM||0)*res, gapTot=gapPx*gaps;
+  const availW=(W-2*margin)*res, availH=(H-2*margin)*res;
+  let fs=100;cx.font=face(fs);
+  let m=cx.measureText(text);
+  const inkH=(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)||fs*0.72;
+  // grow or shrink so the word fills the sheet in whichever direction binds first
+  fs*=Math.max(0.02,Math.min(Math.max(8,availW-gapTot)/Math.max(1,m.width),availH/inkH));
+  cx.font=face(fs); m=cx.measureText(text);
+  const asc=m.actualBoundingBoxAscent||fs*0.72, desc=m.actualBoundingBoxDescent||0;
+  const x0=gw/2-(m.width+gapTot)/2, y0=gh/2+(asc-desc)/2, spans=[];
+  for(let i=0;i<text.length;i++){
+    const ch=text[i]; if(!ch.trim())continue;
+    const cwid=cx.measureText(ch).width;
+    const xi=x0+cx.measureText(text.slice(0,i+1)).width-cwid+i*gapPx;   // prefix through this character keeps the font's own kerning
+    cx.fillText(ch,xi,y0);
+    spans.push({ch,a:xi/res,b:(xi+cwid)/res});
+  }
   const img=cx.getImageData(0,0,gw,gh).data;
-  const inside=p=>{const px=Math.round(p[0]*res),py=Math.round(p[1]*res);
-    if(px<0||py<0||px>=gw||py>=gh)return false;return img[(py*gw+px)*4]>128;};
-  return {inside,gw,gh,res,img};
+  const gv=(x,y)=>(x<0||y<0||x>=gw||y>=gh)?0:img[(y*gw+x)*4];
+  const inside=p=>{const fx=p[0]*res,fy=p[1]*res,x=Math.floor(fx),y=Math.floor(fy),tx=fx-x,ty=fy-y;
+    return ((gv(x,y)*(1-tx)+gv(x+1,y)*tx)*(1-ty)+(gv(x,y+1)*(1-tx)+gv(x+1,y+1)*tx)*ty)>128;};
+  return {inside,gw,gh,res,img,spans};
 }
 function marchingContours(field,iso){
   const {gw,gh,res,img}=field; iso=iso||128;
-  const g=(x,y)=>{if(x<0||y<0||x>=gw||y>=gh)return 0;return img[(y*gw+x)*4];};
-  const segs=[];
-  const T=(x)=>[x+0.5,0],B=(x)=>[x+0.5,1],Lf=[0,0.5],Rf=[1,0.5];
+  const g=(x,y)=>(x<0||y<0||x>=gw||y>=gh)?0:img[(y*gw+x)*4];
+  // a crossing lives on one grid edge: id = 2*(y*gw+x) for the edge to the right of (x,y), +1 for the edge below it
+  const ptOf=id=>{const v=id&1,k=id>>1,x=k%gw,y=(k-x)/gw;
+    if(v){const a=g(x,y),b=g(x,y+1);return [x,y+(iso-a)/(b-a)];}
+    const a=g(x,y),b=g(x+1,y);return [x+(iso-a)/(b-a),y];};
+  const sa=[],sb=[];
   for(let y=0;y<gh-1;y++)for(let x=0;x<gw-1;x++){
     const tl=g(x,y)>iso,tr=g(x+1,y)>iso,br=g(x+1,y+1)>iso,bl=g(x,y+1)>iso;
     const c=(tl?8:0)|(tr?4:0)|(br?2:0)|(bl?1:0);
-    const t=[x+0.5,y],b=[x+0.5,y+1],l=[x,y+0.5],r=[x+1,y+0.5];
-    const tab={1:[[l,b]],2:[[b,r]],3:[[l,r]],4:[[t,r]],5:[[t,l],[b,r]],6:[[t,b]],
-      7:[[t,l]],8:[[t,l]],9:[[t,b]],10:[[t,r],[b,l]],11:[[t,r]],12:[[l,r]],13:[[b,r]],14:[[l,b]]};
-    const e=tab[c];if(e)for(const s of e)segs.push(s);
+    if(c===0||c===15)continue;
+    const t=2*(y*gw+x),b=2*((y+1)*gw+x),l=t+1,r=2*(y*gw+x+1)+1;
+    const tab={1:[l,b],2:[b,r],3:[l,r],4:[t,r],5:[t,l,b,r],6:[t,b],7:[t,l],8:[t,l],9:[t,b],10:[t,r,b,l],11:[t,r],12:[l,r],13:[b,r],14:[l,b]}[c];
+    for(let k=0;k<tab.length;k+=2){sa.push(tab[k]);sb.push(tab[k+1]);}
   }
-  // chain segments into loops using endpoint hash
-  const key=p=>Math.round(p[0]*2)+','+Math.round(p[1]*2);
   const map=new Map();
-  segs.forEach((s,i)=>{for(const end of[0,1]){const k=key(s[end]);if(!map.has(k))map.set(k,[]);map.get(k).push(i);}});
-  const used=new Array(segs.length).fill(false);
-  const loops=[];
-  for(let i=0;i<segs.length;i++){
+  for(let i=0;i<sa.length;i++){for(const id of [sa[i],sb[i]]){let a=map.get(id);if(!a){a=[];map.set(id,a);}a.push(i);}}
+  const used=new Uint8Array(sa.length), loops=[];
+  for(let i=0;i<sa.length;i++){
     if(used[i])continue;
-    const loop=[segs[i][0],segs[i][1]];used[i]=true;let cur=segs[i][1];
-    for(let guard=0;guard<segs.length+2;guard++){
-      const cand=map.get(key(cur))||[];let nx=-1,pt=null;
-      for(const j of cand){if(used[j])continue;
-        if(key(segs[j][0])===key(cur)){nx=j;pt=segs[j][1];break;}
-        if(key(segs[j][1])===key(cur)){nx=j;pt=segs[j][0];break;}}
-      if(nx<0)break;used[nx]=true;loop.push(pt);cur=pt;
-      if(key(cur)===key(loop[0]))break;
+    used[i]=1; const first=sa[i]; let cur=sb[i]; const ids=[first,cur];
+    for(let guard=0;guard<sa.length+2&&cur!==first;guard++){
+      let nx=-1; for(const j of (map.get(cur)||[])){if(!used[j]){nx=j;break;}}
+      if(nx<0)break; used[nx]=1; cur=(sa[nx]===cur)?sb[nx]:sa[nx]; ids.push(cur);
     }
-    if(loop.length>8)loops.push(loop.map(p=>[p[0]/res,p[1]/res]));
+    if(ids.length>8){const loop=ids.map(id=>{const p=ptOf(id);return [p[0]/res,p[1]/res];});
+      if(cur!==first)loop.push(loop[0].slice());
+      loops.push(loop);}
   }
   return loops.map(chaikin).map(l=>decimate(l,0.25));
 }
@@ -660,7 +701,7 @@ function buildRegular(o){
   }
   return {paths,w:o.w,h:o.h,pieces:o.cols*o.rows,bpaths:(o.frame?[0,1]:[0])};
 }
-function buildShaped(o){
+function buildShapedLegacy(o){
   const rnd=mulberry32((o.seed|0)+1);
   const margin=Math.max(6,o.piece*0.4);
   const cols=Math.max(2,Math.round(o.w/o.piece)), rows=Math.max(2,Math.round(o.h/o.piece));
@@ -668,7 +709,7 @@ function buildShaped(o){
   const lines=gridLines(0,0,o.w,o.h,cols,rows,o.tab,(o.neck||1),o.jit,rnd,o.round);
   const paths=[]; let inside, boundaryPaths=[];
   if(o.shape==='letters'){
-    const field=letterField((o.text||'PLAY').toUpperCase(),o.w,o.h,margin,o.font);
+    const field=letterField((o.text||'PLAY').toUpperCase(),o.w,o.h,margin,o.font,o.gap);
     inside=field.inside;
     boundaryPaths=marchingContours(field).map(l=>polyToPath(l,true));
   }else{
@@ -688,6 +729,362 @@ function buildShaped(o){
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(inside([(c+0.5)*cw,(r+0.5)*ch]))pieces++;
   const bpaths=[]; for(let i=paths.length-boundaryPaths.length;i<paths.length;i++)bpaths.push(i);
   return {paths,w:o.w,h:o.h,pieces:Math.max(pieces,1),bcount:boundaryPaths.length,bpaths};
+}
+
+/* ==============================================================
+   SMART SHAPED BUILDER
+   Every separate island of material (each letter, digit or shape)
+   gets its OWN grid fitted to its own width & height, so pieces
+   are even across that letter. Cut lines nudge into gaps between
+   strokes, each cut carries one tab centred on the stroke it
+   crosses, and pieces under the minimum are merged into a
+   neighbour. Piece sizes are measured from the real regions.
+=================================================================*/
+function sbField(o,margin){
+  if(o.shape==='letters'){
+    const fld=letterField((o.text||'PLAY').toUpperCase(),o.w,o.h,margin,o.font,o.gap);
+    fld.contours=marchingContours(fld);
+    fld.exact=fld.inside;
+    return fld;
+  }
+  const poly=fitPoly(shapePoly(o.shape,o.detail),o.w,o.h,margin);
+  const res=Math.max(1,Math.min(3,Math.sqrt(4e6/(o.w*o.h))));
+  const gw=Math.round(o.w*res),gh=Math.round(o.h*res);
+  const cv=document.createElement('canvas');cv.width=gw;cv.height=gh;
+  const cx=cv.getContext('2d');cx.fillStyle='#000';cx.fillRect(0,0,gw,gh);
+  cx.fillStyle='#fff';cx.beginPath();
+  for(let i=0;i<poly.length;i++){const X=poly[i][0]*res+0.5,Y=poly[i][1]*res+0.5;if(i)cx.lineTo(X,Y);else cx.moveTo(X,Y);}
+  cx.closePath();cx.fill();
+  return {gw,gh,res,img:cx.getImageData(0,0,gw,gh).data,contours:[poly],exact:p=>pip(p,poly),spans:null};
+}
+function sbGrid(fld){
+  const ds=Math.max(1,Math.ceil(Math.sqrt(fld.gw*fld.gh/9e5)));
+  const aw=Math.floor((fld.gw-1)/ds)+1, ah=Math.floor((fld.gh-1)/ds)+1;
+  const am=new Uint8Array(aw*ah), img=fld.img, gw=fld.gw;
+  for(let y=0;y<ah;y++){const row=y*ds*gw;for(let x=0;x<aw;x++)if(img[(row+x*ds)*4]>128)am[y*aw+x]=1;}
+  return {aw,ah,am,ares:fld.res/ds};
+}
+// 4-connected region labelling; bar (optional) = barrier pixels that block the fill
+function sbLabel(am,aw,ah,bar){
+  const N=aw*ah, lab=new Int32Array(N), st=new Int32Array(N), reg=[null]; let n=0;
+  for(let i=0;i<N;i++){
+    if(!am[i]||lab[i]||(bar&&bar[i]))continue;
+    n++; let sp=0; st[sp++]=i; lab[i]=n;
+    let a=0,x0=aw,y0=ah,x1=-1,y1=-1,sx=0,sy=0;
+    while(sp){
+      const p=st[--sp], x=p%aw, y=(p-x)/aw; a++; sx+=x; sy+=y;
+      if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+      let q;
+      if(x>0){q=p-1;if(am[q]&&!lab[q]&&!(bar&&bar[q])){lab[q]=n;st[sp++]=q;}}
+      if(x<aw-1){q=p+1;if(am[q]&&!lab[q]&&!(bar&&bar[q])){lab[q]=n;st[sp++]=q;}}
+      if(y>0){q=p-aw;if(am[q]&&!lab[q]&&!(bar&&bar[q])){lab[q]=n;st[sp++]=q;}}
+      if(y<ah-1){q=p+aw;if(am[q]&&!lab[q]&&!(bar&&bar[q])){lab[q]=n;st[sp++]=q;}}
+    }
+    reg.push({a,x0,y0,x1,y1,cx:sx/a,cy:sy/a,first:i});
+  }
+  return {lab,n,reg};
+}
+// 3-4 chamfer distance (x3, in pixels) to the nearest zero pixel; the image border counts as zero
+function sbChamfer(src,aw,ah){
+  const N=aw*ah, d=new Uint16Array(N);
+  for(let i=0;i<N;i++)d[i]=src[i]?60000:0;
+  for(let y=0;y<ah;y++)for(let x=0;x<aw;x++){
+    const i=y*aw+x; let v=d[i]; if(!v)continue;
+    v=Math.min(v, x>0?d[i-1]+3:3);
+    if(y>0){v=Math.min(v,d[i-aw]+3); if(x>0)v=Math.min(v,d[i-aw-1]+4); if(x<aw-1)v=Math.min(v,d[i-aw+1]+4);} else v=Math.min(v,3);
+    d[i]=v;
+  }
+  for(let y=ah-1;y>=0;y--)for(let x=aw-1;x>=0;x--){
+    const i=y*aw+x; let v=d[i]; if(!v)continue;
+    v=Math.min(v, x<aw-1?d[i+1]+3:3);
+    if(y<ah-1){v=Math.min(v,d[i+aw]+3); if(x<aw-1)v=Math.min(v,d[i+aw+1]+4); if(x>0)v=Math.min(v,d[i+aw-1]+4);} else v=Math.min(v,3);
+    d[i]=v;
+  }
+  return d;
+}
+function sbPlot(buf,aw,ah,pts,ares,val){
+  let px=Math.round(pts[0][0]*ares),py=Math.round(pts[0][1]*ares);
+  for(let i=1;i<pts.length;i++){
+    const qx=Math.round(pts[i][0]*ares),qy=Math.round(pts[i][1]*ares);
+    const dx=Math.abs(qx-px),dy=Math.abs(qy-py),sx=px<qx?1:-1,sy=py<qy?1:-1; let err=dx-dy,x=px,y=py;
+    for(;;){
+      if(x>=0&&y>=0&&x<aw&&y<ah)buf[y*aw+x]=val;
+      if(x===qx&&y===qy)break;
+      const e2=2*err; if(e2>-dy){err-=dy;x+=sx;} if(e2<dx){err+=dx;y+=sy;}
+    }
+    px=qx;py=qy;
+  }
+}
+// positions of the n-1 interior cut lines across [lo,hi]; hist[px] = material crossed by a line at that pixel
+function sbLines(n,lo,hi,hist,ares,snap){
+  const cell=(hi-lo)/n, out=[]; if(n<2)return out;
+  let sum=0,cnt=0; const a=Math.round(lo*ares),b=Math.round(hi*ares);
+  for(let t=a;t<=b;t++){const v=hist[t]||0;if(v){sum+=v;cnt++;}}
+  const mean=cnt?sum/cnt/ares:1, rad=Math.max(1,Math.round(2*ares));
+  const H=t=>hist[t]||0, lim=Math.max(4,0.06*mean*ares), reach=Math.round(1.6*ares);
+  const flat=t=>{for(let i=-2;i<=2;i++){if(Math.abs(H(t+i+1)-H(t+i))>lim)return false;}return true;};
+  const lenAt=pos=>{let m=0;const c=Math.round(pos*ares);for(let t=c-rad;t<=c+rad;t++){const v=hist[t]||0;if(v>m)m=v;}return m/ares;};
+  for(let j=1;j<n;j++){
+    const base=lo+cell*j; let best=base;
+    if(snap){
+      const maxS=0.33*cell, L0=lenAt(base)/mean; let bc=L0,bs=0;
+      for(let s=-maxS;s<=maxS+1e-9;s+=0.5){const c=lenAt(base+s)/mean+0.35*(s/maxS)*(s/maxS);if(c<bc-1e-9){bc=c;bs=s;}}
+      if(L0-bc>=0.12)best=base+bs;
+    }
+    const c=Math.round(best*ares); best=c/ares;               // sit exactly on a mask row/column so the cut matches what was measured
+    if(!flat(c)){for(let d=1;d<=reach;d++){if(flat(c+d)){best=(c+d)/ares;break;}if(flat(c-d)){best=(c-d)/ares;break;}}}
+    out.push(best);
+  }
+  return out;
+}
+function sbTabOK(pts,A,dir,C){
+  const {aw,ah,am,ares,dOut,occ}=C, clr=C.clr3, r=C.occR;
+  for(const p of pts){
+    const perp=Math.abs((p[0]-A[0])*dir[1]-(p[1]-A[1])*dir[0]);
+    if(perp<0.5)continue;                                   // baseline flank: fine by construction
+    const x=Math.round(p[0]*ares),y=Math.round(p[1]*ares);
+    if(x<r||y<r||x>=aw-r||y>=ah-r)return false;
+    const i=y*aw+x;
+    if(!am[i]||dOut[i]<clr)return false;                    // too near (or through) the outline
+    for(let yy=-r;yy<=r;yy++){const b=i+yy*aw;for(let xx=-r;xx<=r;xx++)if(occ[b+xx])return false;}  // too near another cut
+  }
+  return true;
+}
+// one cut between A and B (mm). endA/endB: 'edge' = runs out through the outline, 'node' = meets another cut line
+function sbUnit(A,B,endA,endB,cellPerp,C){
+  const o=C.o, rnd=C.rnd, L=Math.hypot(B[0]-A[0],B[1]-A[1]), dir=[(B[0]-A[0])/L,(B[1]-A[1])/L];
+  const s0=rnd()>0.5?1:-1, jp=(rnd()-0.5)*0.05*o.jit, kj=1+(rnd()-0.5)*0.12*o.jit;
+  const u={A,B,endA,endB,dir,L,segs:null,tab:false,active:true,pts:null};
+  if(L>=C.tabMinSpan){
+    // keep the tab near its usual absolute size on short spans, but never crowd the next cut line
+    let k=Math.min(o.tab*kj*C.ref/L, 1.6, 0.42*cellPerp/(0.38*L));
+    const full=(endA==='node'&&endB==='node');
+    outer:for(const sc of [1,0.74,0.55])for(const s of [s0,-s0]){
+      const kk=k*sc; if(0.3*kk*L<3.4)continue;
+      const segs=tabSegments(A,B,s,kk,o.neck||1,full?jp:0,o.round);
+      const pts=lineToPolyline({start:A,segs},10);
+      if(sbTabOK(pts,A,dir,C)){u.segs=segs;u.tab=true;u.core=pts;break outer;}
+    }
+  }
+  if(!u.segs){u.segs=[{type:'L',p:B.slice()}];u.core=[A.slice(),B.slice()];}
+  // raster polyline runs a little past any outline end so the barrier never leaks
+  const pad=2.4/C.ares+0.3, pts=[];
+  if(endA==='edge')pts.push([A[0]-dir[0]*pad,A[1]-dir[1]*pad]);
+  for(const p of u.core)pts.push(p);
+  if(endB==='edge')pts.push([B[0]+dir[0]*pad,B[1]+dir[1]*pad]);
+  u.pts=pts;
+  sbPlot(C.occ,C.aw,C.ah,u.core,C.ares,1);
+  return u;
+}
+// exact point where a cut leaves the outline. Walk outward in small steps from an inside point (so a narrow
+// gap can't be jumped), then bisect. If the fine outline disagrees with the pixel mask, stay at the mask's edge.
+function sbExit(P,dirOut,C,maxIn){
+  const ex=C.exact, h=0.2, at=t=>[P[0]+dirOut[0]*t,P[1]+dirOut[1]*t];
+  // best answer: where this cut actually crosses the outline path that gets exported
+  const hit=sbRayHit(P,dirOut,-maxIn,3,C.segIdx);
+  if(hit!==null)return at(hit+0.05);
+  let tin=null;
+  for(let t=0;t>=-maxIn-1e-9;t-=h){if(ex(at(t))){tin=t;break;}}   // nearest inside point, stepping back along the cut
+  if(tin===null)return at(0.5/C.ares);
+  let tout=null;
+  for(let t=tin+h;t<=tin+2.6;t+=h){if(!ex(at(t))){tout=t;break;}tin=t;}
+  if(tout===null)return at(0.5/C.ares);
+  for(let k=0;k<18;k++){const m=(tin+tout)/2;if(ex(at(m)))tin=m;else tout=m;}
+  return at(tout+0.12);                                           // a hair past the outline so the cut never stops short
+}
+const sbKey=p=>p[0].toFixed(3)+','+p[1].toFixed(3);
+// outline segments bucketed on a coarse grid, for fast cut-meets-outline queries
+function sbSegIndex(contours,cell){
+  const m=new Map();
+  contours.forEach(pl=>{for(let i=0;i<pl.length-1;i++){const a=pl[i],b=pl[i+1];
+    const x0=Math.floor(Math.min(a[0],b[0])/cell),x1=Math.floor(Math.max(a[0],b[0])/cell),
+          y0=Math.floor(Math.min(a[1],b[1])/cell),y1=Math.floor(Math.max(a[1],b[1])/cell);
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x+','+y;let v=m.get(k);if(!v){v=[];m.set(k,v);}v.push(a,b);}}});
+  return {m,cell};
+}
+// parameter t (mm along dir from P, within [t0,t1]) of the outline crossing nearest to P, or null
+function sbRayHit(P,dir,t0,t1,idx){
+  if(!idx)return null;
+  const ax=P[0]+dir[0]*t0,ay=P[1]+dir[1]*t0,bx=P[0]+dir[0]*t1,by=P[1]+dir[1]*t1,c=idx.cell;
+  let best=null;
+  for(let x=Math.floor(Math.min(ax,bx)/c);x<=Math.floor(Math.max(ax,bx)/c);x++)
+   for(let y=Math.floor(Math.min(ay,by)/c);y<=Math.floor(Math.max(ay,by)/c);y++){
+    const v=idx.m.get(x+','+y); if(!v)continue;
+    for(let i=0;i<v.length;i+=2){const p=v[i],q=v[i+1],ex=q[0]-p[0],ey=q[1]-p[1],den=dir[0]*ey-dir[1]*ex;
+      if(Math.abs(den)<1e-9)continue;
+      const wx=p[0]-P[0],wy=p[1]-P[1],t=(wx*ey-wy*ex)/den,u=(wx*dir[1]-wy*dir[0])/den;
+      if(u<-1e-6||u>1+1e-6||t<t0||t>t1)continue;
+      if(best===null||Math.abs(t)<Math.abs(best))best=t;}}
+  return best;
+}
+function sbUnitPath(u,C){
+  let start=u.A, segs=u.segs.slice();
+  const lone=p=>(C.nodeUse.get(sbKey(p))||0)<2;
+  const maxIn=Math.min(1.5,u.L*(u.tab?0.15:0.45));               // how far back along the straight flank we may look
+  if(u.endA==='edge'||lone(u.A))start=sbExit(u.A,[-u.dir[0],-u.dir[1]],C,maxIn);
+  if(u.endB==='edge'||lone(u.B))segs[segs.length-1]={type:'L',p:sbExit(u.B,u.dir,C,maxIn)};
+  return lineToPath({start,segs});
+}
+function buildShapedSmart(o){
+  const rnd=mulberry32((o.seed|0)+1);
+  const margin=Math.max(6,o.piece*0.4);
+  const fld=sbField(o,margin);
+  const G=sbGrid(fld), {aw,ah,am,ares}=G, N=aw*ah;
+  const comp=sbLabel(am,aw,ah,null);
+  const dOut=sbChamfer(am,aw,ah);
+  const occ=new Uint8Array(N);
+  const C={o,rnd,aw,ah,am,ares,dOut,occ,exact:fld.exact,ref:o.piece,
+           clr3:Math.round(1.4*ares*3),occR:Math.max(2,Math.ceil(1.3*ares)),tabMinSpan:Math.max(8,o.piece*0.3)};
+  const minSide=(o.minPct||0)/100*o.piece;
+  // ---- islands, in reading order ----
+  let islands=[];
+  for(let id=1;id<=comp.n;id++){
+    const r=comp.reg[id]; if(r.a/(ares*ares)<3)continue;          // ignore specks
+    islands.push({id,r,x0:r.x0/ares,y0:r.y0/ares,x1:r.x1/ares,y1:r.y1/ares});
+  }
+  // name each island after the character(s) it belongs to (letters that touch share one island)
+  islands.forEach(is=>{is.ci=null;is.label='';if(!fld.spans||!fld.spans.length)return;
+    const cx=(is.x0+is.x1)/2;let best=0,bd=1e9;const inside=[];
+    fld.spans.forEach((s,i)=>{const m=(s.a+s.b)/2;if(m>=is.x0-0.5&&m<=is.x1+0.5)inside.push(i);
+      const d=cx<s.a?s.a-cx:(cx>s.b?cx-s.b:0);if(d<bd){bd=d;best=i;}});
+    if(inside.length){is.ci=inside[0];is.label=inside.map(i=>fld.spans[i].ch).join('');}
+    else{is.ci=best;is.label=fld.spans[best].ch;}});
+  islands.sort((p,q)=>(p.ci!==q.ci&&p.ci!=null?p.ci-q.ci:(Math.abs(p.x0-q.x0)>1?p.x0-q.x0:p.y0-q.y0)));
+  // ---- cuts ----
+  const units=[];
+  islands.forEach((is,idx)=>{
+    const bw=is.x1-is.x0, bh=is.y1-is.y0, adj=(o.adj&&o.adj[idx])||[0,0];
+    is.cols=Math.max(1,Math.min(40,Math.round(bw/o.piece)+adj[0]));
+    is.rows=Math.max(1,Math.min(40,Math.round(bh/o.piece)+adj[1]));
+    is.baseCols=Math.max(1,Math.round(bw/o.piece)); is.baseRows=Math.max(1,Math.round(bh/o.piece));
+    const rowLen=new Int32Array(ah), colLen=new Int32Array(aw), lab=comp.lab;
+    let maxD=0;
+    for(let y=is.r.y0;y<=is.r.y1;y++)for(let x=is.r.x0;x<=is.r.x1;x++){const i=y*aw+x;
+      if(lab[i]===is.id){rowLen[y]++;colLen[x]++;if(dOut[i]>maxD)maxD=dOut[i];}}
+    is.stroke=2*maxD/3/ares;                                       // widest part of the island (mm)
+    const ys=sbLines(is.rows,is.y0,is.y1,rowLen,ares,o.snap!==false);
+    const xs=sbLines(is.cols,is.x0,is.x1,colLen,ares,o.snap!==false);
+    is.xs=xs; is.ys=ys;
+    const gapOf=(arr,j,lo,hi)=>Math.min(arr[j]-(j>0?arr[j-1]:lo),(j<arr.length-1?arr[j+1]:hi)-arr[j]);
+    const inIs=(x,y)=>x>=0&&y>=0&&x<aw&&y<ah&&lab[y*aw+x]===is.id;
+    // horizontal lines
+    ys.forEach((yv,li)=>{
+      const py=Math.round(yv*ares), perp=gapOf(ys,li,is.y0,is.y1);
+      let x=is.r.x0;
+      while(x<=is.r.x1){
+        if(!inIs(x,py)){x++;continue;}
+        let xe=x; while(xe+1<=is.r.x1&&inIs(xe+1,py))xe++;
+        const brk=[x/ares]; xs.forEach(xv=>{const pxv=xv*ares;if(pxv>x+1&&pxv<xe-1)brk.push(xv);}); brk.push(xe/ares);
+        for(let k=0;k<brk.length-1;k++){
+          if(brk[k+1]-brk[k]<0.05)continue;
+          const u=sbUnit([brk[k],yv],[brk[k+1],yv],k===0?'edge':'node',k===brk.length-2?'edge':'node',perp,C);
+          u.is=idx; units.push(u);
+        }
+        x=xe+1;
+      }
+    });
+    // vertical lines
+    xs.forEach((xv,li)=>{
+      const px=Math.round(xv*ares), perp=gapOf(xs,li,is.x0,is.x1);
+      let y=is.r.y0;
+      while(y<=is.r.y1){
+        if(!inIs(px,y)){y++;continue;}
+        let ye=y; while(ye+1<=is.r.y1&&inIs(px,ye+1))ye++;
+        const brk=[y/ares]; ys.forEach(yv=>{const pyv=yv*ares;if(pyv>y+1&&pyv<ye-1)brk.push(yv);}); brk.push(ye/ares);
+        for(let k=0;k<brk.length-1;k++){
+          if(brk[k+1]-brk[k]<0.05)continue;
+          const u=sbUnit([xv,brk[k]],[xv,brk[k+1]],k===0?'edge':'node',k===brk.length-2?'edge':'node',perp,C);
+          u.is=idx; units.push(u);
+        }
+        y=ye+1;
+      }
+    });
+  });
+  // ---- measure the real pieces; merge any that are too small or too thin ----
+  const bar=new Int32Array(N), px2=ares*ares, crumb=Math.max(5,0.6*px2);
+  let L=null, D=null, adjOf=null;
+  const measure=()=>{
+    bar.fill(0);
+    units.forEach((u,i)=>{if(u.active)sbPlot(bar,aw,ah,u.pts,ares,i+1);});
+    L=sbLabel(am,aw,ah,bar); D=sbChamfer(L.lab,aw,ah);
+    for(let r=1;r<=L.n;r++)L.reg[r].inr=0;
+    for(let i=0;i<N;i++){const l=L.lab[i];if(l&&D[i]>L.reg[l].inr)L.reg[l].inr=D[i];}
+    adjOf=units.map(()=>new Map());
+    for(let i=0;i<N;i++){const b=bar[i];if(!b||!am[i])continue;const m=adjOf[b-1],x=i%aw;
+      let l;
+      if(x>0&&(l=L.lab[i-1]))m.set(l,(m.get(l)||0)+1);
+      if(x<aw-1&&(l=L.lab[i+1]))m.set(l,(m.get(l)||0)+1);
+      if(i>=aw&&(l=L.lab[i-aw]))m.set(l,(m.get(l)||0)+1);
+      if(i<N-aw&&(l=L.lab[i+aw]))m.set(l,(m.get(l)||0)+1);
+    }
+  };
+  const islandOfReg=r=>comp.lab[L.reg[r].first];
+  const strokeOf=new Map(); islands.forEach(is=>strokeOf.set(is.id,is.stroke));
+  let rounds=0;
+  for(let round=0;round<120;round++){
+    rounds++;
+    measure();
+    let changed=false;
+    // a cut with the same piece on both sides separates nothing: drop it
+    units.forEach((u,i)=>{if(!u.active)return;let big=0;adjOf[i].forEach((c,l)=>{if(L.reg[l].a>=crumb)big++;});
+      if(big<2){u.active=false;changed=true;}});
+    if(minSide>0){
+      const bad=[];
+      for(let r=1;r<=L.n;r++){const g=L.reg[r]; if(g.a<crumb)continue;
+        const area=g.a/px2, thick=2*g.inr/3/ares, lim=Math.min(0.62*minSide,0.5*(strokeOf.get(islandOfReg(r))||1e9));
+        if(area<minSide*minSide||thick<lim)bad.push(r);}
+      bad.sort((p,q)=>L.reg[p].a-L.reg[q].a);
+      const touched=new Set();
+      for(const r of bad){
+        if(touched.has(r))continue;
+        let best=-1,bScore=-1,bOther=0,maxB=0;
+        const cand=[];
+        units.forEach((u,i)=>{if(!u.active)return;const m=adjOf[i],mine=m.get(r);if(!mine)return;
+          m.forEach((c,l)=>{if(l!==r&&L.reg[l].a>=crumb){const sh=Math.min(mine,c);cand.push([i,l,sh]);if(sh>maxB)maxB=sh;}});});
+        for(const [i,l,sh] of cand){
+          if(sh<0.3*maxB||touched.has(l))continue;
+          const score=1/L.reg[l].a;                               // merge into the smaller neighbour → evens sizes
+          if(score>bScore){bScore=score;best=i;bOther=l;}
+        }
+        if(best>=0){units[best].active=false;touched.add(r);touched.add(bOther);changed=true;}
+      }
+    }
+    if(!changed)break;
+  }
+  // safety net: whatever happened above, finish with no cut that fails to separate two pieces
+  for(let g=0;g<30;g++){
+    measure(); let cut=false;
+    units.forEach((u,i)=>{if(!u.active)return;let big=0;adjOf[i].forEach((c,l)=>{if(L.reg[l].a>=crumb)big++;});if(big<2){u.active=false;cut=true;}});
+    if(!cut)break;
+  }
+  // ---- output ----
+  const paths=[]; C.nodeUse=new Map(); C.segIdx=sbSegIndex(fld.contours,4);
+  units.forEach(u=>{if(!u.active)return;for(const [p,e] of [[u.A,u.endA],[u.B,u.endB]])if(e==='node'){const k=sbKey(p);C.nodeUse.set(k,(C.nodeUse.get(k)||0)+1);}});
+  units.forEach(u=>{if(u.active)paths.push(sbUnitPath(u,C));});
+  const nb=fld.contours.length;
+  fld.contours.forEach(l=>paths.push(polyToPath(l,true)));
+  const bpaths=[];for(let i=paths.length-nb;i<paths.length;i++)bpaths.push(i);
+  // ---- sizes ----
+  let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;
+  fld.contours.forEach(l=>l.forEach(p=>{if(p[0]<bx0)bx0=p[0];if(p[0]>bx1)bx1=p[0];if(p[1]<by0)by0=p[1];if(p[1]>by1)by1=p[1];}));
+  const byIs=new Map(); islands.forEach((is,idx)=>{is.pieces=[];byIs.set(is.id,is);is.idx=idx;});
+  let total=0, smallest=null;
+  for(let r=1;r<=L.n;r++){const g=L.reg[r]; if(g.a<crumb)continue; const is=byIs.get(islandOfReg(r)); if(!is)continue;
+    const pc={area:g.a/px2,w:(g.x1-g.x0+1)/ares,h:(g.y1-g.y0+1)/ares,cx:g.cx/ares,cy:g.cy/ares,thick:2*g.inr/3/ares};
+    is.pieces.push(pc); total++;
+    if(!smallest||pc.area<smallest.area)smallest=pc;
+  }
+  const comps=islands.map(is=>{
+    const ps=is.pieces.slice().sort((a,b)=>a.area-b.area), lo=ps[0], hi=ps[ps.length-1];
+    return {idx:is.idx,label:is.label,w:is.x1-is.x0,h:is.y1-is.y0,
+      cols:is.cols,rows:is.rows,baseCols:is.baseCols,baseRows:is.baseRows,n:ps.length,lo,hi,x0:is.x0,y0:is.y0,x1:is.x1,y1:is.y1};
+  });
+  return {paths,w:o.w,h:o.h,pieces:Math.max(total,1),exactCount:true,bcount:nb,bpaths,
+          dims:{x0:bx0,y0:by0,x1:bx1,y1:by1},comps,smallest,minSide,rounds,units:o.debug?units:null};
+}
+function buildShaped(o){
+  try{return buildShapedSmart(o);}
+  catch(e){console.warn('smart layout failed, using plain grid:',e);return buildShapedLegacy(o);}
 }
 
 const APER={nv:1124,ea:[0,0,1,2,2,3,4,4,5,6,7,7,8,9,9,10,11,12,12,14,14,16,17,17,18,19,20,21,22,24,25,25,26,27,28,28,29,30,30,31,33,34,35,35,36,37,37,38,39,39,41,42,43,43,44,45,45,45,46,47,49,50,50,51,52,53,53,54,54,55,57,58,58,59,60,60,61,62,62,63,65,66,67,68,68,69,70,72,73,73,74,75,76,78,79,79,80,81,81,82,83,84,84,84,85,87,88,89,90,91,93,94,95,96,96,97,97,98,100,101,101,102,103,104,104,105,107,108,108,108,109,110,111,112,112,113,115,116,116,116,117,118,119,121,122,122,123,124,124,125,126,126,127,129,130,131,132,132,133,134,136,136,137,138,139,139,140,141,142,143,145,146,146,147,148,148,150,150,151,152,153,153,154,154,155,156,157,157,160,161,162,163,163,163,164,165,167,168,169,169,171,172,172,173,173,174,175,176,177,177,177,178,180,181,181,182,183,184,184,186,187,187,188,189,190,190,191,191,192,194,195,195,196,198,199,199,200,201,202,202,203,204,204,204,205,207,208,209,209,210,211,212,213,214,214,215,216,216,217,218,218,220,221,222,222,223,224,224,224,225,226,228,229,230,231,231,232,233,235,235,236,237,238,238,239,241,241,243,243,244,245,246,247,249,250,250,251,252,253,253,254,255,255,256,258,259,260,260,261,262,262,264,265,266,266,267,268,268,268,269,270,272,272,273,274,275,275,276,277,277,278,280,281,281,282,283,283,284,285,285,286,288,289,290,291,291,292,293,295,296,296,297,298,299,301,302,303,303,304,305,305,306,308,309,309,310,311,312,313,314,315,316,316,317,318,319,319,321,322,323,324,324,324,326,327,327,328,329,330,330,330,331,333,334,335,335,336,338,339,340,340,341,342,342,344,345,346,347,347,348,348,349,351,352,352,353,354,355,355,355,356,358,359,359,360,361,361,362,363,364,364,366,367,368,369,370,371,372,373,373,373,374,375,376,376,378,379,379,380,381,382,382,383,384,384,384,385,387,388,389,389,390,391,393,394,394,395,396,397,397,398,399,399,401,402,402,403,404,406,407,408,408,409,410,410,410,411,412,414,415,416,417,417,418,419,421,422,423,424,425,427,427,428,429,430,430,431,432,432,433,435,436,436,437,438,439,440,441,443,444,445,445,446,447,447,448,450,451,451,452,453,453,454,456,457,457,458,459,459,461,462,463,463,464,465,466,466,468,469,470,471,471,471,472,473,475,476,477,477,479,480,480,481,482,483,483,483,485,486,486,487,488,489,489,490,491,491,493,494,494,495,497,498,498,499,500,500,501,502,503,503,503,504,506,507,508,509,510,511,512,513,513,513,514,515,516,518,519,519,520,521,523,524,525,526,526,527,529,530,530,531,532,532,533,533,534,535,537,538,539,540,540,540,542,543,544,544,545,546,546,548,549,549,550,551,551,552,554,555,555,556,557,558,558,560,560,560,561,562,563,564,564,564,565,567,568,569,570,570,571,571,572,574,575,575,576,577,578,578,580,580,581,582,583,583,583,584,586,587,588,589,589,589,590,591,593,594,595,596,597,598,600,601,601,602,603,605,606,606,607,607,608,609,610,611,611,611,612,614,615,615,616,617,618,618,620,621,622,622,623,624,624,625,625,626,628,629,630,630,631,633,633,634,635,636,637,638,639,641,642,643,643,644,645,646,646,647,648,650,651,651,652,653,654,654,655,656,656,657,659,660,661,662,663,663,664,666,667,668,668,668,669,670,672,673,673,674,675,677,677,678,679,680,680,682,682,683,684,685,686,686,686,687,689,690,690,691,692,693,694,695,696,697,697,698,699,700,700,702,703,704,705,705,705,707,708,709,709,710,712,712,713,714,715,715,716,717,718,720,720,721,722,722,723,723,724,724,725,727,728,729,730,731,732,734,735,736,736,737,738,738,739,741,742,742,743,744,744,745,747,748,749,749,749,750,751,753,754,754,755,756,758,758,759,760,761,762,762,762,763,765,766,766,767,768,769,769,771,772,773,773,774,775,775,776,778,779,779,780,781,781,783,784,785,785,785,786,787,788,788,790,791,792,792,793,793,794,796,797,798,798,799,800,800,801,803,804,805,805,805,806,807,809,810,810,811,812,814,814,815,816,817,817,819,820,821,821,822,822,823,824,825,825,827,828,829,830,830,831,831,832,834,835,836,837,837,838,838,839,841,842,842,843,844,845,846,847,847,848,849,850,850,850,851,853,854,855,855,856,857,857,858,860,861,862,862,863,864,864,865,867,868,868,869,870,870,871,873,873,874,875,875,876,877,878,878,880,882,883,884,884,885,886,886,886,887,888,890,891,893,894,895,895,896,897,897,899,900,901,902,903,904,905,905,906,906,907,908,909,909,911,912,912,913,914,914,916,917,918,918,919,920,921,921,923,924,925,926,927,927,928,930,931,932,933,933,933,934,935,937,938,939,939,941,942,942,943,944,945,945,945,947,948,948,949,950,951,952,953,953,955,956,957,959,960,960,961,962,962,963,964,965,965,965,966,968,969,970,971,972,973,974,975,975,975,976,977,978,978,980,980,981,982,983,983,985,986,986,987,988,990,991,991,992,993,994,994,995,996,996,997,999,1000,1001,1001,1002,1003,1003,1004,1006,1007,1008,1009,1009,1010,1012,1013,1014,1015,1016,1016,1017,1018,1020,1021,1022,1023,1023,1025,1026,1027,1027,1028,1029,1029,1031,1032,1033,1034,1035,1036,1037,1038,1039,1040,1041,1042,1043,1044,1046,1047,1048,1049,1050,1051,1051,1052,1054,1055,1055,1056,1057,1058,1058,1058,1059,1061,1062,1063,1063,1065,1066,1067,1068,1069,1069,1070,1071,1072,1072,1073,1075,1075,1076,1077,1079,1080,1081,1083,1084,1084,1085,1086,1087,1088,1090,1090,1091,1092,1093,1094,1094,1095,1097,1098,1099,1099,1099,1100,1101,1103,1103,1104,1105,1106,1108,1109,1110,1111,1112,1112,1113,1115,1116,1117,1118,1119,1120,1121,1122],eb:[1,13,2,3,87,4,5,33,6,7,8,24,9,10,16,11,12,13,15,15,23,17,18,32,19,20,21,22,23,25,26,40,27,28,29,48,30,31,71,32,34,35,36,78,37,38,49,39,40,41,42,43,44,56,45,46,64,65,47,48,50,51,86,52,53,54,99,55,57,56,58,59,106,60,61,114,62,63,72,64,66,67,68,69,77,70,71,73,74,120,75,76,77,79,80,92,81,82,159,83,84,85,93,158,86,88,89,90,91,92,94,95,96,97,166,98,100,99,101,102,121,103,104,105,107,106,108,109,128,129,110,111,112,113,115,114,116,117,135,144,118,119,120,122,123,170,124,125,179,126,127,145,128,130,131,132,133,136,134,135,137,149,138,139,140,211,141,142,143,144,146,147,185,148,149,206,151,159,152,153,154,593,155,194,156,157,158,160,161,162,163,164,167,186,165,166,168,169,170,171,172,173,193,174,321,175,176,177,178,180,313,179,181,182,212,183,184,185,198,187,188,197,189,190,191,586,192,333,193,195,196,587,197,199,200,219,201,202,203,227,204,205,207,234,206,208,209,210,240,211,242,213,214,215,320,216,217,308,218,219,220,221,222,223,301,224,225,228,258,226,227,229,230,231,232,235,233,234,236,249,237,238,239,243,240,242,248,244,257,245,246,247,248,250,251,263,252,253,254,271,255,256,294,257,259,260,261,272,262,263,264,265,266,267,279,268,269,287,288,270,271,273,307,274,275,276,369,277,278,280,279,281,282,377,283,284,386,285,286,295,287,289,290,291,292,300,293,294,296,297,392,298,299,300,302,303,304,312,305,306,357,307,309,310,332,311,312,350,314,315,316,317,325,318,319,320,326,322,323,324,325,337,338,327,328,343,329,330,331,344,365,332,334,335,336,569,337,339,340,341,567,342,343,358,345,346,347,348,474,349,351,350,352,353,456,354,355,356,366,401,357,359,360,566,361,362,493,363,364,365,468,367,368,369,370,371,372,373,374,393,405,375,376,377,378,379,380,400,381,382,383,413,384,385,387,420,386,388,389,390,426,391,392,394,395,449,396,397,398,427,399,400,406,402,403,443,404,405,407,408,409,434,410,411,414,442,412,413,415,416,417,418,421,419,420,422,423,424,425,426,428,455,429,430,431,509,432,433,435,434,436,437,517,438,439,440,441,442,444,445,446,460,447,448,450,449,451,452,467,453,454,505,455,457,458,478,459,460,461,462,463,464,484,465,466,467,497,469,470,471,472,475,485,473,474,476,477,478,479,480,481,492,482,483,484,523,536,486,487,496,488,489,490,681,491,492,529,494,495,579,496,498,499,528,500,501,547,502,503,504,506,518,505,507,508,509,510,511,512,513,514,522,559,515,516,517,519,520,553,521,522,524,525,526,527,541,528,530,531,688,532,533,628,534,537,535,536,538,539,540,541,542,620,543,544,545,605,546,547,548,549,550,613,551,552,554,553,555,556,619,557,558,559,640,561,568,671,562,563,564,565,574,676,566,568,573,570,571,585,572,658,573,575,576,740,577,578,579,677,581,586,582,583,584,604,650,585,592,588,589,590,599,600,591,592,594,595,596,597,598,599,601,602,659,603,604,606,607,627,608,702,609,610,611,612,614,694,613,615,616,641,617,618,619,633,621,622,623,632,624,625,764,626,707,627,629,630,631,693,632,634,649,635,636,637,638,639,640,642,643,644,701,645,646,647,719,648,649,651,652,665,653,654,655,727,656,657,666,658,660,661,662,663,664,728,665,667,668,669,672,726,670,671,673,674,734,675,676,678,746,679,680,681,682,683,752,684,685,686,687,689,757,688,690,691,802,692,693,758,695,696,697,698,706,699,700,701,712,703,704,705,706,711,771,708,709,710,770,711,713,777,714,715,716,984,717,718,719,721,727,722,723,1079,724,827,725,778,726,733,729,730,731,732,733,735,736,737,782,738,739,741,740,742,743,789,744,745,747,746,748,749,750,753,795,751,752,754,755,796,756,757,759,808,760,761,762,763,765,813,764,766,767,866,768,769,770,814,772,773,774,818,775,776,979,777,779,780,819,781,782,783,784,785,786,826,834,787,788,789,790,791,792,793,840,794,841,795,797,798,799,845,800,801,803,802,804,805,806,809,859,807,808,810,811,860,812,813,815,872,816,817,818,971,820,821,822,833,823,879,824,825,826,889,828,829,830,831,1078,832,880,833,835,836,837,838,892,839,846,840,842,843,852,844,845,853,847,848,898,849,850,851,899,910,852,854,855,856,902,857,858,911,859,861,862,863,915,864,865,867,866,868,869,922,870,871,967,872,874,881,875,876,923,877,878,879,882,881,883,884,885,929,886,887,890,893,888,889,891,892,894,895,896,1038,897,898,903,900,901,902,936,904,905,906,1045,907,955,908,909,910,930,912,913,940,914,915,916,917,918,919,946,920,921,922,959,924,925,926,927,928,1034,929,931,932,933,934,937,947,935,936,938,939,940,941,942,943,954,944,945,946,1006,1019,948,949,958,950,951,952,953,954,1012,956,957,958,960,961,1011,962,963,1030,964,965,966,968,985,967,969,970,971,972,973,974,975,976,989,990,977,978,979,980,981,998,982,983,984,1089,986,987,999,988,989,991,992,1005,993,994,995,1064,996,997,1083,998,1000,1001,1002,1033,1003,1004,1060,1005,1007,1008,1009,1010,1024,1011,1013,1014,1015,1016,1017,1020,1018,1019,1021,1022,1023,1024,1025,1026,1027,1028,1046,1029,1030,1031,1032,1033,1053,1035,1036,1037,1038,1039,1040,1041,1042,1043,1044,1045,1047,1048,1049,1050,1051,1052,1054,1053,1055,1056,1065,1057,1058,1059,1061,1074,1060,1062,1063,1064,1090,1066,1067,1068,1069,1070,1108,1071,1072,1073,1097,1074,1076,1082,1077,1078,1080,1081,1082,1084,1085,1096,1086,1087,1088,1089,1091,1102,1092,1093,1094,1095,1107,1096,1098,1099,1100,1103,1114,1101,1102,1104,1123,1105,1106,1107,1109,1110,1111,1112,1113,1115,1114,1116,1117,1118,1119,1120,1121,1122,1123],ef:[1,0,1,0,1,0,1,0,1,0,0,0,1,1,1,0,0,0,1,1,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,1,1,1,0,1,1,1,0,0,0,1,1,1,0,0,0,1,0,1,1,0,1,0,1,1,1,0,0,0,1,0,0,1,1,1,1,0,0,0,0,0,0,1,0,1,1,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,1,1,0,1,0,0,1,0,0,1,1,1,0,0,0,1,0,0,1,0,0,0,1,1,0,0,0,0,1,1,0,1,0,0,1,0,1,0,1,1,0,1,0,0,1,1,1,0,0,0,0,0,0,1,0,1,1,0,0,0,1,0,0,1,1,0,0,0,1,1,0,1,1,1,0,0,0,1,1,0,0,0,1,0,0,1,1,0,0,0,1,1,0,1,0,0,1,1,0,0,0,0,0,0,1,0,1,0,0,1,0,1,1,0,1,0,1,0,0,0,0,1,0,1,0,0,0,1,0,1,1,1,1,0,0,0,0,1,1,0,0,0,1,0,1,1,0,1,1,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0,1,0,1,0,1,1,0,0,1,1,0,0,0,1,0,0,1,1,0,0,0,1,1,0,0,1,1,0,0,0,0,0,1,1,0,0,0,1,1,1,1,0,0,0,1,1,1,0,0,0,1,0,1,1,0,1,0,1,0,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,0,1,1,0,0,0,1,1,1,1,0,0,0,1,0,0,0,1,1,1,0,1,1,1,0,0,1,1,0,0,1,0,1,0,0,0,0,1,1,0,0,1,0,0,0,1,1,0,1,0,0,0,1,1,1,0,1,0,0,0,1,1,1,1,0,0,0,1,0,0,1,0,0,0,1,1,0,1,0,0,0,0,0,0,0,0,1,1,0,0,1,0,0,1,1,0,0,1,0,1,1,0,0,0,0,0,0,1,1,0,0,0,1,0,1,1,0,1,1,1,0,0,0,1,0,1,0,0,0,1,1,1,0,0,1,0,1,0,0,0,1,0,1,0,1,1,0,0,1,1,0,0,0,1,0,1,1,0,0,1,0,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,1,1,0,0,0,1,1,1,0,0,0,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,1,1,1,0,1,1,0,1,0,0,1,1,0,0,0,0,0,0,1,1,0,1,0,0,1,0,1,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,0,1,0,0,1,0,0,1,1,0,0,1,1,0,1,0,0,0,0,1,0,1,1,0,0,1,0,1,0,0,0,0,0,0,1,0,1,0,0,1,1,0,1,0,1,0,0,0,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,1,1,0,0,1,0,0,1,0,1,1,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,1,1,0,0,1,1,0,1,0,0,0,1,1,0,1,0,1,0,0,0,0,1,0,0,1,0,1,0,0,0,1,0,1,0,0,1,0,1,1,0,1,0,1,0,0,0,0,1,1,1,0,0,0,1,0,1,1,1,0,0,0,1,0,1,0,0,0,0,1,0,1,1,1,0,0,1,1,1,0,0,1,0,1,0,0,0,1,1,1,0,1,0,0,1,1,1,0,0,0,1,0,1,1,0,0,0,1,0,1,1,0,1,0,0,0,1,0,1,0,0,1,0,1,1,0,1,0,1,0,0,1,0,0,1,0,1,0,0,0,0,1,1,0,0,1,0,1,1,1,0,1,0,1,0,0,0,0,0,1,1,1,0,0,0,0,1,0,0,1,0,0,0,1,1,0,1,0,0,0,1,1,1,0,0,0,0,1,1,1,0,0,0,1,0,1,1,0,0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1,0,1,0,0,0,1,0,0,0,1,1,1,0,1,1,1,0,0,0,1,1,0,0,1,0,1,1,1,0,0,0,1,0,0,1,1,0,0,0,1,1,1,0,0,0,1,0,1,1,0,0,0,1,0,1,1,0,1,0,0,0,0,0,0,1,0,0,1,1,0,0,1,0,0,0,1,0,0,1,1,0,0,0,1,0,0,1,1,1,1,0,0,1,0,0,0,1,1,0,1,0,0,1,0,0,0,0,0,0,1,1,0,0,0,1,1,1,0,0,0,0,1,1,1,0,1,0,1,0,1,0,1,1,1,0,0,0,0,1,0,1,0,1,1,0,0,1,1,0,0,0,1,1,1,1,0,0,1,0,0,0,1,0,0,1,1,0,0,1,1,1,0,0,0,1,1,0,0,0,1,1,1,1,0,0,0,0,0,1,0,1,1,0,1,0,0,1,1,0,0,0,0,0,0,1,1,0,1,0,0,1,0,1,0,0,1,1,1,1,1,0,0,0,0,0,0,0,1,1,0,1,0,0,1,0,0,1,1,0,0,1,1,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,1,1,1,0,1,0,0,0,1,1,1,0,1,0,0,1,0,1,0,0,0,0,1,0,1,0,0,1,1,0,1,1,0,0,0,1,1,1,0,0,1,1,1,0,0,1,1,0,0,0,0,1,1,1,0,0,0,0,0,1,0,0,0,1,1,0,1,0,0,1,0,0,0,0,0,1,1,0,1,0,1,1,1,0,0,1,0,1,0,0,1,0,0,0,1,1,0,0,1,0,1,0,0,1,1,1,0,0,1,0,1,1,0,0,0,0,0,1,1,0,0,0,0,0,1,0,0,1,1,0,0,1,1],ed:[2,5,0,3,0,1,4,1,6,3,5,1,8,10,6,7,9,9,6,2,5,3,5,1,8,10,7,9,9,1,3,11,6,4,7,1,5,8,2,10,11,2,4,0,1,3,11,6,8,4,1,3,3,0,5,8,2,5,6,9,2,4,0,1,3,3,0,5,1,8,4,6,2,3,5,1,5,7,3,10,7,4,6,9,3,7,10,6,8,4,5,7,7,9,11,7,11,1,9,4,2,5,2,11,3,10,1,11,2,4,4,1,3,3,0,5,1,8,1,3,11,6,4,7,1,5,3,6,0,3,4,7,5,8,5,10,3,6,0,3,8,5,7,2,4,0,1,3,11,3,5,1,8,5,2,4,7,1,5,8,3,11,6,4,7,1,5,8,10,7,4,6,2,3,5,1,2,6,11,1,1,10,3,11,6,4,7,1,3,0,2,5,2,11,7,4,4,1,3,11,11,1,9,4,1,2,5,3,6,3,0,8,1,4,1,6,3,5,1,9,0,9,2,11,1,9,4,1,6,2,4,0,1,1,3,11,6,4,7,1,5,8,5,2,10,3,6,8,4,5,3,11,2,4,0,1,3,11,6,8,4,1,3,3,0,5,8,5,2,6,9,7,4,6,9,3,7,10,5,1,8,6,9,3,7,0,4,5,1,8,6,9,7,1,3,11,6,4,7,1,5,8,2,10,4,1,3,11,6,8,4,1,3,3,0,5,8,2,5,6,9,2,11,4,1,3,11,3,5,1,8,4,6,2,3,5,1,5,7,3,10,7,4,6,9,3,7,10,6,8,4,5,7,7,2,11,1,9,4,6,2,3,2,4,0,1,3,0,10,1,11,2,11,4,1,3,11,11,2,0,3,9,0,11,1,9,4,2,5,2,11,3,11,2,4,0,1,2,11,1,9,4,6,2,4,1,3,3,0,5,1,8,1,3,11,6,4,7,4,1,5,11,1,9,1,3,11,6,4,7,1,6,3,5,2,0,3,1,4,1,10,6,3,5,1,1,3,11,6,4,7,1,5,8,5,2,10,3,6,8,4,5,7,11,2,11,4,1,3,11,6,8,4,3,3,0,5,2,1,3,3,0,5,8,5,2,6,9,7,4,6,9,3,7,10,5,8,6,9,7,2,11,4,1,3,11,3,5,1,8,4,6,2,3,5,5,7,10,2,11,1,9,4,6,2,3,11,1,9,4,6,2,3,2,4,0,1,3,11,2,0,3,9,1,4,6,2,3,0,2,5,2,11,7,4,4,1,3,11,11,1,9,4,2,5,2,11,9,0,9,2,11,1,9,4,6,2,2,4,0,1,11,1,9,1,3,11,6,4,7,4,1,5,6,3,5,2,0,3,1,4,10,1,6,3,5,3,3,0,5,2,0,3,1,4,1,6,11,1,9,1,3,11,6,3,4,7,1,4,2,5,2,11,4,1,3,11,6,8,4,1,3,11,3,5,1,8,4,6,2,3,5,5,2,2,5,11,0,3,1,4,1,10,6,9,7,9,11,7,2,11,4,11,2,11,4,1,3,11,10,6,1,11,2,8,11,4,9,9,11,2,8,11,4,1,0,9,11,11,1,4,1,1,10,3,0,11,1,9,4,1,2,5,3,6,3,0,8,1,4,1,6,3,5,1,9,0,2,10,11,1,9,4,1,6,2,0,3,9,1,4,1,6,3,5,5,7,10,11,2,4,0,1,3,6,0,8,5,9,0,9,2,11,1,9,4,6,2,3,0,9,11,2,4,0,1,11,1,4,1,10,6,3,3,3,0,5,2,2,11,4,1,3,11,2,11,0,3,1,4,1,10,6,11,2,11,4,1,11,10,1,11,2,11,4,1,3,11,11,2,0,3,9,0,11,2,4,0,1,2,11,4,1,3,11,3,5,8,2,6,11,1,9,1,10,3,11,6,9,9,11,2,4,1,2,11,1,9,4,6,2,3,11,1,9,4,6,2,3,11,1,4,1,10,6,3,3,3,0,5,2,2,11,0,3,1,4,1,10,6,11,2,11,4,1,3,11,2,11,1,9,4,6,2,3,2,4,0,1,3,11,2,0,3,9,0,1,4,6,2,11,1,1,10,3,11,6,2,11,1,9,4,6,2,3,11,1,4,1,10,6,3,3,3,0,5,2,2,11,4,1,3,11,9,11,11,8,1,9,4,2,5,11,0,9,11,11,8,1,9,4,2,11,1,1,10,3,11,6,2,4,0,1,3,0,11,1,9,4,2,5,2,11,3,2,11,1,9,1,3,11,6,2,11,1,9,4,6,2,3,11,1,9,4,6,2,3,2,5,0,3,0,1,4,6,2,9,11,1,1,10,3,6,3,0,4,7,5,2,2,11,1,9,4,6,2,4,1,3,0,11,1,1,10,3,11,6,4,7,1,2,4,0,1,3,11,2,0,3,9,1,4,6,2,2,11,1,1,3,11,6,3,0,2,5,2,11,7,4,4,1,3,11,11,1,9,4,2,5,2,11,9,0,9,2,11,1,4,6,2,2,4,1,11,1,9,1,3,11,6,4,7,4,1,5,6,3,5,2,0,3,1,4,10,1,6,3,5,1,4,1,6,3,5,1,3,3,0,5,2,11,2,11,4,1,3,11,6,8,4,5,2,11,1,9,4,6,2,3,0,3,1,4,1,6,11,1,1,3,6,3,4,7,1,4,2,5,2,4,1,3,11,6,8,4,1,3,0,2,4,1,3,0,2,11,1,1,3,6,2,4,1,3,3,5,1,8,1,3,11,6,4,7,4,1,5,6,3,5,1,11,1,4,2,5,2,3,6,8,4,5,1,4,3,0,9,11,8,1,3,11,6,8,5,7,4,1,2,5,3,6,0,8,1,3,6,3,0,8,5,5,1,5,7,4,4,1,3,3,5,1,8,1,3,6,4,7,5,8,10],faces:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,12,11,10,9,16,17,18,19,20,21,22,23,9,8,7,24,25,26,27,28,29,30,31,32,17,16,5,4,33,34,35,36,37,38,39,40,25,24,7,6,27,26,25,40,39,41,42,43,44,45,46,47,48,28,39,38,37,49,50,51,52,53,54,55,56,43,42,41,44,43,56,55,54,57,58,59,60,61,62,63,64,45,29,28,48,47,46,45,65,66,67,68,69,70,71,30,67,66,65,45,64,63,62,72,73,74,75,76,77,68,35,78,79,80,81,82,83,84,85,86,50,49,37,36,87,88,89,90,91,92,79,78,35,34,33,4,3,2,50,86,85,84,93,94,95,96,97,98,99,53,52,51,99,98,97,100,101,102,103,104,105,106,58,57,54,53,58,106,105,104,107,108,109,110,111,112,113,114,60,59,73,72,62,61,60,114,113,112,115,116,117,118,119,120,103,102,101,121,122,123,124,125,126,127,128,108,107,104,112,111,110,109,108,129,130,131,132,133,134,135,116,115,135,134,133,132,136,137,138,139,140,141,142,143,144,116,129,108,128,127,126,145,146,147,148,149,136,132,131,130,150,151,152,153,154,155,156,157,158,84,83,82,81,159,158,157,160,161,162,163,164,165,166,96,95,94,93,84,166,165,164,163,167,168,169,170,122,121,101,100,97,96,122,170,169,171,172,173,174,175,176,177,178,179,124,123,179,178,177,180,181,182,183,184,185,146,145,126,125,124,186,187,188,189,190,191,192,193,172,171,169,168,167,163,156,155,154,194,195,196,197,187,186,163,162,161,160,157,146,185,184,198,199,200,201,202,203,204,205,206,148,147,138,137,136,149,148,206,205,204,207,208,209,210,211,139,182,181,212,213,214,215,216,217,218,219,199,198,184,183,201,200,199,219,218,220,221,222,223,224,225,226,227,202,203,202,227,226,225,224,228,229,230,231,232,233,234,204,209,208,207,204,234,233,232,231,235,236,237,238,239,240,241,242,211,210,209,240,239,238,243,244,245,246,247,248,237,236,235,249,250,251,252,253,254,255,256,257,243,238,230,229,228,224,258,259,260,261,262,263,250,249,235,231,252,251,250,263,262,264,265,266,267,268,269,270,271,253,262,261,260,272,273,274,275,276,277,278,279,266,265,264,267,266,279,278,277,280,281,282,283,284,285,286,287,268,254,253,271,270,269,268,288,289,290,291,292,293,294,255,290,289,288,268,287,286,285,295,296,297,298,299,300,291,223,222,301,302,303,304,305,306,307,272,260,259,258,224,218,217,216,308,309,310,311,312,303,302,301,222,221,220,313,314,315,316,317,318,319,320,214,213,212,181,180,177,174,173,321,322,323,324,325,316,315,314,313,177,176,175,214,320,319,326,327,328,329,330,331,332,309,308,216,215,192,191,333,334,335,336,337,324,323,322,321,173,172,193,325,324,338,339,340,341,342,343,327,326,319,318,317,316,309,332,331,330,344,345,346,347,348,349,350,312,311,310,350,349,348,351,352,353,354,355,356,357,305,304,303,312,342,358,359,360,361,362,363,364,365,330,329,328,327,343,307,306,305,357,356,355,366,367,368,369,275,274,273,272,369,370,371,372,373,374,375,376,377,281,280,277,276,275,281,377,376,378,379,380,381,382,383,384,385,386,283,282,296,295,285,284,283,386,385,384,387,388,389,390,391,392,374,373,393,394,395,396,397,398,399,400,379,378,376,375,368,367,366,355,401,402,403,404,405,373,372,371,370,369,381,380,379,400,399,406,407,408,409,410,411,412,413,382,383,382,413,412,411,410,414,415,416,417,418,419,420,384,389,388,387,384,420,419,418,417,421,422,423,424,425,426,399,398,397,427,428,429,430,431,432,433,434,408,407,406,409,408,434,433,432,435,436,437,438,439,440,441,442,410,403,402,443,444,445,446,447,448,449,394,393,373,405,404,449,448,447,450,451,452,453,454,455,427,397,396,395,394,354,353,352,456,457,458,459,460,445,444,443,402,401,355,461,462,463,464,465,466,467,451,450,447,446,445,460,459,365,364,468,469,470,471,472,473,474,347,346,345,344,330,474,473,472,471,475,476,477,478,457,456,352,351,348,347,457,478,477,479,480,481,482,483,484,463,462,461,459,458,485,486,487,488,489,490,491,492,480,479,477,476,475,471,363,362,361,493,494,495,496,486,485,471,470,469,468,364,466,497,498,499,500,501,502,503,504,505,453,452,451,467,455,454,453,505,504,503,506,507,508,509,430,429,428,427,509,510,511,512,513,514,515,516,517,436,435,432,431,430,508,507,506,503,518,519,520,521,522,513,512,511,510,509,483,523,524,525,526,527,528,498,497,466,465,464,463,484,491,529,530,531,532,533,534,535,536,483,482,481,480,492,536,535,534,533,537,538,539,540,541,526,525,524,523,483,527,526,541,540,542,543,544,545,546,547,500,499,498,528,502,501,500,547,546,548,549,550,551,552,553,519,518,503,520,519,553,552,551,554,555,556,557,558,559,513,522,521,560,561,562,563,564,565,566,359,358,342,341,340,567,568,335,569,570,571,572,573,568,567,340,339,338,324,337,336,565,564,574,575,576,577,578,579,494,493,361,360,359,566,580,581,582,583,584,585,570,569,335,334,333,191,190,586,195,587,588,589,590,591,592,586,190,189,188,187,197,196,593,594,595,596,597,598,599,589,588,587,195,194,154,153,600,601,602,603,604,583,582,581,580,586,592,591,590,589,546,545,544,605,606,607,608,609,610,611,612,613,549,548,613,612,611,614,615,616,617,618,619,555,554,551,550,549,620,621,622,623,624,625,626,627,606,605,544,543,542,540,628,629,630,631,632,622,621,620,540,539,538,537,533,532,557,556,555,619,618,633,634,635,636,637,638,639,640,558,616,615,641,642,643,644,645,646,647,648,649,633,618,617,650,651,652,653,654,655,656,657,658,571,570,585,584,583,659,660,661,662,663,664,665,651,650,583,604,603,602,601,658,657,656,666,667,668,669,670,671,560,568,573,572,571,671,670,669,668,672,673,674,675,676,564,563,562,561,560,494,579,578,677,678,679,680,681,489,488,487,486,496,495,682,683,684,685,686,687,688,530,529,491,490,489,681,680,687,686,689,690,691,692,693,630,629,628,532,531,530,688,694,695,696,697,698,699,700,701,643,642,641,615,614,611,607,702,703,704,705,706,697,696,695,694,611,610,609,608,626,625,707,708,709,710,711,705,704,703,702,607,606,627,643,701,700,712,713,714,715,716,717,718,719,646,645,644,720,721,722,723,724,725,726,668,667,666,656,655,654,727,663,728,729,730,731,732,733,727,654,653,652,651,665,664,674,673,734,735,736,737,738,739,740,575,574,564,676,675,740,739,738,741,742,743,744,745,746,677,578,577,576,575,746,745,744,747,748,749,750,751,752,682,680,679,678,677,752,751,750,749,753,754,755,756,757,686,685,684,683,682,758,759,760,761,762,763,764,624,623,622,632,631,630,693,763,762,765,766,767,768,769,770,709,708,707,625,624,764,706,705,771,772,773,774,775,776,777,712,700,699,698,697,726,725,724,778,779,780,781,782,736,735,734,673,672,668,783,784,785,786,787,788,789,742,741,738,737,736,782,781,788,790,791,792,793,794,795,749,748,747,744,743,742,789,755,754,796,797,798,799,800,801,802,690,689,686,757,756,802,801,800,803,804,805,806,807,808,758,693,692,691,690,808,807,806,805,809,810,811,812,813,762,761,760,759,758,709,770,769,814,815,816,817,818,773,772,771,705,711,710,779,819,820,821,822,823,824,825,826,785,784,783,781,780,827,828,829,830,831,832,833,821,820,819,779,778,724,723,834,835,836,837,838,839,840,792,791,790,788,787,786,785,795,794,793,841,842,843,844,845,798,797,796,754,753,749,840,839,838,846,847,848,849,850,851,852,842,841,793,792,853,854,855,856,857,858,859,805,804,803,800,799,798,845,811,810,860,861,862,863,864,865,866,766,765,762,813,812,866,865,864,867,868,869,870,871,872,814,769,768,767,766,873,874,875,876,877,878,879,822,821,833,832,831,880,881,878,882,883,884,885,886,887,888,889,825,824,823,822,879,825,889,888,887,886,890,891,892,837,836,835,834,785,826,890,886,893,894,895,896,897,898,847,846,838,837,892,891,842,852,851,850,899,900,901,902,855,854,853,845,844,843,897,903,904,905,906,907,908,909,910,850,849,848,847,898,859,858,857,911,912,913,914,915,862,861,860,810,809,805,916,917,918,919,920,921,922,868,867,864,863,862,915,914,923,924,925,926,927,928,929,884,883,882,878,877,876,875,910,909,930,931,932,933,934,935,936,902,901,900,899,850,936,935,934,933,937,938,939,940,912,911,857,856,855,902,912,940,939,941,942,943,944,945,946,918,917,916,914,913,947,948,949,950,951,952,953,954,942,941,939,938,937,933,908,907,906,955,956,957,958,948,947,933,932,931,930,909,921,959,960,961,962,963,964,965,966,967,870,869,868,922,872,871,870,967,966,965,968,969,970,971,817,816,815,814,971,972,973,974,975,976,977,978,979,775,774,773,818,817,777,776,775,979,978,980,981,982,983,984,715,714,713,712,970,969,968,965,985,986,987,988,989,975,974,973,972,971,976,975,990,991,992,993,994,995,996,997,998,980,978,977,987,986,999,1000,1001,1002,1003,1004,1005,991,990,975,989,988,945,1006,1007,1008,1009,1010,1011,960,959,921,920,919,918,946,953,1012,1013,1014,1015,1016,1017,1018,1019,945,944,943,942,954,1019,1018,1017,1016,1020,1021,1022,1023,1024,1009,1008,1007,1006,945,1010,1009,1024,1023,1025,1026,1027,1028,1029,1030,962,961,960,1011,964,963,962,1030,1029,1031,1032,1033,1001,1000,999,986,985,965,929,928,927,1034,1035,1036,1037,1038,895,894,893,886,885,884,1039,1040,1041,1042,1043,1044,1045,905,904,903,897,896,895,1038,1029,1028,1027,1046,1047,1048,1049,1050,1051,1052,1053,1033,1032,1031,1053,1052,1051,1054,1055,1056,1057,1058,1059,1060,1003,1002,1001,1033,1005,1004,1003,1060,1059,1058,1061,1062,1063,1064,994,993,992,991,1057,1056,1055,1065,1066,1067,1068,1069,1070,1071,1072,1073,1074,1058,1075,1076,1077,1078,830,829,828,827,723,722,1079,1080,1081,1082,981,980,998,997,996,1083,1084,1085,1086,1087,1088,1089,983,982,996,995,994,1064,1063,1090,1091,1092,1093,1094,1095,1096,1084,1083,1061,1058,1074,1073,1072,1097,1098,1099,1100,1101,1102,1090,1063,1062,1091,1090,1102,1101,1100,1099,1103,1104,1105,1106,1107,1094,1093,1092,1072,1071,1070,1069,1108,1109,1110,1111,1112,1113,1114,1099,1098,1097,1114,1113,1112,1115,1116,1117,1118,1119,1120,1121,1122,1123,1103,1099]};
@@ -967,15 +1364,37 @@ function aperPuzzle(o){
 /* ==============================================================
    SVG assembly + UI
 =================================================================*/
+const previewPad=model=>(model.dims&&showDims)?Math.max(model.w,model.h)/44*2.5:0;
+// preview-only dimension marks (never in the SVG cut file): overall cut size + the smallest piece
+function sizeOverlay(model,fs){
+  const d=model.dims, col='#9c3f1e', sw=f(fs*0.075), g=fs*0.85, t=g*0.45;
+  const ln=(x1,y1,x2,y2)=>'<line x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'"/>';
+  const yb=d.y1+g, xl=d.x0-g, my=(d.y0+d.y1)/2;
+  let s='<g stroke="'+col+'" stroke-width="'+sw+'" fill="none" stroke-linecap="round">'
+    +ln(d.x0,yb,d.x1,yb)+ln(d.x0,yb-t,d.x0,yb+t)+ln(d.x1,yb-t,d.x1,yb+t)
+    +ln(xl,d.y0,xl,d.y1)+ln(xl-t,d.y0,xl+t,d.y0)+ln(xl-t,d.y1,xl+t,d.y1)+'</g>';
+  s+='<g font-family="JetBrains Mono,ui-monospace,Menlo,monospace" font-size="'+f(fs)+'" font-weight="600" fill="'+col+'" stroke="#fbf7ee" stroke-width="'+f(fs*0.3)+'" paint-order="stroke" stroke-linejoin="round">';
+  s+='<text x="'+f((d.x0+d.x1)/2)+'" y="'+f(yb+fs*1.15)+'" text-anchor="middle">'+(d.x1-d.x0).toFixed(1)+' mm</text>';
+  s+='<text transform="translate('+f(xl-fs*0.5)+' '+f(my)+') rotate(-90)" text-anchor="middle">'+(d.y1-d.y0).toFixed(1)+' mm</text>';
+  const p=model.smallest;
+  if(p&&model.pieces>1){
+    s+='<circle cx="'+f(p.cx)+'" cy="'+f(p.cy)+'" r="'+f(fs*0.27)+'" stroke="none"/>';
+    s+='<text x="'+f(p.cx)+'" y="'+f(p.cy-fs*0.55)+'" text-anchor="middle" font-size="'+f(fs*0.78)+'">smallest '+Math.round(p.w)+'×'+Math.round(p.h)+'</text>';
+  }
+  return s+'</g>';
+}
 function svgString(model,forExport){
   const stroke=forExport?'#000':'#2a2216';
   const bw=forExport?0.1:Math.max(model.w,model.h)/900*1.1;
-  let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+model.w+'mm" height="'+model.h+'mm" viewBox="0 0 '+model.w+' '+model.h+'">';
-  if(!forExport) s+='<rect x="0" y="0" width="'+model.w+'" height="'+model.h+'" fill="#fbf7ee"/>';
+  const marks=(!forExport&&model.dims&&showDims);
+  const fs=Math.max(model.w,model.h)/44, pad=marks?previewPad(model):0;
+  let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+f(model.w+2*pad)+'mm" height="'+f(model.h+2*pad)+'mm" viewBox="'+f(-pad)+' '+f(-pad)+' '+f(model.w+2*pad)+' '+f(model.h+2*pad)+'">';
+  if(!forExport) s+='<rect x="0" y="0" width="'+model.w+'" height="'+model.h+'" fill="#fbf7ee"'+(marks?' stroke="#d8c39a" stroke-width="'+f(bw)+'" stroke-dasharray="'+f(fs*0.4)+' '+f(fs*0.4)+'"':'')+'/>';
   s+='<g fill="none" stroke="'+stroke+'" stroke-width="'+bw+'" stroke-linejoin="round" stroke-linecap="round">';
   for(const d of model.paths) s+='<path d="'+d+'"/>';
-  s+='</g></svg>';
-  return s;
+  s+='</g>';
+  if(marks) s+=sizeOverlay(model,fs);
+  return s+'</svg>';
 }
 
 /* ---- overlap / too-close detector ----------------------------------
@@ -1286,24 +1705,55 @@ function buildVoronoi(o){
   return {paths, w:W, h:H, pieces:cells.length, bpaths};
 }
 
+let showDims=true, shapedAdj={key:'',map:{}};
 function readShaped(){
+  const key=shapeSel+'|'+$('s_text').value.toUpperCase()+'|'+$('s_font').value+'|'+$('s_detail').value;
+  if(key!==shapedAdj.key)shapedAdj={key,map:{},sig:undefined};   // new word/shape: start the per-letter tweaks afresh
   return {w:+$('s_w').value,h:+$('s_h').value,piece:+$('s_piece').value,shape:shapeSel,
     detail:+$('s_detail').value,text:$('s_text').value,font:$('s_font').value,tab:+$('s_tab').value/100,
-    neck:+$('s_neck').value/100,
+    neck:+$('s_neck').value/100,minPct:+$('s_min').value,snap:$('s_snap').checked,adj:shapedAdj.map,gap:+$('s_gap').value,
     jit:+$('s_jit').value/100,round:+$('s_round').value/100,seed:+$('s_seed').value};
+}
+const mmBox=p=>Math.round(p.w)+'×'+Math.round(p.h);
+function renderSizes(m){
+  const d=m.dims, sm=m.smallest;
+  let h='Cut size <b>'+(d.x1-d.x0).toFixed(1)+' × '+(d.y1-d.y0).toFixed(1)+' mm</b><br>'
+    +'<b>'+m.pieces+'</b> piece'+(m.pieces===1?'':'s');
+  if(sm&&m.pieces>1)h+=' · smallest ≈ <b>'+mmBox(sm)+' mm</b>';
+  $('s_sizesum').innerHTML=h;
+  const tiny=p=>m.minSide>0&&p.area<m.minSide*m.minSide*0.98;
+  let rows='';
+  m.comps.forEach(c=>{
+    const a=shapedAdj.map[c.idx]||[0,0];
+    const step=(ax,sym,val,base)=>'<div class="szstep"><span>'+sym+'</span>'
+      +'<button data-i="'+c.idx+'" data-ax="'+ax+'" data-d="-1"'+(val<=1?' disabled':'')+' aria-label="fewer">−</button>'
+      +'<b'+(a[ax]?' class="adj"':'')+'>'+val+'</b>'
+      +'<button data-i="'+c.idx+'" data-ax="'+ax+'" data-d="1"'+(val>=40?' disabled':'')+' aria-label="more">+</button></div>';
+    let info='<b>'+c.w.toFixed(1)+' × '+c.h.toFixed(1)+' mm</b> · '+c.n+' piece'+(c.n===1?'':'s');
+    if(c.n>1&&c.lo)info+='<br>smallest <span'+(tiny(c.lo)?' class="warn"':'')+'>'+mmBox(c.lo)+'</span> · largest '+mmBox(c.hi)+' mm';
+    rows+='<div class="szrow"><div class="szch">'+(c.label||'◆')+'</div><div class="szinfo">'+info+'</div>'
+      +'<div class="szsteps">'+step(0,'↔',c.cols,c.baseCols)+step(1,'↕',c.rows,c.baseRows)+'</div></div>';
+  });
+  $('s_sizelist').innerHTML=rows;
+  $('s_adjreset').classList.toggle('hidden',!Object.values(shapedAdj.map).some(v=>v[0]||v[1]));
 }
 
 function render(){
   try{
     if(tab==='regular'){const o=readRegular();o.frame=regFrame;current=buildRegular(o);}
-    else if(tab==='shaped'){current=buildShaped(readShaped());}
+    else if(tab==='shaped'){current=buildShaped(readShaped());
+      if(current.comps){const sig=current.comps.map(c=>c.label).join('|');
+        if(shapedAdj.sig!==undefined&&sig!==shapedAdj.sig&&Object.keys(shapedAdj.map).length){shapedAdj.map={};current=buildShaped(readShaped());}
+        shapedAdj.sig=sig;}}
     else if(tab==='mono'){current=buildMono(readMono());
       $('m_covernote').style.display=(current.coverOK===false)?'block':'none';}
     else if(tab==='wacky'){current=(wackyLayout==='organic')?buildVoronoi(readWacky()):buildWacky(readWacky());}
     else return;
     $('svgbox').innerHTML=svgString(current,false);
     $('meta_l').innerHTML='<b>'+current.w+' × '+current.h+'</b> mm';
-    $('meta_r').innerHTML='≈ <b>'+current.pieces+'</b> pieces';
+    $('meta_r').innerHTML=(current.exactCount?'':'≈ ')+'<b>'+current.pieces+'</b> pieces';
+    if(current.dims){$('meta_l').innerHTML='sheet <b>'+current.w+' × '+current.h+'</b> · cut <b>'+(current.dims.x1-current.dims.x0).toFixed(1)+' × '+(current.dims.y1-current.dims.y0).toFixed(1)+'</b> mm';}
+    if(tab==='shaped'){$('s_sizegroup').classList.toggle('hidden',!current.comps);if(current.comps)renderSizes(current);}
     $('piececount').textContent=current.pieces+(current.pieces===1?' piece':' pieces');
     let over=false; try{ over=detectOverlap(current.paths, new Set(current.bpaths||[])); }catch(_){ over=false; }
     $('overlapwarn').classList.toggle('hidden', !over);
@@ -1326,6 +1776,17 @@ bindVal('s_neck','s_neck_v',v=>(v/100).toFixed(2));
 bindVal('s_round','s_round_v',v=>(v/100).toFixed(2));
 bindVal('s_jit','s_jit_v',v=>(v/100).toFixed(2));
 bindVal('s_detail','s_detail_v');
+const minLabel=()=>{const v=+$('s_min').value;return v?Math.round(v/100*(+$('s_piece').value))+' mm':'off';};
+$('s_min').addEventListener('input',()=>{$('s_min_v').textContent=minLabel();render();});
+$('s_piece').addEventListener('input',()=>{$('s_min_v').textContent=minLabel();});
+$('s_snap').addEventListener('change',render);
+bindVal('s_gap','s_gap_v',v=>(+v)+' mm');
+$('s_dims').addEventListener('change',()=>{showDims=$('s_dims').checked;render();});
+$('s_sizelist').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const i=+b.dataset.i, ax=+b.dataset.ax, a=shapedAdj.map[i]||(shapedAdj.map[i]=[0,0]);
+  a[ax]+=+b.dataset.d;render();});
+$('s_adjreset').addEventListener('click',()=>{shapedAdj.map={};render();});
 ['s_w','s_h','s_seed','s_text'].forEach(id=>$(id).addEventListener('input',render));
 /* letter font selector + preload */
 const _fontProbe={block:'900 40px "Archivo Black"',round:'800 40px "Baloo 2"',serif:'900 40px Fraunces'};
@@ -1443,7 +1904,7 @@ $('btn_png').addEventListener('click',()=>{
   const scale=Math.max(1,Math.min(4,1400/Math.max(current.w,current.h)));
   const img=new Image();
   img.onload=()=>{const cv=document.createElement('canvas');
-    cv.width=current.w*scale;cv.height=current.h*scale;
+    const pp=previewPad(current);cv.width=(current.w+2*pp)*scale;cv.height=(current.h+2*pp)*scale;
     const cx=cv.getContext('2d');cx.fillStyle='#ece2cf';cx.fillRect(0,0,cv.width,cv.height);
     cx.drawImage(img,0,0,cv.width,cv.height);
     cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);
