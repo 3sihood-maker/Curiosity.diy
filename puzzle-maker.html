@@ -449,7 +449,7 @@ footer{max-width:1220px;margin:22px auto 0;padding:0 18px;color:var(--ink-faint)
 
 <footer>
   <span><a href="https://curiosity.diy" class="homelink">curiosity.diy</a> · the curious puzzle maker</span>
-  <span id="foot_ver">v1.4 · sections 1–4 live · build: sawtooth sp15 · 13 Dec 2026 — if this line is missing you're viewing a cached copy</span>
+  <span id="foot_ver">v1.5 · sections 1–4 live · build: sawtooth sp16 · 14 Dec 2026 — if this line is missing you're viewing a cached copy</span>
 </footer>
 
 <script>
@@ -816,7 +816,7 @@ function sbPlot(buf,aw,ah,pts,ares,val){
   }
 }
 // positions of the n-1 interior cut lines across [lo,hi]; hist[px] = material crossed by a line at that pixel
-function sbLines(n,lo,hi,hist,ares,snap){
+function sbLines(n,lo,hi,hist,ares,snap,thin,graze){
   const cell=(hi-lo)/n, out=[]; if(n<2)return out;
   let sum=0,cnt=0; const a=Math.round(lo*ares),b=Math.round(hi*ares);
   for(let t=a;t<=b;t++){const v=hist[t]||0;if(v){sum+=v;cnt++;}}
@@ -824,12 +824,18 @@ function sbLines(n,lo,hi,hist,ares,snap){
   const H=t=>hist[t]||0, lim=Math.max(4,0.06*mean*ares), reach=Math.round(1.6*ares);
   const flat=t=>{for(let i=-2;i<=2;i++){if(Math.abs(H(t+i+1)-H(t+i))>lim)return false;}return true;};
   const lenAt=pos=>{let m=0;const c=Math.round(pos*ares);for(let t=c-rad;t<=c+rad;t++){const v=hist[t]||0;if(v>m)m=v;}return m/ares;};
+  const grazeAt=pos=>{if(!graze)return 0;let m=0;const c=Math.round(pos*ares);for(let t=c-1;t<=c+1;t++){const v=graze[t]||0;if(v>m)m=v;}return m/ares;};
+  const thinAt=pos=>{if(!thin)return 0;let m=0;const c=Math.round(pos*ares);for(let t=c-1;t<=c+1;t++){const v=thin[t]||0;if(v>m)m=v;}return m;};
   for(let j=1;j<n;j++){
     const base=lo+cell*j; let best=base;
-    if(snap){
-      const maxS=0.33*cell, L0=lenAt(base)/mean; let bc=L0,bs=0;
-      for(let s=-maxS;s<=maxS+1e-9;s+=0.5){const c=lenAt(base+s)/mean+0.35*(s/maxS)*(s/maxS);if(c<bc-1e-9){bc=c;bs=s;}}
-      if(L0-bc>=0.12)best=base+bs;
+    {
+      // cost of a line position: material crossed (when nudging is on), distance moved, and - always - the number of
+      // crossings too narrow to carry a tab, so cuts settle where a tab fits
+      const maxS=0.33*cell, cost=sh=>(snap?lenAt(base+sh)/mean:0)+0.35*(sh/maxS)*(sh/maxS)+0.6*thinAt(base+sh)+Math.min(2.5,1.2*grazeAt(base+sh)/cell);
+      const c0=cost(0); let bc=c0,bs=0;
+      const prev=out.length?out[out.length-1]:lo-cell;
+      for(let sh=-maxS;sh<=maxS+1e-9;sh+=0.5){if(base+sh-prev<0.7*cell)continue;const c=cost(sh);if(c<bc-1e-9){bc=c;bs=sh;}}
+      if(c0-bc>=0.12)best=base+bs;
     }
     const c=Math.round(best*ares); best=c/ares;               // sit exactly on a mask row/column so the cut matches what was measured
     if(!flat(c)){for(let d=1;d<=reach;d++){if(flat(c+d)){best=(c+d)/ares;break;}if(flat(c-d)){best=(c-d)/ares;break;}}}
@@ -851,31 +857,41 @@ function sbTabOK(pts,A,dir,C){
   return true;
 }
 // one cut between A and B (mm). endA/endB: 'edge' = runs out through the outline, 'node' = meets another cut line
-function sbUnit(A,B,endA,endB,cellPerp,C){
-  const o=C.o, rnd=C.rnd, L=Math.hypot(B[0]-A[0],B[1]-A[1]), dir=[(B[0]-A[0])/L,(B[1]-A[1])/L];
-  const s0=rnd()>0.5?1:-1, jp=(rnd()-0.5)*0.05*o.jit, kj=1+(rnd()-0.5)*0.12*o.jit;
-  const u={A,B,endA,endB,dir,L,segs:null,tab:false,active:true,pts:null};
+// try to give cut u a tab: biggest first, then smaller, then slid along the cut, on either side
+function sbFit(u,C){
+  const o=C.o, L=u.L; u.tab=false;
   if(L>=C.tabMinSpan){
     // keep the tab near its usual absolute size on short spans, but never crowd the next cut line
-    let k=Math.min(o.tab*kj*C.ref/L, 1.6, 0.42*cellPerp/(0.38*L));
-    const full=(endA==='node'&&endB==='node');
-    outer:for(const sc of [1,0.74,0.55])for(const s of [s0,-s0]){
-      const kk=k*sc; if(0.3*kk*L<3.4)continue;
-      const segs=tabSegments(A,B,s,kk,o.neck||1,full?jp:0,o.round);
-      const pts=lineToPolyline({start:A,segs},10);
-      if(sbTabOK(pts,A,dir,C)){u.segs=segs;u.tab=true;u.core=pts;break outer;}
+    const k=Math.min(o.tab*u.kj*C.ref/L, 2.1, 0.42*u.perp/(0.38*L));
+    const full=(u.endA==='node'&&u.endB==='node');
+    outer:for(const sc of [1,0.8,0.64,0.5])for(const off of [0,0.07,-0.07,0.14,-0.14])for(const sg of [u.s0,-u.s0]){
+      const kk=k*sc; if(0.33*kk*L<3.1)continue;               // a tab under ~3 mm is too fragile to bother with
+      const segs=tabSegments(u.A,u.B,sg,kk,o.neck||1,(full?u.jp:0)+off,o.round);
+      const pts=lineToPolyline({start:u.A,segs},10);
+      if(sbTabOK(pts,u.A,u.dir,C)){u.segs=segs;u.tab=true;u.core=pts;break outer;}
     }
   }
-  if(!u.segs){u.segs=[{type:'L',p:B.slice()}];u.core=[A.slice(),B.slice()];}
+  if(!u.tab){u.segs=[{type:'L',p:u.B.slice()}];u.core=[u.A.slice(),u.B.slice()];}
   // raster polyline runs a little past any outline end so the barrier never leaks
   const pad=2.4/C.ares+0.3, pts=[];
-  if(endA==='edge')pts.push([A[0]-dir[0]*pad,A[1]-dir[1]*pad]);
+  if(u.endA==='edge')pts.push([u.A[0]-u.dir[0]*pad,u.A[1]-u.dir[1]*pad]);
   for(const p of u.core)pts.push(p);
-  if(endB==='edge')pts.push([B[0]+dir[0]*pad,B[1]+dir[1]*pad]);
+  if(u.endB==='edge')pts.push([u.B[0]+u.dir[0]*pad,u.B[1]+u.dir[1]*pad]);
   u.pts=pts;
   sbPlot(C.occ,C.aw,C.ah,u.core,C.ares,1);
+  return u.tab;
+}
+// one cut between A and B (mm). endA/endB: 'edge' = runs out through the outline, 'node' = meets another cut line
+function sbUnit(A,B,endA,endB,cellPerp,C){
+  const rnd=C.rnd, L=Math.hypot(B[0]-A[0],B[1]-A[1]), dir=[(B[0]-A[0])/L,(B[1]-A[1])/L];
+  const s0=rnd()>0.5?1:-1, jp=(rnd()-0.5)*0.05*C.o.jit, kj=1+(rnd()-0.5)*0.12*C.o.jit;
+  const u={A,B,endA,endB,dir,L,perp:cellPerp,s0,jp,kj,segs:null,tab:false,active:true,pts:null,core:null};
+  sbFit(u,C);
   return u;
 }
+const sbStub=4.5;   // mm: a cut end shorter than this is a stub beside a junction, not a piece edge that needs a tab
+// take a cut off the occupancy map (when it is removed, or about to be refitted)
+function sbErase(u,C){sbPlot(C.occ,C.aw,C.ah,u.core,C.ares,0);}
 // exact point where a cut leaves the outline. Walk outward in small steps from an inside point (so a narrow
 // gap can't be jumped), then bisect. If the fine outline disagrees with the pixel mask, stay at the mask's edge.
 function sbExit(P,dirOut,C,maxIn){
@@ -934,7 +950,7 @@ function buildShapedSmart(o){
   const dOut=sbChamfer(am,aw,ah);
   const occ=new Uint8Array(N);
   const C={o,rnd,aw,ah,am,ares,dOut,occ,exact:fld.exact,ref:o.piece,
-           clr3:Math.round(1.4*ares*3),occR:Math.max(2,Math.ceil(1.3*ares)),tabMinSpan:Math.max(8,o.piece*0.3)};
+           clr3:Math.round(1.4*ares*3),occR:Math.max(2,Math.ceil(1.3*ares)),tabMinSpan:6.5};
   const minSide=(o.minPct||0)/100*o.piece;
   // ---- islands, in reading order ----
   let islands=[];
@@ -962,8 +978,17 @@ function buildShapedSmart(o){
     for(let y=is.r.y0;y<=is.r.y1;y++)for(let x=is.r.x0;x<=is.r.x1;x++){const i=y*aw+x;
       if(lab[i]===is.id){rowLen[y]++;colLen[x]++;if(dOut[i]>maxD)maxD=dOut[i];}}
     is.stroke=2*maxD/3/ares;                                       // widest part of the island (mm)
-    const ys=sbLines(is.rows,is.y0,is.y1,rowLen,ares,o.snap!==false);
-    const xs=sbLines(is.cols,is.x0,is.x1,colLen,ares,o.snap!==false);
+    // per row / column: crossings too narrow for a tab, and how far the line would run close alongside an
+    // outline edge (which leaves a thin, fragile finger of material beside the cut)
+    const thinRow=new Int32Array(ah), thinCol=new Int32Array(aw), grazeRow=new Int32Array(ah), grazeCol=new Int32Array(aw);
+    const tpx=8*ares, nearD=7.5*ares*3, nearPx=Math.round(7.5*ares);
+    const endRun=(run,near,thinA,grazeA,k)=>{if(!run)return;if(run<tpx)thinA[k]++;else grazeA[k]+=Math.max(0,near-2*nearPx-2);};
+    for(let y=is.r.y0;y<=is.r.y1;y++){let run=0,near=0;for(let x=is.r.x0;x<=is.r.x1+1;x++){const i=y*aw+x;
+      if(x<=is.r.x1&&lab[i]===is.id){run++;if(dOut[i]<nearD)near++;}else{endRun(run,near,thinRow,grazeRow,y);run=0;near=0;}}}
+    for(let x=is.r.x0;x<=is.r.x1;x++){let run=0,near=0;for(let y=is.r.y0;y<=is.r.y1+1;y++){const i=y*aw+x;
+      if(y<=is.r.y1&&lab[i]===is.id){run++;if(dOut[i]<nearD)near++;}else{endRun(run,near,thinCol,grazeCol,x);run=0;near=0;}}}
+    const ys=sbLines(is.rows,is.y0,is.y1,rowLen,ares,o.snap!==false,thinRow,grazeRow);
+    const xs=sbLines(is.cols,is.x0,is.x1,colLen,ares,o.snap!==false,thinCol,grazeCol);
     is.xs=xs; is.ys=ys;
     const gapOf=(arr,j,lo,hi)=>Math.min(arr[j]-(j>0?arr[j-1]:lo),(j<arr.length-1?arr[j+1]:hi)-arr[j]);
     const inIs=(x,y)=>x>=0&&y>=0&&x<aw&&y<ah&&lab[y*aw+x]===is.id;
@@ -1020,14 +1045,15 @@ function buildShapedSmart(o){
   };
   const islandOfReg=r=>comp.lab[L.reg[r].first];
   const strokeOf=new Map(); islands.forEach(is=>strokeOf.set(is.id,is.stroke));
+  const drop=u=>{u.active=false;sbErase(u,C);};
   let rounds=0;
-  for(let round=0;round<120;round++){
+  for(let round=0;round<160;round++){
     rounds++;
     measure();
     let changed=false;
     // a cut with the same piece on both sides separates nothing: drop it
     units.forEach((u,i)=>{if(!u.active)return;let big=0;adjOf[i].forEach((c,l)=>{if(L.reg[l].a>=crumb)big++;});
-      if(big<2){u.active=false;changed=true;}});
+      if(big<2){drop(u);changed=true;}});
     if(minSide>0){
       const bad=[];
       for(let r=1;r<=L.n;r++){const g=L.reg[r]; if(g.a<crumb)continue;
@@ -1046,15 +1072,60 @@ function buildShapedSmart(o){
           const score=1/L.reg[l].a;                               // merge into the smaller neighbour → evens sizes
           if(score>bScore){bScore=score;best=i;bOther=l;}
         }
-        if(best>=0){units[best].active=false;touched.add(r);touched.add(bOther);changed=true;}
+        if(best>=0){drop(units[best]);touched.add(r);touched.add(bOther);changed=true;}
       }
+    }
+    if(changed)continue;
+    // ---- sizes are settled: now make sure every cut carries a tab ----
+    // (a) two straight-through cuts left meeting end to end become one cut with one tab
+    const at=new Map();
+    units.forEach((u,i)=>{if(!u.active)return;for(const [pt,e] of [[u.A,u.endA],[u.B,u.endB]])if(e==='node'){const k=sbKey(pt);let v=at.get(k);if(!v){v=[];at.set(k,v);}v.push(i);}});
+    const used=new Set();
+    at.forEach(v=>{
+      if(v.length!==2||used.has(v[0])||used.has(v[1]))return;
+      let a=units[v[0]],b=units[v[1]];
+      if(Math.abs(a.dir[0]*b.dir[1]-a.dir[1]*b.dir[0])>1e-6||(a.tab&&b.tab))return;
+      if(sbKey(a.B)!==sbKey(b.A)){const t=a;a=b;b=t;}
+      if(sbKey(a.B)!==sbKey(b.A))return;
+      used.add(v[0]);used.add(v[1]); drop(a); drop(b);
+      const u=sbUnit(a.A,b.B,a.endA,b.endB,Math.min(a.perp,b.perp),C); u.is=a.is; units.push(u); changed=true;
+    });
+    if(changed)continue;
+    // (b) cuts still without a tab get another go now that neighbours have moved or gone
+    units.forEach(u=>{if(!u.active||u.tab)return;sbErase(u,C);if(sbFit(u,C))changed=true;});
+    if(changed)continue;
+    // (c) a cut that cannot hold a tab: take it out, or take out the one cut teeing into its end so that it
+    //     joins up with the cut beyond into a single tabbed cut - whichever leaves the smaller piece.
+    //     Neither is done if it would leave an oversized piece; ends shorter than a tab's neck are left alone.
+    if(o.allTabs!==false){
+      const touched=new Set(), cap=2.6*o.piece*o.piece*px2, span=2.7*o.piece*ares;
+      const sides=i=>{const all=[];adjOf[i].forEach((c,l)=>{if(L.reg[l].a>=crumb)all.push([c,l]);});
+        if(all.length<2)return null; all.sort((x,y)=>y[0]-x[0]); return [all[0][1],all[1][1]];};
+      const costOf=i=>{const rs=sides(i); if(!rs||touched.has(rs[0])||touched.has(rs[1]))return null;
+        const p=L.reg[rs[0]],q=L.reg[rs[1]];
+        if(p.a+q.a>cap||Math.max(p.x1,q.x1)-Math.min(p.x0,q.x0)>span||Math.max(p.y1,q.y1)-Math.min(p.y0,q.y0)>span)return null;
+        return {i,rs,a:p.a+q.a};};
+      const par=(a,b)=>Math.abs(a.dir[0]*b.dir[1]-a.dir[1]*b.dir[0])<1e-6;
+      units.forEach((u,i)=>{
+        if(!u.active||u.tab||u.L<sbStub)return;
+        let best=costOf(i);
+        for(const [pt,e] of [[u.A,u.endA],[u.B,u.endB]]){
+          if(e!=='node')continue;
+          const others=(at.get(sbKey(pt))||[]).filter(k=>k!==i&&units[k].active);
+          const along=others.filter(k=>par(units[k],u)), across=others.filter(k=>!par(units[k],u));
+          if(along.length!==1||across.length!==1)continue;
+          const c=costOf(across[0]); if(c&&(!best||c.a<best.a))best=c;
+        }
+        if(!best)return;
+        drop(units[best.i]);touched.add(best.rs[0]);touched.add(best.rs[1]);changed=true;
+      });
     }
     if(!changed)break;
   }
   // safety net: whatever happened above, finish with no cut that fails to separate two pieces
   for(let g=0;g<30;g++){
     measure(); let cut=false;
-    units.forEach((u,i)=>{if(!u.active)return;let big=0;adjOf[i].forEach((c,l)=>{if(L.reg[l].a>=crumb)big++;});if(big<2){u.active=false;cut=true;}});
+    units.forEach((u,i)=>{if(!u.active)return;let big=0;adjOf[i].forEach((c,l)=>{if(L.reg[l].a>=crumb)big++;});if(big<2){drop(u);cut=true;}});
     if(!cut)break;
   }
   // ---- output ----
@@ -1080,7 +1151,7 @@ function buildShapedSmart(o){
       cols:is.cols,rows:is.rows,baseCols:is.baseCols,baseRows:is.baseRows,n:ps.length,lo,hi,x0:is.x0,y0:is.y0,x1:is.x1,y1:is.y1};
   });
   return {paths,w:o.w,h:o.h,pieces:Math.max(total,1),exactCount:true,bcount:nb,bpaths,
-          dims:{x0:bx0,y0:by0,x1:bx1,y1:by1},comps,smallest,minSide,rounds,units:o.debug?units:null};
+          dims:{x0:bx0,y0:by0,x1:bx1,y1:by1},comps,smallest,minSide,rounds,straight:units.filter(u=>u.active&&!u.tab&&u.L>=sbStub).length,cuts:units.filter(u=>u.active).length,units:o.debug?units:null};
 }
 function buildShaped(o){
   try{return buildShapedSmart(o);}
@@ -1720,6 +1791,7 @@ function renderSizes(m){
   let h='Cut size <b>'+(d.x1-d.x0).toFixed(1)+' × '+(d.y1-d.y0).toFixed(1)+' mm</b><br>'
     +'<b>'+m.pieces+'</b> piece'+(m.pieces===1?'':'s');
   if(sm&&m.pieces>1)h+=' · smallest ≈ <b>'+mmBox(sm)+' mm</b>';
+  if(m.straight)h+='<br>'+m.straight+' cut'+(m.straight===1?'':'s')+' left straight — too narrow there for a tab';
   $('s_sizesum').innerHTML=h;
   const tiny=p=>m.minSide>0&&p.area<m.minSide*m.minSide*0.98;
   let rows='';
