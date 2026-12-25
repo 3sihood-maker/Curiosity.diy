@@ -85,6 +85,20 @@ input[type=range]:disabled{opacity:.45}
 #rNote2{display:none}
 .brand{font-size:14px;color:var(--muted);margin:4px 0 2px}.brand a,.sitefoot a{color:var(--ochre)}
 .sitefoot{max-width:1320px;margin:-90px auto 120px;padding:0 max(16px,3vw);font-size:14px;color:var(--muted)}
+.projbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 8px}
+.projbar button{font:600 15px Barlow,sans-serif;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.projbar button:disabled{opacity:.4;cursor:default}
+.projbar button[aria-expanded=true]{border-color:var(--ochre);color:var(--ochre)}
+.projname{font-size:13px;color:var(--muted);margin:-2px 0 8px}
+.projpanel{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.projpanel input[type=text]{width:100%;box-sizing:border-box;font:16px Barlow,sans-serif;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);margin:4px 0 8px}
+.projlist{list-style:none;margin:6px 0;padding:0}
+.projlist li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.projlist li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.projlist li small{color:var(--muted);display:block;font-size:12px}
+.projlist .btn{min-height:36px;padding:0 12px}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
 .gtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 10px}
 .gtabs button{font:700 17px "Barlow Condensed",sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .gtabs button[aria-selected=true]{background:var(--ochre);border-color:var(--ochre);color:#1c120d}
@@ -166,6 +180,11 @@ input[type=range]:disabled{opacity:.45}
 
     <div class="right">
       <p class="note" id="rNote2"></p>
+      <div class="projbar">
+        <button id="undo" disabled title="Undo (Ctrl+Z)">↶ Undo</button><button id="redo" disabled title="Redo (Ctrl+Shift+Z)">↷ Redo</button><button id="saveBtn" aria-expanded="false" aria-controls="projPanel">Save</button><button id="openBtn" aria-expanded="false" aria-controls="projPanel">Open</button>
+      </div>
+      <p class="projname" id="projName"></p>
+      <div class="projpanel" id="projPanel" hidden></div>
       <div class="gtabs" role="tablist" aria-label="Steps">
         <button role="tab" data-g="design" aria-selected="true">Design</button><button role="tab" data-g="make" aria-selected="false">Make</button><button role="tab" data-g="throw" aria-selected="false">Throw</button><button role="tab" data-g="maths" aria-selected="false">Maths</button>
       </div>
@@ -425,7 +444,9 @@ input[type=range]:disabled{opacity:.45}
     if (!P.ucOn || t >= P.ucWidth) return 0;
     if (!(P.ucArm === 'all' || P.ucArm === role)) return 0;
     const across = Math.pow(1 - Math.max(0, t) / P.ucWidth, 2);
-    const along = smoothstep(P.ucFrom, P.ucFrom + 0.08, f) * (1 - smoothstep(P.ucTo - 0.08, P.ucTo, f));
+    // at 100% the undercut runs out through the tip, fading only as the rounded tip thins to its edge
+    const end = P.ucTo >= 0.995 ? 1 : 1 - smoothstep(P.ucTo - 0.08, P.ucTo, f);
+    const along = smoothstep(P.ucFrom, P.ucFrom + 0.08, f) * end;
     return P.ucDepth * across * along;
   }
 
@@ -1050,7 +1071,7 @@ input[type=range]:disabled{opacity:.45}
     for (const k of Object.keys(x)) x[k] = clampV(k, x[k]);
     let step = { throwKmh: 12, tilt: 8, elev: 5, aim: 12, spinK: 0.2 };
     let cur = cost(x), evals = 1;
-    const total = 55;
+    const total = 75;
     // coarse sweep of the two strongest levers first
     for (const kmh of [55, 70, 85]) for (const tilt of [10, 20, 30]) {
       const y = Object.assign({}, x, { throwKmh: kmh, tilt });
@@ -1071,7 +1092,25 @@ input[type=range]:disabled{opacity:.45}
       if (!improved) for (const k of vars) step[k] /= 2;
       if (cur.c < 0.35) break;
     }
-    return { x: Object.assign({}, x, { spinRps: ph.revs * x.spinK }), catchDist: cur.r.catchDist, evals };
+    // polish with the full-detail flight the Fly view shows, so it really ends in your hands
+    const costF = (x) => { const r = simulate(ph, grid, P, Object.assign({}, S0, x, { fast: false, els: undefined, spinRps: ph.revs * x.spinK }));
+      return { c: r.catchDist + (r.maxDist < 8 ? 15 : 0) + 0.02 * Math.max(0, x.throwKmh - 85) + 0.03 * Math.max(0, x.tilt - 35), r }; };
+    let curF = costF(x); evals++;
+    const fstep = {}; for (const k in step) fstep[k] = Math.max(step[k], { throwKmh: 3, tilt: 2, elev: 1.5, aim: 3, spinK: 0.05 }[k]);
+    const totalF = evals + 18;
+    for (let round = 0; round < 5 && curF.r.catchDist > 0.25 && evals < totalF; round++) {
+      let improved = false;
+      for (const k of vars) for (const sg of [1, -1]) {
+        const y = Object.assign({}, x, { [k]: clampV(k, x[k] + sg * fstep[k]) });
+        if (y[k] === x[k]) continue;
+        const c = costF(y); evals++;
+        if (c.c < curF.c) { x = y; curF = c; improved = true; }
+        yield { evals, total: totalF, best: curF.r.catchDist };
+        if (evals >= totalF || curF.r.catchDist < 0.25) break;
+      }
+      if (!improved) for (const k of vars) fstep[k] /= 2;
+    }
+    return { x: Object.assign({}, x, { spinRps: ph.revs * x.spinK }), catchDist: curF.r.catchDist, evals };
   }
   function runOptimise(ph, grid, P, S0) { const g = optimise(ph, grid, P, S0); let s; do { s = g.next(); } while (!s.done); return s.value; }
 
@@ -1086,33 +1125,69 @@ input[type=range]:disabled{opacity:.45}
     if (S0.lockThick) vars = vars.filter(v => v[0] !== 'thick');
     const span = {}; for (const [k, , lo, hi] of vars) span[k] = hi - lo;
     const clampK = (k, v) => { const d = vars.find(x => x[0] === k); return Math.min(d[3], Math.max(d[2], v)); };
-    const score = (Q) => {
-      const m = E.makeModel(Q), g = E.sampleGrid(m, 2.5), ph = E.physics(m, g), as = E.assess(Q, m, ph);
-      const r = simulate(ph, g, Q, Object.assign({}, S0, { fast: true, spinRps: Q.spin > 0 ? Q.spin : null }));
+    const startRisks = new Set(E.assess(P0, E.makeModel(P0), E.physics(E.makeModel(P0), E.sampleGrid(E.makeModel(P0), 2.5))).reasons.map(x => x.msg));
+    // fine = the same full-detail flight the Fly view shows; coarse = a quick version for the first search
+    const score = (Q, fine) => {
+      const m = E.makeModel(Q), g = E.sampleGrid(m, fine ? 1.2 : 2.5), ph = E.physics(m, g), as = E.assess(Q, m, ph);
+      const r = simulate(ph, g, Q, Object.assign({}, S0, { fast: !fine, spinRps: Q.spin > 0 ? Q.spin : null }));
       let c = r.catchDist + (r.maxDist < 8 ? 15 : 0);
-      for (const x of as.reasons) c += x.l === 2 ? 20 : 0.6;
+      for (const x of as.reasons) c += x.l === 2 ? 20 : startRisks.has(x.msg) ? 0 : 0.6;   // only new warnings count against it
       let d = 0; for (const [k] of vars) d += Math.abs(Q[k] - P0[k]) / span[k];
-      c += 0.8 * d;                                              // prefer the smallest change that works
+      c += 0.3 * d;                                              // prefer the smallest change that works
       return { c, r, ph, as };
     };
-    let x = Object.assign({}, P0), cur = score(x), first = cur, evals = 1;
-    const step = {}; for (const [k, st] of vars) step[k] = st;
-    const total = 60;
-    yield { evals, total };
-    for (let round = 0; round < 7 && evals < total; round++) {
-      let improved = false;
-      for (const [k] of vars) for (const sg of [1, -1]) {
-        const y = Object.assign({}, x, { [k]: clampK(k, x[k] + sg * step[k]) });
-        if (y[k] === x[k]) continue;
-        const c = score(y); evals++;
-        if (c.c < cur.c) { x = y; cur = c; improved = true; }
-        yield { evals, total };
-        if (evals >= total) break;
+    const total = 78;
+    let evals = 0;
+    const search = function* (x, cur, step, fine, budget, goal) {
+      const stop = evals + budget;
+      for (let round = 0; round < 8 && evals < stop; round++) {
+        let improved = false;
+        for (const [k] of vars) for (const sg of [1, -1]) {
+          const y = Object.assign({}, x, { [k]: clampK(k, x[k] + sg * step[k]) });
+          if (y[k] === x[k]) continue;
+          const c = score(y, fine); evals++;
+          if (c.c < cur.c) { x = y; cur = c; improved = true; }
+          yield { evals, total, best: cur.r.catchDist };
+          if (evals >= stop || (cur.r.catchDist < goal && cur.as.level < 2)) return { x, cur };
+        }
+        if (!improved) for (const k in step) step[k] /= 2;
       }
-      if (!improved) for (const k in step) step[k] /= 2;
-      if (cur.r.catchDist < 0.4 && cur.as.level === 0) break;
+      return { x, cur };
+    };
+    const first = score(P0, true); evals++;
+    yield { evals, total, best: first.r.catchDist };
+    // 1. quick search over the whole range
+    const step = {}; for (const [k, st] of vars) step[k] = st;
+    let res = yield* search(Object.assign({}, P0), score(P0, false), step, false, 50, 0.3);
+    // 2. polish with the full flight, so what you see in the Fly view comes right back to your hands
+    let fineCur = score(res.x, true); evals++;
+    if (fineCur.c > first.c) { res.x = Object.assign({}, P0); fineCur = first; }
+    for (const k in step) step[k] = vars.find(v => v[0] === k)[1] / 3;
+    if (fineCur.r.catchDist > 0.25) res = yield* search(res.x, fineCur, step, true, total - evals, 0.25);
+    else res = { x: res.x, cur: fineCur };
+    // 3. if the shape alone can't quite do it, finish with a small nudge to the throw (within easy reach of what you throw now)
+    let throwX = null;
+    if (S0.nudge !== false && res.cur.r.catchDist > 0.4) {
+      const tv = [['throwKmh', 4, 8, 40, 100], ['tilt', 3, 6, 0, 45], ['elev', 2, 4, -2, 20]].concat(S0.wind > 0.3 ? [['aim', 6, 12, 10, 85]] : []);
+      const Q = res.x, m = E.makeModel(Q), g = E.sampleGrid(m, 1.2), ph = E.physics(m, g);
+      const lim = (k, v) => { const d = tv.find(z => z[0] === k); return Math.min(d[4], Math.max(d[3], Math.min(S0[k] + d[2], Math.max(S0[k] - d[2], v)))); };
+      const sc = (x) => { const r = simulate(ph, g, Q, Object.assign({}, S0, x, { spinRps: Q.spin > 0 ? Q.spin : null }));
+        let c = r.catchDist + (r.maxDist < 8 ? 15 : 0); for (const [k, , d] of tv) c += 0.15 * Math.abs(x[k] - S0[k]) / d; return { c, r }; };
+      let x = {}; for (const [k] of tv) x[k] = S0[k];
+      let cur = sc(x); const st = {}; for (const [k, s1] of tv) st[k] = s1;
+      for (let round = 0; round < 4 && evals < total + 22; round++) {
+        let improved = false;
+        for (const [k] of tv) for (const sg of [1, -1]) {
+          const y = Object.assign({}, x, { [k]: lim(k, x[k] + sg * st[k]) }); if (y[k] === x[k]) continue;
+          const c = sc(y); evals++; if (c.c < cur.c) { x = y; cur = c; improved = true; }
+          yield { evals, total: total + 22, best: Math.min(cur.r.catchDist, res.cur.r.catchDist) };
+        }
+        if (!improved) for (const k in st) st[k] /= 2;
+        if (cur.r.catchDist < 0.3) break;
+      }
+      if (cur.r.catchDist < res.cur.r.catchDist - 0.15) { throwX = x; res.cur = Object.assign({}, res.cur, { r: cur.r }); }
     }
-    return { P: x, before: first, after: cur, evals, keys: vars.map(v => v[0]) };
+    return { P: res.x, throw: throwX, before: first, after: res.cur, evals, keys: vars.map(v => v[0]) };
   }
   function runTune(E, P0, S0) { const g = tuneShape(E, P0, S0); let s; do { s = g.next(); } while (!s.done); return s.value; }
 
@@ -1182,7 +1257,7 @@ const CTL = {
     ['ucDepth','Depth',0.2,1.5,0.05,v=>v.toFixed(2)+' mm','subtle is 0.4 to 0.8 mm'],
     ['ucWidth','Width',0.1,0.5,0.01,pct,'share of the arm width, from the leading edge'],
     ['ucFrom','Starts',0,0.9,0.01,pct,'along the arm, from the elbow or hub out to the tip; undercuts usually sit near the tips'],
-    ['ucTo','Ends',0.3,1,0.01,pct,''],
+    ['ucTo','Ends',0.3,1,0.01,v=>v>=0.995?'right to the tip':pct(v),'slide to the end to run it out through the tip'],
   ],
   w: [
     ['wLift','Lifting arm tip weight',0,20,0.5,v=>v+' g',''],
@@ -1334,8 +1409,153 @@ function update() {
   showReadouts();
   draw();
   store.set('boom.params', P); store.set('boom.preset', presetName);
-  scheduleZones();
+  scheduleZones(); schedHistory();
 }
+
+// ---------- undo / redo ----------
+const HIST = { list: [], i: -1, timer: 0, restoring: false };
+function snap() { return JSON.stringify({ P, preset: presetName }); }
+function pushHistory() {
+  if (HIST.restoring || (typeof TUNEUI !== 'undefined' && TUNEUI.open)) return;
+  const s = snap(); if (HIST.list[HIST.i] === s) return;
+  HIST.list = HIST.list.slice(0, HIST.i + 1); HIST.list.push(s);
+  if (HIST.list.length > 120) HIST.list.shift();
+  HIST.i = HIST.list.length - 1; histButtons();
+}
+function schedHistory() { clearTimeout(HIST.timer); HIST.timer = setTimeout(pushHistory, 450); }
+function histButtons() { $('undo').disabled = HIST.i <= 0; $('redo').disabled = HIST.i >= HIST.list.length - 1; }
+function loadState(Q, preset) {
+  if (typeof TUNEUI !== 'undefined' && TUNEUI.open) hideTune();
+  presetName = E.PRESETS[preset] ? preset : presetName;
+  P = Q; buildControls(); if (typeof SIM !== 'undefined') SIM.key = ''; update();
+  if (view === 'fly' && typeof runSim === 'function') runSim();
+}
+function stepHistory(d) {
+  clearTimeout(HIST.timer); pushHistory();             // keep any change still waiting to be recorded
+  const j = HIST.i + d; if (j < 0 || j >= HIST.list.length) return;
+  HIST.i = j; const o = JSON.parse(HIST.list[j]);
+  HIST.restoring = true; loadState(o.P, o.preset); HIST.restoring = false; histButtons();
+}
+$('undo').onclick = () => stepHistory(-1);
+$('redo').onclick = () => stepHistory(1);
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const t = e.target; if (t && (t.tagName === 'INPUT' && t.type === 'text' || t.tagName === 'TEXTAREA')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); stepHistory(-1); }
+  else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); stepHistory(1); }
+});
+
+// ---------- save and open projects ----------
+// In Claude, projects are kept in the artifact's private per-person store (so they follow you between devices);
+// anywhere else, in this browser. A project file can also be downloaded and opened again anywhere.
+const PROJ = { name: store.get('boom.name') || '', db: null, uid: null, panel: '', list: [], confirm: '' };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+(async () => {
+  try {
+    if (!(window.claude && window.claude.use)) return;
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    const uid = user && await user.id();
+    if (db && uid) { PROJ.db = db; PROJ.uid = uid; if (PROJ.panel) renderProj(); }
+  } catch (e) {}
+})();
+function showProjName() { $('projName').textContent = PROJ.name ? 'Project: ' + PROJ.name : ''; }
+const projId = name => 'b-' + Array.from(new TextEncoder().encode(name.trim().toLowerCase())).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 120);
+function projRecord(name) { return { kind: 'boomerang', app: 'curiosity-boomerang-designer', v: 1, name, preset: presetName, saved: Date.now(), P: JSON.parse(JSON.stringify(P)) }; }
+async function listProjects() {
+  if (PROJ.db) {
+    try {
+      const q = await PROJ.db.collection('data/users/' + PROJ.uid).get();
+      return q.docs.map(d => d.data()).filter(d => d && d.kind === 'boomerang' && d.P).sort((a, b) => b.saved - a.saved);
+    } catch (e) {}
+  }
+  return (store.get('boom.projects') || []).sort((a, b) => b.saved - a.saved);
+}
+async function saveProject(name) {
+  const rec = projRecord(name);
+  if (PROJ.db) {
+    try { await PROJ.db.collection('data/users/' + PROJ.uid).doc(projId(name)).set(rec); return 'Saved to your projects. Open it here on any device.'; }
+    catch (e) { if (e && e.code === 'quota_exceeded') return 'Your project store is full. Delete an old project and try again.'; }
+  }
+  const all = (store.get('boom.projects') || []).filter(p => p.name.trim().toLowerCase() !== name.trim().toLowerCase());
+  all.push(rec); store.set('boom.projects', all);
+  return (store.get('boom.projects') || []).some(p => p.saved === rec.saved) ? 'Saved in this browser.' : 'Couldn’t save here. Use Download file instead.';
+}
+async function deleteProject(name) {
+  if (PROJ.db) { try { await PROJ.db.collection('data/users/' + PROJ.uid).doc(projId(name)).delete(); return; } catch (e) {} }
+  store.set('boom.projects', (store.get('boom.projects') || []).filter(p => p.name !== name));
+}
+// only settings the designer knows, of the right type, are taken from a saved project or file
+function cleanP(preset, Q) {
+  const base = E.preset(E.PRESETS[preset] ? preset : 'bow'); delete base.label;
+  for (const k of Object.keys(Q || {})) if (k in E.BASE || k in base) { if (typeof Q[k] === typeof (k in base ? base[k] : E.BASE[k])) base[k] = Q[k]; }
+  if (!E.MATERIALS[base.material]) base.material = 'PLA';
+  return base;
+}
+function openRecord(rec) {
+  pushHistory();
+  loadState(cleanP(rec.preset, rec.P), rec.preset);
+  PROJ.name = String(rec.name || '').slice(0, 60); store.set('boom.name', PROJ.name); showProjName();
+  pushHistory();
+}
+async function renderProj() {
+  const box = $('projPanel');
+  $('saveBtn').setAttribute('aria-expanded', PROJ.panel === 'save'); $('openBtn').setAttribute('aria-expanded', PROJ.panel === 'open');
+  if (!PROJ.panel) { box.hidden = true; return; }
+  box.hidden = false;
+  const where = PROJ.db ? 'Saved to your projects in Claude, so they follow you between devices.' : 'Saved in this browser on this device.';
+  if (PROJ.panel === 'save') {
+    const def = PROJ.name || (E.PRESETS[presetName] ? 'My ' + E.PRESETS[presetName].label.toLowerCase() : 'My boomerang');
+    box.innerHTML = `<label for="projIn"><b>Name this project</b></label><input type="text" id="projIn" maxlength="60" value="${esc(def)}">
+      <div class="row"><button class="btn go2" id="projSave">Save</button><button class="btn" id="projFile">Download file</button></div>
+      <p class="note" id="projNote" style="margin:6px 0 0">${where} Saving with the same name updates it. The file opens again here or on curiosity.diy.</p>`;
+    return;
+  }
+  box.innerHTML = `<b>Your projects</b><p class="note" id="projNote" style="margin:4px 0">Loading…</p><ul class="projlist" id="projList"></ul>
+    <div class="row"><label class="btn filebtn">Open a project file<input type="file" id="projOpenFile" accept=".json,application/json"></label><button class="btn" id="projClose">Close</button></div>`;
+  PROJ.list = await listProjects();
+  if (PROJ.panel !== 'open') return;
+  $('projNote').textContent = PROJ.list.length ? where : 'Nothing saved yet. Use Save to keep a design.';
+  $('projList').innerHTML = PROJ.list.map((p, i) => `<li><span>${esc(p.name)}<small>${new Date(p.saved).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</small></span>
+    <button class="btn go2" data-open="${i}">Open</button>${PROJ.confirm === p.name ? `<button class="btn" data-del="${i}" style="border-color:var(--red,#cc4a2e);color:var(--red,#cc4a2e)">Delete?</button>` : `<button class="btn" data-ask="${i}" aria-label="Delete ${esc(p.name)}">✕</button>`}</li>`).join('');
+}
+$('saveBtn').onclick = () => { PROJ.panel = PROJ.panel === 'save' ? '' : 'save'; renderProj(); if (PROJ.panel) setTimeout(() => { const i = $('projIn'); if (i) i.select(); }, 0); };
+$('openBtn').onclick = () => { PROJ.panel = PROJ.panel === 'open' ? '' : 'open'; PROJ.confirm = ''; renderProj(); };
+$('projPanel').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const nameIn = () => ($('projIn').value || '').trim().slice(0, 60);
+  if (t.id === 'projClose') { PROJ.panel = ''; renderProj(); }
+  if (t.id === 'projSave') {
+    const n = nameIn(); if (!n) { $('projNote').textContent = 'Give the project a name first.'; return; }
+    t.disabled = true; const msg = await saveProject(n); t.disabled = false;
+    if (/^Saved/.test(msg)) { PROJ.name = n; store.set('boom.name', n); showProjName(); }
+    $('projNote').textContent = msg;
+  }
+  if (t.id === 'projFile') {
+    const n = nameIn() || 'My boomerang', data = JSON.stringify(projRecord(n), null, 1);
+    const fname = n.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().replace(/\s+/g, ' ') + '.json';
+    try {
+      const downloads = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+      if (downloads) await downloads.save({ filename: fname, data });
+      else browserSave(fname, new Blob([data], { type: 'application/json' }));
+      $('projNote').textContent = 'Project file saved. Use Open › Open a project file to load it again.';
+    } catch (err) { $('projNote').textContent = err && err.code === 'declined' ? 'Download cancelled.' : 'Couldn’t save a file here. Use Save instead.'; }
+  }
+  if (t.dataset.open) { openRecord(PROJ.list[+t.dataset.open]); PROJ.panel = ''; renderProj(); }
+  if (t.dataset.ask) { PROJ.confirm = PROJ.list[+t.dataset.ask].name; renderProj(); }
+  if (t.dataset.del) { await deleteProject(PROJ.list[+t.dataset.del].name); PROJ.confirm = ''; renderProj(); }
+});
+$('projPanel').addEventListener('change', e => {
+  if (e.target.id !== 'projOpenFile' || !e.target.files[0]) return;
+  const f = e.target.files[0];
+  if (f.size > 200000) { $('projNote').textContent = 'That file is too big to be a boomerang project.'; return; }
+  f.text().then(txt => {
+    let rec = null; try { rec = JSON.parse(txt); } catch (err) {}
+    if (!rec || rec.app !== 'curiosity-boomerang-designer' || typeof rec.P !== 'object') { $('projNote').textContent = 'That isn’t a Boomerang Designer project file.'; return; }
+    openRecord(rec); PROJ.panel = ''; renderProj();
+  });
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'projIn') { e.preventDefault(); $('projSave').click(); } });
 
 // ---------- risk zones on the sliders ----------
 const ZC = ['#5f9f47', '#e0a032', '#cc4a2e'];
@@ -1682,7 +1902,7 @@ function runSim() {
     SIM.key = key;
     SIM.res = window.BoomSim.simulate(ph, grid, P, simSettings());
     buildFly();
-    SIM.t = SIM.playing ? 0 : SIM.res.flightTime;
+    SIM.t = SIM.playing ? 0 : flyEnd();
   }
   simInfo();
   if (view === 'fly') playFly();
@@ -1703,7 +1923,7 @@ function buildFly() {
   res.frames.forEach((f, i) => { pos.set([f[1], f[2], f[3]], i * 3); gp.set([f[1], f[2], 0.03], i * 3); });
   three.trail.geometry.dispose(); three.trail.geometry = new T.BufferGeometry(); three.trail.geometry.setAttribute('position', new T.BufferAttribute(pos, 3));
   three.trailG.geometry.dispose(); three.trailG.geometry = new T.BufferGeometry(); three.trailG.geometry.setAttribute('position', new T.BufferAttribute(gp, 3));
-  three.land.position.set(res.land[0], res.land[1], 0.03);
+  three.land.position.set(res.land[0], res.land[1], 0.03); three.land.visible = !caught(res);
   three.person.scale.setScalar((P.person || 1.75) / 1.75);
   three.hands.position.set(res.catchPt[0], res.catchPt[1], res.catchPt[2]);
   // the simple model's circle, for comparison
@@ -1716,6 +1936,9 @@ function buildFly() {
   three.windArrow.position.set(Math.cos(ar) * 8, side * Math.sin(ar) * 8, 3.5);
   three.windArrow.setDirection(dir); three.windArrow.setLength(2.5 + P.wind * 1.1, 1.2, 0.8);
 }
+// a throw that comes back within reach is caught: the flight ends in your hands rather than on the grass
+const caught = r => r && r.catchDist < 1.2;
+function flyEnd() { return caught(SIM.res) ? SIM.res.catchT : SIM.res.flightTime; }
 function placeBoom(t) {
   const f = SIM.res.frames; if (!f.length) return;
   const df = f.length > 1 ? f[1][0] - f[0][0] : 1;
@@ -1734,7 +1957,7 @@ function playFly() {
   cancelAnimationFrame(SIM.raf);
   if (!SIM.res || !three) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const T = SIM.res.flightTime;
+  const T = flyEnd();
   const step = (now) => {
     if (view !== 'fly') return;
     const dt = Math.min(0.05, (now - SIM.last) / 1000); SIM.last = now;
@@ -1770,7 +1993,7 @@ function simInfo() {
   const r = SIM.res; if (!r) return;
   if (OPT.running) return;
   const [v] = verdict(r), tip = fieldTip(r);
-  $('simInfo').innerHTML = `<b>${v}</b><span>${r.flightTime.toFixed(1)} s in the air · ${r.maxDist.toFixed(0)} m out · ${r.maxHeight.toFixed(1)} m high</span>${tip ? `<span class="tip">${tip}</span>` : ''}
+  $('simInfo').innerHTML = `<b>${v}</b><span>${(caught(r) ? r.catchT : r.flightTime).toFixed(1)} s in the air · ${r.maxDist.toFixed(0)} m out · ${r.maxHeight.toFixed(1)} m high</span>${tip ? `<span class="tip">${tip}</span>` : ''}
     <div class="simrow"><button class="btn go2" id="perfect">Perfect throw</button><button class="btn go2" id="tune">Tune boomerang</button>${OPT.prev ? '<button class="btn" id="undoThrow">My throw</button>' : ''}</div>`;
 }
 // ---------- perfect throw: search the throw settings for the closest return to the hands ----------
@@ -1864,8 +2087,9 @@ $('dl').onclick = async () => {
 
 // ---------- tune the boomerang: keep the throw, adjust the shape ----------
 const TUNEUI = { running: false, open: false, mode: 'tuned', mine: null, tuned: null, keys: [], mineM: null, tunedM: null };
-const TUNE_LABEL = { thick: 'Thickness', tipThin: 'Thinner toward tips', length: 'Arm length', width: 'Arm width', angle: 'Elbow angle', asym: 'Dingle arm length', sweep: 'Blade sweep' };
+const TUNE_LABEL = { throwKmh: 'Throw speed', tilt: 'Lay-over', elev: 'Throw angle', aim: 'Angle off the wind', thick: 'Thickness', tipThin: 'Thinner toward tips', length: 'Arm length', width: 'Arm width', angle: 'Elbow angle', asym: 'Dingle arm length', sweep: 'Blade sweep' };
 function tuneWhy(k, up) {
+  if (['throwKmh', 'tilt', 'elev', 'aim'].includes(k)) return 'A small change to your throw, to finish what the shape alone couldn’t quite do.';
   return ({
     thick: up ? 'Heavier for the same wing area, so it turns a wider circle.' : 'Lighter for its wing area, so it turns a tighter circle and comes back sooner.',
     tipThin: up ? 'Less weight out at the tips, so it turns more readily.' : 'More weight out at the tips: steadier, with a wider circle.',
@@ -1882,8 +2106,10 @@ function designMetrics(Q) {
   return { d: r.catchDist, D: p2.diameter_m, mass: p2.mass_g, revs: p2.revs, v: verdict(r)[0] };
 }
 function setDesign(Q) { Object.assign(P, Q); buildControls(); SIM.key = ''; update(); if (view === 'fly') runSim(); }
-async function tuneBoomerang() {
+async function tuneBoomerang(again) {
   if (TUNEUI.running || OPT.running || !window.BoomSim) return;
+  const original = again && TUNEUI.mine ? TUNEUI.mine : null;
+  if (TUNEUI.open) { if (again && TUNEUI.mode !== 'tuned') setDesign(TUNEUI.tuned); hideTune(); }
   if (view !== 'fly') setView('fly');
   TUNEUI.running = OPT.running = true;
   setGroup('throw'); $('perfectNote').textContent = '';
@@ -1898,8 +2124,10 @@ async function tuneBoomerang() {
     }
   } while (!st.done);
   TUNEUI.running = OPT.running = false;
-  TUNEUI.mine = mine; TUNEUI.tuned = Object.assign({}, mine, st.value.P); TUNEUI.keys = st.value.keys;
-  TUNEUI.mineM = designMetrics(mine); TUNEUI.tunedM = designMetrics(TUNEUI.tuned);
+  const orig = original || mine;
+  TUNEUI.mine = orig; TUNEUI.tuned = Object.assign({}, mine, st.value.P, st.value.throw || {});
+  TUNEUI.keys = st.value.keys.concat(['throwKmh', 'tilt', 'elev', 'aim']);
+  TUNEUI.mineM = designMetrics(orig); TUNEUI.tunedM = designMetrics(TUNEUI.tuned);
   TUNEUI.open = true; showTuned('tuned');
   $('tuneBox').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
@@ -1908,24 +2136,25 @@ function hideTune() { TUNEUI.open = false; $('tuneBox').hidden = true; }
 function renderTune() {
   const box = $('tuneBox'), a = TUNEUI.mine, b = TUNEUI.tuned, ma = TUNEUI.mineM, mb = TUNEUI.tunedM;
   const rows = TUNEUI.keys.filter(k => Math.abs(b[k] - a[k]) > 1e-6).map(k => `<li><b>${TUNE_LABEL[k] || k}</b> <span class="chg">${FMT[k] ? FMT[k](+a[k]) : a[k]} → ${FMT[k] ? FMT[k](+b[k]) : b[k]}</span><small>${tuneWhy(k, b[k] > a[k])}</small></li>`).join('');
-  const better = mb.d < ma.d - 0.05;
-  box.innerHTML = `<h2>${rows ? (better ? 'Tuned to come back to your hands' : 'Closest the shape can get') : 'Your design already suits this throw'}</h2>
+  const better = mb.d < ma.d - 0.05, thr = ['throwKmh', 'tilt', 'elev', 'aim'].some(k => Math.abs(b[k] - a[k]) > 1e-6);
+  box.innerHTML = `<h2>${rows ? (mb.d < 0.6 ? 'Tuned to come back to your hands' : better ? 'Closer, but not all the way' : 'Closest the shape can get') : 'Your design already suits this throw'}</h2>
     <p class="cmp"><span><b>${ma.d.toFixed(1)} m</b> from your hands now</span><span>→</span><span><b>${mb.d.toFixed(1)} m</b> tuned</span></p>
     ${rows ? `<ul class="chglist">${rows}</ul>
     <p class="note" style="margin:6px 0">Circle ${ma.D.toFixed(1)} → ${mb.D.toFixed(1)} m · mass ${ma.mass.toFixed(0)} → ${mb.mass.toFixed(0)} g · spin needed ${ma.revs.toFixed(0)} → ${mb.revs.toFixed(0)} rev/s</p>
     <div class="seg" role="group" aria-label="Compare designs"><button id="tuneMine" aria-pressed="${TUNEUI.mode === 'mine'}">Show mine</button><button id="tuneTuned" aria-pressed="${TUNEUI.mode === 'tuned'}">Show tuned</button></div>
-    <div class="row"><button class="btn go2" id="tuneKeep">Keep tuned</button><button class="btn" id="tuneDiscard">Back to mine</button></div>` :
+    <div class="row"><button class="btn go2" id="tuneKeep">Keep tuned</button><button class="btn" id="tuneDiscard">Back to mine</button>${mb.d > 0.3 ? '<button class="btn" id="tuneAgain">Tune again</button>' : ''}</div>` :
     `<div class="row"><button class="btn" id="tuneDiscard">Close</button></div>`}
-    <p class="note" style="margin:4px 0 0">Only the shape changed: thickness, size, arm width and angle (or blade sweep). The section, undercut, material and throw are untouched. It's the simulator's best guess, so test-throw it.</p>`;
+    <p class="note" style="margin:4px 0 0">${thr ? 'The shape changed first; the shape alone couldn’t quite get it back, so your throw has a small nudge too (shown above).' : 'Only the shape changed: thickness, size, arm width and angle (or blade sweep).'} The section, undercut and material are untouched.${mb.d > 0.6 && P.wind > 2.3 ? ' Today’s wind is strong for a boomerang: try a calmer moment.' : ''} It's the simulator's best guess, so test-throw it.</p>`;
   box.hidden = false;
 }
 document.addEventListener('click', e => {
   const id = e.target.id;
-  if (id === 'tune' || id === 'tune2') tuneBoomerang();
+  if (id === 'tune' || id === 'tune2') tuneBoomerang(false);
+  if (id === 'tuneAgain') tuneBoomerang(true);
   if (id === 'tuneMine') showTuned('mine');
   if (id === 'tuneTuned') showTuned('tuned');
-  if (id === 'tuneKeep') { if (TUNEUI.mode !== 'tuned') setDesign(TUNEUI.tuned); hideTune(); }
-  if (id === 'tuneDiscard') { if (TUNEUI.mode !== 'mine') setDesign(TUNEUI.mine); hideTune(); }
+  if (id === 'tuneKeep') { if (TUNEUI.mode !== 'tuned') setDesign(TUNEUI.tuned); hideTune(); pushHistory(); }
+  if (id === 'tuneDiscard') { if (TUNEUI.mode !== 'mine') setDesign(TUNEUI.mine); hideTune(); pushHistory(); }
 });
 
 function setGroup(g) {
@@ -1936,6 +2165,7 @@ function setGroup(g) {
   if (g === 'make' && view === 'fly') setView('3d');
   scheduleZones();
 }
+showProjName();
 document.querySelector('.gtabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setGroup(b.dataset.g); });
 
 buildControls();
