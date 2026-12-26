@@ -26,12 +26,17 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-s
 h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;line-height:1.05}
 h1{font-size:clamp(30px,4.4vw,44px);margin:0}
 h2{font-size:24px;margin:0 0 6px}
-.wrap{max-width:1320px;margin:0 auto;padding:14px max(16px,3vw) 110px}
+.wrap{max-width:1760px;margin:0 auto;padding:14px max(16px,3vw) 110px}
 .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:12px}
 .top p{margin:0;color:var(--muted)}
 .grid{display:grid;gap:18px}
-@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.left{position:sticky;top:12px;align-self:start}}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}.left{position:sticky;top:12px;align-self:start}}
 .stage{position:relative;height:clamp(300px,46vh,540px);background:var(--stage);border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
+@media(min-width:900px){.stage{height:clamp(340px,calc(100vh - 230px),880px)}}
+body.bigview .left{z-index:3000;position:relative}
+.stage.big{position:fixed;inset:0;z-index:1000;height:100vh;height:100dvh;border:0;border-radius:0}
+.stage .tabs .bigbtn{min-width:40px;padding:0 10px;font-size:18px}
+body.bigview{overflow:hidden}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 [hidden]{display:none!important}
 .tabs{position:absolute;left:10px;top:10px;display:flex;gap:6px;z-index:2}
@@ -147,6 +152,7 @@ input[type=range]:disabled{opacity:.45}
 .dl span{display:none}
 .dl{justify-content:flex-end;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 .tabs button,.btn{min-height:38px;padding:0 12px}
+.stage .tabs button{padding:0 10px}.stage .tabs .bigbtn{min-width:36px;padding:0 8px}
 .stage .hint{display:none}
 .siminfo{bottom:8px}
 .stage .flybtns{top:56px}
@@ -164,7 +170,7 @@ input[type=range]:disabled{opacity:.45}
       <div class="stage" id="stage">
         <canvas id="c3"></canvas><canvas id="c2" hidden></canvas>
         <div class="tabs" role="group" aria-label="View">
-          <button id="v3d" aria-pressed="true">3D</button><button id="vplan" aria-pressed="false">Plan</button><button id="vsec" aria-pressed="false">Section</button><button id="vfly" aria-pressed="false">Fly</button>
+          <button id="v3d" aria-pressed="true">3D</button><button id="vplan" aria-pressed="false">Plan</button><button id="vsec" aria-pressed="false">Section</button><button id="vfly" aria-pressed="false">Fly</button><button id="vbig" class="bigbtn" aria-pressed="false" title="Full screen" aria-label="Full screen">⤢</button>
         </div>
         <button class="btn under" id="flip">Flip</button>
         <div class="secbar" id="secBar" hidden><div class="seg" id="secArms" role="group" aria-label="Arm"></div><button class="btn secex" id="secEx" aria-pressed="false">Stretch height ×3</button>
@@ -1504,7 +1510,7 @@ if (!(savedP.ver >= 2)) { P.ucFrom = 0.55; P.ucTo = 0.96; P.ver = 2; }   // unde
 let cal = store.get('boom.CL');
 if (cal) P.CL = cal;
 let lockOn = false; P.target = P.target || 25;
-let view = '3d', model = null, grid = null, ph = null, planGrid = null, planPiece = null;
+let view = '3d', model = null, grid = null, ph = null, planGrid = null, planPiece = null, planFine = null, planFineT = 0;
 
 function slider(def) {
   const [k, label, min, max, step, fmt, help] = def;
@@ -1589,7 +1595,7 @@ $('presets').innerHTML = chipRow(allP.filter(k => E.PRESETS[k].family === 'v')) 
 $('presets').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   if (TUNEUI.open) hideTune();
-  presetName = b.dataset.p;
+  presetName = b.dataset.p; resetZoom();
   const keep = { handed: P.handed, CL: P.CL, throwKmh: P.throwKmh, tilt: P.tilt, fill: P.fill, bed: P.bed, target: P.target, material: P.material, split: P.split, tabs: P.tabs, clear: P.clear, spin: P.spin, elev: P.elev, aim: P.aim, wind: P.wind, person: P.person };
   P = Object.assign(E.preset(presetName), keep);
   if (P.family === 'novel') P.split = false;
@@ -1643,7 +1649,7 @@ function update() {
     $('lockCtl').dataset.clamped = r.clamped ? '1' : '';
   }
   model = E.makeModel(P);
-  grid = E.sampleGrid(model, 1.2); planGrid = null; planPiece = null;
+  grid = E.sampleGrid(model, 1.2); planGrid = null; planPiece = null; planFine = null;
   ph = E.physics(model, grid);
   showReadouts();
   draw();
@@ -1874,11 +1880,59 @@ function setView(v) {
   const flat = v === 'plan' || v === 'sec';
   c3.hidden = flat; c2.hidden = !flat; $('secBar').hidden = v !== 'sec'; if (v === 'sec') secBar(); $('flip').hidden = v !== '3d'; $('flyBtns').hidden = v !== 'fly'; $('simInfo').hidden = v !== 'fly';
   if (v !== 'fly') cancelAnimationFrame(SIM.raf);
-  $('hint').textContent = v === '3d' ? 'Drag to turn · pinch or scroll to zoom' : v === 'fly' ? `Boomerang drawn ${VIS_SCALE}× size · dashed: simple-model circle` : '';
+  $('hint').textContent = v === '3d' ? 'Drag to turn · pinch or scroll to zoom' : v === 'fly' ? `Boomerang drawn ${VIS_SCALE}× size · dashed: simple-model circle` : v === 'plan' ? 'Pinch or scroll to zoom · drag to move · double-click to reset' : '';
   draw();
 }
 $('v3d').onclick = () => setView('3d'); $('vplan').onclick = () => setView('plan'); $('vsec').onclick = () => setView('sec'); $('vfly').onclick = () => setView('fly');
 function draw() { if (!ph) return; if (view === '3d') draw3d(); else if (view === 'plan') drawPlan(); else if (view === 'sec') { secBar(); drawSection(); } else { if (!three) three = init3d(); if (!three) { setView('plan'); return; } if (!SIM.res) runSim(); else if (simKey() !== SIM.key) { scheduleSim(); playFly(); } else { simInfo(); playFly(); } } }
+
+// ---------- full screen, and zoom / pan in the flat views ----------
+function setBig(on) {
+  $('stage').classList.toggle('big', on); document.body.classList.toggle('bigview', on);
+  $('vbig').setAttribute('aria-pressed', on); $('vbig').textContent = on ? '✕' : '⤢';
+  $('vbig').title = on ? 'Close full screen' : 'Full screen'; $('vbig').setAttribute('aria-label', $('vbig').title);
+  requestAnimationFrame(draw);
+}
+$('vbig').onclick = () => setBig(!$('stage').classList.contains('big'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('stage').classList.contains('big')) setBig(false); });
+const ZM = { plan: { z: 1, x: 0, y: 0, last: null }, sec: { z: 1, x: 0, y: 0, last: null } };
+// apply the view's zoom and pan to a fitted layout (offsets ox, oy and scale sc)
+function zoomed(v, W, H, ox, oy, sc) {
+  const zz = ZM[v]; zz.last = { W, H, ox, oy };
+  return { ox: W / 2 + (ox - W / 2) * zz.z + zz.x, oy: H / 2 + (oy - H / 2) * zz.z + zz.y, sc: sc * zz.z };
+}
+function zoomAt(v, sx, sy, f) {
+  const zz = ZM[v], L = zz.last; if (!L) return;
+  const z2 = Math.min(10, Math.max(1, zz.z * f));
+  const cx = L.W / 2 + (L.ox - L.W / 2) * zz.z + zz.x, cy = L.H / 2 + (L.oy - L.H / 2) * zz.z + zz.y;
+  const nx = sx - (sx - cx) * z2 / zz.z, ny = sy - (sy - cy) * z2 / zz.z;   // keep the point under the finger still
+  zz.z = z2; zz.x = nx - L.W / 2 - (L.ox - L.W / 2) * z2; zz.y = ny - L.H / 2 - (L.oy - L.H / 2) * z2;
+  if (z2 === 1) { zz.x = 0; zz.y = 0; }
+  draw();
+}
+function resetZoom(v) { if (v) Object.assign(ZM[v], { z: 1, x: 0, y: 0 }); else for (const k in ZM) Object.assign(ZM[k], { z: 1, x: 0, y: 0 }); }
+{
+  const pts = new Map(); let pinch = null, lastTap = 0;
+  const flatView = () => (view === 'plan' || view === 'sec') ? view : null;
+  const local = e => { const r = c2.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c2.addEventListener('wheel', e => { const v = flatView(); if (!v) return; e.preventDefault(); const [x, y] = local(e); zoomAt(v, x, y, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+  c2.addEventListener('pointerdown', e => {
+    const v = flatView(); if (!v) return; c2.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e));
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    const now = Date.now(); if (pts.size === 1 && now - lastTap < 300) { resetZoom(v); draw(); } lastTap = now;
+  });
+  c2.addEventListener('pointermove', e => {
+    const v = flatView(); if (!v || !pts.has(e.pointerId)) return;
+    const p = local(e), prev = pts.get(e.pointerId); pts.set(e.pointerId, p);
+    if (pts.size === 1) { const zz = ZM[v]; if (zz.z > 1) { zz.x += p[0] - prev[0]; zz.y += p[1] - prev[1]; draw(); } }
+    else if (pts.size === 2 && pinch) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      zoomAt(v, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch); pinch = d;
+    }
+  });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
+  c2.addEventListener('pointerup', up); c2.addEventListener('pointercancel', up);
+}
 
 function fit2d() {
   const r = c2.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
@@ -1888,9 +1942,13 @@ function fit2d() {
 
 function drawPlan() {
   const { ctx, W, H } = fit2d(); ctx.clearRect(0, 0, W, H);
-  const g = planGrid || (planGrid = E.sampleGrid(model, 0.8)), wmm = g.nx * g.res, hmm = g.ny * g.res;
-  const sc = Math.min((W - 40) / wmm, (H - 70) / hmm), ox = (W - wmm * sc) / 2, oy = 54 + (H - 70 - hmm * sc) / 2;
-  const X = x => ox + (x - g.x0) * sc, Y = y => oy + (g.y0 + hmm - y) * sc;
+  const g0 = planGrid || (planGrid = E.sampleGrid(model, 0.8));
+  // zoomed in: swap to a finer picture once it has been worked out, so edges stay crisp
+  if (ZM.plan.z > 1.6 && !planFine) { clearTimeout(planFineT); planFineT = setTimeout(() => { if (ZM.plan.z > 1.6 && !planFine) { planFine = E.sampleGrid(model, 0.3); if (view === 'plan') drawPlan(); } }, 250); }
+  const g = ZM.plan.z > 1.6 && planFine ? planFine : g0, wmm = g0.nx * g0.res, hmm = g0.ny * g0.res;
+  const sc0 = Math.min((W - 40) / wmm, (H - 70) / hmm);
+  const { ox, oy, sc } = zoomed('plan', W, H, (W - wmm * sc0) / 2, 54 + (H - 70 - hmm * sc0) / 2, sc0);
+  const X = x => ox + (x - g0.x0) * sc, Y = y => oy + (g0.y0 + hmm - y) * sc;
   const img = document.createElement('canvas'); img.width = g.nx; img.height = g.ny;
   const ic = img.getContext('2d'), id = ic.createImageData(g.nx, g.ny);
   const lo = [150, 70, 30], hi = [246, 218, 168], tmax = P.thick;
@@ -1904,7 +1962,7 @@ function drawPlan() {
     id.data[p] = c[0]; id.data[p + 1] = c[1]; id.data[p + 2] = c[2]; id.data[p + 3] = 255 * al;
   }
   ic.putImageData(id, 0, 0);
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(img, ox, oy, wmm * sc, hmm * sc);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(img, X(g.x0), Y(g.y0 + g.ny * g.res), g.nx * g.res * sc, g.ny * g.res * sc);
   // leading-edge ticks
   ctx.strokeStyle = css('--earth'); ctx.lineWidth = 3; ctx.lineCap = 'round';
   if (model.novel) {
@@ -1947,7 +2005,7 @@ function drawPlan() {
   if (P.split) {
     const pg = planPiece || (planPiece = E.sampleGrid(E.piece(model, 0), 0.8));
     ctx.fillStyle = css('--ink');
-    for (let i = 0; i < g.nx; i++) for (let j = 0; j < g.ny; j++) { const k = i * g.ny + j; if (g.sdf[k] < 0 && pg.sdf[k] >= 0 && pg.sdf[k] < 0.9) ctx.fillRect(X(g.x0 + i * g.res) - 1, Y(g.y0 + j * g.res) - 1, 2, 2); }
+    for (let i = 0; i < g0.nx; i++) for (let j = 0; j < g0.ny; j++) { const k = i * g0.ny + j; if (g0.sdf[k] < 0 && pg.sdf[k] >= 0 && pg.sdf[k] < 0.9) ctx.fillRect(X(g0.x0 + i * g0.res) - 1, Y(g0.y0 + j * g0.res) - 1, 2, 2); }
   }
   // centre of mass + spin arrow
   const cx = X(ph.com_mm[0]), cy = Y(ph.com_mm[1]);
@@ -1993,8 +2051,8 @@ function drawSection() {
   }
   if (pts.length < 2) return;
   const ex = SEC.ex, top = 64, bot = 112, x0 = pts[0][0], x1 = pts[pts.length - 1][0], chord = x1 - x0;
-  const sc = Math.min((W - 60) / chord, (H - top - bot) / (P.thick * ex + 1)), ox = (W - chord * sc) / 2;
-  const base = top + (H - top - bot + P.thick * ex * sc) / 2;
+  const sc0 = Math.min((W - 60) / chord, (H - top - bot) / (P.thick * ex + 1));
+  const { ox, oy: base, sc } = zoomed('sec', W, H, (W - chord * sc0) / 2, top + (H - top - bot + P.thick * ex * sc0) / 2, sc0);
   const X = x => ox + (x - x0) * sc, Y = z => base - z * ex * sc;
   // bed line
   ctx.strokeStyle = css('--line'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(14, base); ctx.lineTo(W - 14, base); ctx.stroke();

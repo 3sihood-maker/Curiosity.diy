@@ -129,6 +129,12 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .seg button.on{background:var(--pine);border-color:var(--pine2);color:#f2fbf8;font-weight:600}
 .seg.wood button.on{background:var(--wood);border-color:var(--wood2);color:#fff8ec}
 
+.num{display:flex;align-items:center;gap:6px;background:#efe5d2;border:1px solid var(--line);border-radius:4px;padding:0 9px}
+.num input{width:100%;min-width:0;border:0;background:transparent;font:600 15px/1 "JetBrains Mono",monospace;color:var(--ink);padding:10px 0;outline:none}
+.num span{font:400 11px/1 "JetBrains Mono",monospace;color:#8a7a62}
+.num:focus-within{border-color:var(--pine);box-shadow:0 0 0 2px rgba(47,115,96,.22)}
+.num.bad{border-color:var(--rust)}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .chk{display:flex;align-items:center;gap:9px;font:500 13px/1.2 Inter,sans-serif;color:var(--ink2);cursor:pointer;padding:4px 0}
 .chk input{width:17px;height:17px;accent-color:var(--pine)}
 
@@ -241,6 +247,7 @@ footer p{margin:12px 0 0}
         <div class="btns" style="margin-bottom:14px">
           <button class="btn" id="rand">Randomise</button>
           <button class="btn ghost" id="undo" disabled>Undo</button>
+          <button class="btn ghost" id="redo" disabled>Redo</button>
         </div>
 
         <p class="sub">Cross-section — superformula</p>
@@ -288,36 +295,6 @@ footer p{margin:12px 0 0}
           </div>
         </div>
 
-        <div id="perfBox">
-          <p class="sub">Lattice &amp; perforations</p>
-          <div class="row"><div class="seg" id="perfSeg">
-            <button data-p="none">Solid</button>
-            <button data-p="sform">Superform</button>
-            <button data-p="hex">Honeycomb</button>
-            <button data-p="grid">Grid</button>
-            <button data-p="gyroid">Gyroid</button>
-            <button data-p="slot">Slots</button>
-            <button data-p="chevron">Chevron</button>
-          </div></div>
-          <div id="sformBox">
-            <div class="two">
-              <div class="row"><label class="lab">Hole shape m <span class="val" id="vHm">0</span></label><input type="range" id="Hm" min="0" max="16" step="1" value="0"></div>
-              <div class="row"><label class="lab">Hole roundness <span class="val" id="vHn">2.0</span></label><input type="range" id="Hn" min="0.3" max="12" step="0.1" value="2"></div>
-            </div>
-            <label class="chk"><input type="checkbox" id="stag" checked> Stagger the rows</label>
-          </div>
-          <div class="two">
-            <div class="row"><label class="lab">Around <span class="val" id="vPa">14</span></label><input type="range" id="Pa" min="3" max="48" step="1" value="14"></div>
-            <div class="row"><label class="lab">Up <span class="val" id="vPb">10</span></label><input type="range" id="Pb" min="2" max="40" step="1" value="10"></div>
-          </div>
-          <div class="row"><label class="lab">Opening size <span class="val" id="vPs">50%</span></label><input type="range" id="Ps" min="5" max="92" step="1" value="50"></div>
-          <div class="two">
-            <div class="row"><label class="lab">Solid base band <span class="val" id="vLb">10%</span></label><input type="range" id="Lb" min="0" max="45" step="1" value="10"></div>
-            <div class="row"><label class="lab">Solid top band <span class="val" id="vLt">10%</span></label><input type="range" id="Lt" min="0" max="45" step="1" value="10"></div>
-          </div>
-          <p class="note" id="latNote"></p>
-        </div>
-
         <div id="gripBox">
           <p class="sub">Cutter</p>
           <div class="two">
@@ -362,25 +339,110 @@ footer p{margin:12px 0 0}
           <div class="row"><label class="lab">Seed <span class="val" id="vSd">1</span></label><input type="range" id="Sd" min="1" max="99" step="1" value="1"></div>
         </div>
         <p class="note"><b>Print-honest by design.</b> There's no bend or lean here — both tip the walls past the point a printer can bridge them. Twist, flutes and waves all keep the walls climbing.</p>
+        <p class="note" id="fxNote" style="display:none"></p>
+        <div class="btns" style="margin-top:12px"><button class="btn ghost" id="fxOff">Clear effects</button></div>
       </div>
     </section>
 
     <section id="s5">
-      <button class="shead" data-t="s5"><span class="n">5</span><h2>Print &amp; material</h2><span class="chev">▾</span></button>
+      <button class="shead" data-t="s5"><span class="n">5</span><h2>Patterns &amp; cut-outs</h2><span class="chev">▾</span></button>
+      <div class="sbody">
+        <p class="note" id="patNone" style="margin-top:0"><b>Not for this one.</b> Cutters and stamps need an unbroken wall to do their job. Pick any other object to use patterns.</p>
+        <div id="perfBox">
+          <p class="sub">All-over pattern</p>
+          <div class="row"><div class="seg" id="perfSeg">
+            <button data-p="none">None</button>
+            <button data-p="hex">Honeycomb</button>
+            <button data-p="voronoi">Voronoi</button>
+            <button data-p="diamond">Diamonds</button>
+            <button data-p="tri">Triangles</button>
+            <button data-p="grid">Grid</button>
+            <button data-p="weave">Weave</button>
+            <button data-p="slot">Slots</button>
+            <button data-p="ripple">Ripple</button>
+            <button data-p="chevron">Chevron</button>
+            <button data-p="gyroid">Gyroid</button>
+            <button data-p="star">Stars</button>
+            <button data-p="heart">Hearts</button>
+            <button data-p="leaf">Leaves</button>
+            <button data-p="drop">Teardrops</button>
+            <button data-p="sform">Superform</button>
+          </div></div>
+          <div id="patCtl">
+            <div class="row"><label class="lab">Finish</label><div class="seg wood" id="modeSeg">
+              <button data-k="cut">Cut through</button>
+              <button data-k="engrave">Engrave</button>
+              <button data-k="emboss">Emboss</button>
+            </div></div>
+            <div class="two" id="relBox">
+              <div class="row"><label class="lab">Depth <span class="val" id="vPd">1.2</span></label><input type="range" id="Pd" min="0.2" max="6" step="0.1" value="1.2"></div>
+              <div class="row"><label class="lab">Edge softness <span class="val" id="vPe">30%</span></label><input type="range" id="Pe" min="0" max="100" step="1" value="30"></div>
+            </div>
+            <div class="two" id="sformBox">
+              <div class="row"><label class="lab">Hole shape m <span class="val" id="vHm">0</span></label><input type="range" id="Hm" min="0" max="16" step="1" value="0"></div>
+              <div class="row"><label class="lab">Hole roundness <span class="val" id="vHn">2.0</span></label><input type="range" id="Hn" min="0.3" max="12" step="0.1" value="2"></div>
+            </div>
+            <label class="chk" id="stagBox"><input type="checkbox" id="stag" checked> Stagger the rows</label>
+            <div class="two">
+              <div class="row"><label class="lab">Around <span class="val" id="vPa">14</span></label><input type="range" id="Pa" min="3" max="48" step="1" value="14"></div>
+              <div class="row"><label class="lab">Up <span class="val" id="vPb">10</span></label><input type="range" id="Pb" min="1" max="40" step="1" value="10"></div>
+            </div>
+            <div class="btns" style="margin:0 0 13px"><button class="btn ghost" id="square">Even up the cells</button></div>
+            <div class="row"><label class="lab">Pattern size <span class="val" id="vPs">50%</span></label><input type="range" id="Ps" min="5" max="92" step="1" value="50"></div>
+            <div class="two">
+              <div class="row"><label class="lab">Grow upwards <span class="val" id="vPg">0%</span></label><input type="range" id="Pg" min="-80" max="80" step="5" value="0"></div>
+              <div class="row"><label class="lab">Spiral <span class="val" id="vPt">0%</span></label><input type="range" id="Pt" min="-100" max="100" step="5" value="0"></div>
+            </div>
+            <div class="two">
+              <div class="row"><label class="lab">Solid base band <span class="val" id="vLb">10%</span></label><input type="range" id="Lb" min="0" max="45" step="1" value="10"></div>
+              <div class="row"><label class="lab">Solid top band <span class="val" id="vLt">10%</span></label><input type="range" id="Lt" min="0" max="45" step="1" value="10"></div>
+            </div>
+          </div>
+          <p class="note" id="latNote"></p>
+
+          <p class="sub">Feature cut-out</p>
+          <div class="row"><div class="seg" id="winSeg">
+            <button data-w="none">None</button>
+            <button data-w="round">Circle</button>
+            <button data-w="drop">Teardrop</button>
+            <button data-w="arch">Arch</button>
+            <button data-w="square">Square</button>
+            <button data-w="hex">Hexagon</button>
+            <button data-w="diamond">Diamond</button>
+            <button data-w="star">Star</button>
+            <button data-w="heart">Heart</button>
+            <button data-w="leaf">Leaf</button>
+          </div></div>
+          <div id="winCtl">
+            <div class="two">
+              <div class="row"><label class="lab">How many <span class="val" id="vXn">1</span></label><input type="range" id="Xn" min="1" max="12" step="1" value="1"></div>
+              <div class="row"><label class="lab">Size mm <span class="val" id="vXs">30</span></label><input type="range" id="Xs" min="5" max="150" step="1" value="30"></div>
+            </div>
+            <div class="two">
+              <div class="row"><label class="lab">Height up <span class="val" id="vXh">50%</span></label><input type="range" id="Xh" min="10" max="90" step="1" value="50"></div>
+              <div class="row"><label class="lab">Turn <span class="val" id="vXr">0°</span></label><input type="range" id="Xr" min="-180" max="180" step="5" value="0"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s6">
+      <button class="shead" data-t="s6"><span class="n">6</span><h2>Print &amp; material</h2><span class="chev">▾</span></button>
       <div class="sbody">
         <div class="row">
-          <label class="lab">Printer bed</label>
-          <div class="seg" id="bedSeg">
-            <button data-b="220,220,250">Ender 220</button>
-            <button data-b="250,210,220">Prusa MK4</button>
-            <button data-b="256,256,256">Bambu 256</button>
-            <button data-b="350,350,350">Large 350</button>
+          <label class="lab">Print bed size</label>
+          <div class="three">
+            <div class="num"><input type="number" id="Bx" min="50" max="1000" step="1" inputmode="numeric" aria-label="Bed width in millimetres"><span>W</span></div>
+            <div class="num"><input type="number" id="By" min="50" max="1000" step="1" inputmode="numeric" aria-label="Bed depth in millimetres"><span>D</span></div>
+            <div class="num"><input type="number" id="Bz" min="50" max="1000" step="1" inputmode="numeric" aria-label="Bed height in millimetres"><span>H</span></div>
           </div>
         </div>
         <div class="two">
-          <div class="row"><label class="lab">Nozzle <span class="val" id="vNz">0.4</span></label><input type="range" id="Nz" min="0.2" max="1" step="0.05" value="0.4"></div>
+          <div class="row"><label class="lab" for="Nz">Nozzle size</label><div class="num"><input type="number" id="Nz" min="0.1" max="2" step="0.05" inputmode="decimal"><span>mm</span></div></div>
           <div class="row"><label class="lab">Overhang limit <span class="val" id="vOl">45°</span></label><input type="range" id="Ol" min="20" max="70" step="1" value="45"></div>
         </div>
+        <p class="note" style="margin:0 0 13px">Millimetres. Your bed and nozzle are remembered on this device.</p>
         <div class="row">
           <label class="lab">Material</label>
           <div class="seg" id="matSeg">
@@ -405,8 +467,8 @@ footer p{margin:12px 0 0}
       </div>
     </section>
 
-    <section id="s6">
-      <button class="shead" data-t="s6"><span class="n">6</span><h2>Output</h2><span class="chev">▾</span></button>
+    <section id="s7">
+      <button class="shead" data-t="s7"><span class="n">7</span><h2>Output</h2><span class="chev">▾</span></button>
       <div class="sbody">
         <div class="stats" id="stats"></div>
         <p class="note" id="advice"></p>
@@ -497,29 +559,314 @@ Mesh.prototype.tri=function(a,b,c){
 Mesh.prototype.quad=function(a,b,c,d){ this.tri(a,b,c); this.tri(a,c,d); };
 Mesh.prototype.count=function(){ return this.t.length/3; };
 
-/* ---------- masked shell: the one primitive that does everything ----------
-   O, I : (V+1) x U point grids (u wraps). I is the inward/underside surface.
-   cell : V x U booleans (true = material present)
-   loVoid / hiVoid : is the space beyond v=0 / v=V empty? (true => a rim is drawn)
-   Winding relation used throughout:  e_u x e_v  =  (direction from I to O)
---------------------------------------------------------------------------- */
-function shell(mesh,O,I,cell,loVoid,hiVoid){
-  var V=cell.length, U=cell[0].length;
-  function S(v,u){
-    if(v<0) return !loVoid;
-    if(v>=V) return !hiVoid;
-    u=((u%U)+U)%U;
-    return cell[v][u];
+/* ---------- how many samples does this design actually need? ----------------
+   A 24-ring wave drawn on 96 rows is four points per ring: a zig-zag, not a
+   wave. The grid grows to suit whatever is asked for, then is capped by the
+   mesh-detail setting so the file stays sliceable. */
+function plan(p){
+  var U=p.U, V=p.V, k=p.U<100?0.7:(p.U>200?1.5:1);
+  if(p.fluteA>0) U=Math.max(U,p.fluteN*12*k);
+  if(p.obj!=='stamp'){
+    if(p.waveA>0) V=Math.max(V,p.waveN*12*k);
+    V=Math.max(V,Math.abs(p.twist)/3);
+    if(hasPattern(p)){ U=Math.max(U,p.perfA*13*k); V=Math.max(V,p.perfB*13*k); }
+    if(hasWindow(p)){
+      U=Math.max(U,Math.PI*p.D*0.8/p.winS*22*k);
+      V=Math.max(V,p.H/p.winS*22*k);
+    }
   }
-  for(var v=0;v<V;v++)for(var u=0;u<U;u++){
-    if(!cell[v][u]) continue;
-    var u1=(u+1)%U;
-    mesh.quad(O[v][u], O[v][u1], O[v+1][u1], O[v+1][u]);        /* outward face */
-    mesh.quad(I[v][u], I[v+1][u], I[v+1][u1], I[v][u1]);        /* underside face */
-    if(!S(v,u+1)) mesh.quad(I[v][u1], I[v+1][u1], O[v+1][u1], O[v][u1]);
-    if(!S(v,u-1)) mesh.quad(O[v][u],  O[v+1][u],  I[v+1][u],  I[v][u]);
-    if(!S(v+1,u)) mesh.quad(I[v+1][u], O[v+1][u], O[v+1][u1], I[v+1][u1]);
-    if(!S(v-1,u)) mesh.quad(I[v][u1], O[v][u1], O[v][u], I[v][u]);
+  var cap=p.fast?9000:(p.U<100?18000:(p.U>200?110000:46000));
+  U=Math.min(U,900); V=Math.min(V,700);
+  if(U*V>cap){ var q=Math.sqrt(cap/(U*V)); U*=q; V*=q; }
+  p.U=Math.max(24,Math.round(U)); p.V=Math.max(16,Math.round(V));
+  return p;
+}
+function skinnable(p){ return p.obj!=='stamp' && p.obj!=='cutter'; }
+function hasPattern(p){ return skinnable(p) && !!p.perf && p.perf!=='none'; }
+function hasWindow(p){ return skinnable(p) && !!p.win && p.win!=='none' && p.winN>0 && p.winS>0; }
+
+/* =====================  PATTERNS & CUT-OUTS  ================================
+   Every pattern is a signed field: positive inside the motif, negative outside,
+   zero exactly on its outline. Grid points next to the outline are slid onto
+   it, so an opening follows its true curve instead of a staircase of cells.
+   The same field drives all three finishes: cut through, engrave, emboss.
+   `a` wraps 0..1 around the object, `b` runs 0..1 up it.
+============================================================================ */
+function hexDist(dx,dy){
+  var ax=Math.abs(dx), ay=Math.abs(dy);
+  return Math.max(ax*0.866+ay*0.5, ay);
+}
+/* one motif, centred on 0,0 and fitting a unit cell when s = 1 */
+function motif(kind,x,y,s,p){
+  var d=Math.hypot(x,y), ax=Math.abs(x), r;
+  if(kind==='heart'){
+    r=s*0.86; var hx=ax/r, hy=y/r+0.55, v;
+    if(hy+hx>1) v=Math.hypot(hx-0.25,hy-0.75)-Math.SQRT2/4;
+    else { var m=0.5*Math.max(hx+hy,0);
+      v=Math.sqrt(Math.min(hx*hx+(hy-1)*(hy-1),(hx-m)*(hx-m)+(hy-m)*(hy-m)))*(hx>hy?1:-1); }
+    return -v*r;
+  }
+  if(kind==='star'){
+    var al=Math.PI/5, R=s*0.54, q=R*0.46, t=Math.atan2(x,y);
+    t=Math.abs(t-2*al*Math.round(t/(2*al)));
+    return R*q*Math.sin(al)/(R*Math.sin(t)+q*Math.sin(al-t))-d;
+  }
+  if(kind==='leaf'){
+    var h=s*0.5, w=s*0.25, L=(h*h+w*w)/(2*w);
+    return L-Math.hypot(ax+L-w,y);
+  }
+  if(kind==='drop'){                             /* 45 degree roof: prints unsupported */
+    r=s*0.38; y+=s*0.08; d=Math.hypot(x,y);
+    return r-(y>ax ? (ax+y)/Math.SQRT2 : d);
+  }
+  if(kind==='diamond') return s*0.5-(ax+Math.abs(y));
+  if(kind==='hex') return s*0.5-hexDist(y,x);
+  if(kind==='square') return s*0.45-Math.max(ax,Math.abs(y));
+  if(kind==='arch') return y>0 ? s*0.36-Math.hypot(x,y) : Math.min(s*0.36-ax, y+s*0.5);
+  if(kind==='sform'){
+    if(d<1e-6) return s*0.3;
+    return sfR(Math.atan2(y,x),p._hp)/(p._hmax||1)*s*0.55-d;
+  }
+  return s*0.5-d;                                /* round */
+}
+var STAG={sform:1,star:1,heart:1,leaf:1,drop:1};
+function prep(p){
+  p._hp={m1:p.holeM,m2:p.holeM,n1:p.holeN,n2:p.holeN2,n3:p.holeN2,a:1,b:1};
+  p._hmax=sfMax(p._hp,720);
+  return p;
+}
+function patField(p,a,b){
+  var b0=p.latBot, b1=1-p.latTop, span=Math.max(b1-b0,1e-6);
+  var A=p.perfA, B=p.perfB, pat=p.perf;
+  if(pat==='weave') A=Math.max(2,Math.round(A/2)*2);
+  /* rims stay solid: the band edge is part of the field, so it cuts cleanly */
+  var edge=Math.min(b-b0,b1-b)*B/span;
+  if(edge<=-0.5) return -1;
+  var bb=(b-b0)/span;
+  var s=clamp(p.perfS*(1+(p.patGrow||0)*(2*bb-1)),0.04,0.96);
+  var x=a*A+(p.patSpin||0)*bb*A, y=bb*B;
+  var gx=Math.abs(frac(x)-0.5), gy=Math.abs(frac(y)-0.5), f, row, off, i, j;
+  if(pat==='grid') f=s*0.5-Math.max(gx,gy);
+  else if(pat==='hex'){
+    var best=9;
+    for(j=-1;j<=1;j++){
+      row=Math.floor(y)+j; off=(((row%2)+2)%2)*0.5;
+      var cx=Math.floor(x-off)+0.5+off;
+      for(i=-1;i<=1;i++) best=Math.min(best,hexDist(x-(cx+i),y-row-0.5));
+    }
+    f=s*0.5-best;
+  }
+  else if(pat==='diamond') f=s*0.5-Math.min(gx+gy,1-gx-gy);
+  else if(pat==='tri'){
+    var fy=frac(y), fx=gx;
+    if(((Math.floor(y)%2)+2)%2) fy=1-fy;
+    if(fx>(1-fy)/2){ fx=0.5-gx; fy=1-fy; }
+    f=Math.min(fy,((1-fy)/2-fx)/1.118)-(1-s)*0.309;
+  }
+  else if(pat==='voronoi'){
+    var ix=Math.floor(x), iy=Math.floor(y), pts=[], c=null, cd=9;
+    for(j=-2;j<=2;j++)for(i=-2;i<=2;i++){
+      var wx=(((ix+i)%A)+A)%A, qy=iy+j, sd=(p.seed||1)*3.7;
+      var px=ix+i+0.12+0.76*hash(wx+sd,qy*1.31), py=qy+0.12+0.76*hash(qy+sd*1.7,wx*2.17+5);
+      var e=(px-x)*(px-x)+(py-y)*(py-y); pts.push([px,py]);
+      if(e<cd){cd=e;c=pts[pts.length-1];}
+    }
+    f=9;
+    for(i=0;i<pts.length;i++) if(pts[i]!==c){
+      var ex=pts[i][0]-c[0], ey=pts[i][1]-c[1];
+      f=Math.min(f,(((pts[i][0]+c[0])/2-x)*ex+((pts[i][1]+c[1])/2-y)*ey)/Math.hypot(ex,ey));
+    }
+    f-=(1-s)*0.36;
+  }
+  else if(pat==='slot') f=Math.min(s*0.45-gx,0.40-gy);
+  else if(pat==='chevron') f=s*0.45-Math.abs(frac(x+Math.abs(frac(y)*2-1)*0.5)-0.5);
+  else if(pat==='ripple') f=s*0.45-Math.abs(frac(x+0.3*Math.sin(TAU*y))-0.5);
+  else if(pat==='weave')
+    f=((Math.floor(x)+Math.floor(y))%2) ? Math.min(0.43-gx,s*0.36-gy) : Math.min(s*0.36-gx,0.43-gy);
+  else if(pat==='gyroid')
+    f=(Math.abs(Math.cos(TAU*x)*Math.sin(TAU*y)+Math.sin(TAU*x))-(1-s)*1.45)*0.16;
+  else {
+    row=Math.floor(y); off=p.latStag?(((row%2)+2)%2)*0.5:0;
+    f=motif(pat,x-(Math.floor(x-off)+0.5+off),y-row-0.5,s,p);
+  }
+  return Math.min(f,edge);
+}
+/* large feature windows, measured in real millimetres on the surface */
+function winField(p,a,b){
+  var k=(a-0.655)*p.winN; k-=Math.round(k);
+  var x=k/p.winN*p._circ/p.winS, y=(b-p.winH)*p._rise/p.winS;
+  var c=Math.cos(p.winR*Math.PI/180), s=Math.sin(p.winR*Math.PI/180);
+  return motif(p.win,x*c+y*s,y*c-x*s,1,p);
+}
+
+/* ---------- pattern + windows applied to a pair of surface grids ---------- */
+function skin(p,O,I,bs,dir,depthMax){
+  var V=O.length-1, U=O[0].length, v,u,i;
+  var pat=hasPattern(p), win=hasWindow(p)&&!!I;
+  var cells={V:V,U:U,s0:new Uint8Array(V*U),s1:new Uint8Array(V*U),dg:new Uint8Array(V*U)};
+  cells.s0.fill(1); cells.s1.fill(1);
+  if(!pat&&!win) return {O:O,I:I,cells:cells,loose:false};
+  prep(p);
+  var relief=pat && p.patMode && p.patMode!=='cut';
+  if(!I && !relief) return {O:O,I:I,cells:cells,loose:false};
+  if(win){
+    var wv=0; for(v=0;v<=V;v++) if(Math.abs(bs[v]-p.winH)<Math.abs(bs[wv]-p.winH)) wv=v;
+    p._circ=0; for(u=0;u<U;u++) p._circ+=dist(O[wv][u],O[wv][(u+1)%U]);
+    p._rise=0; for(v=0;v<V;v++) p._rise+=dist(O[v][0],O[v+1][0]);
+    p._rim=Math.max(3*(p.nozzle||0.4),1.6)/p.winS;
+  }
+  /* a plain rim is kept around each window so the pattern never nibbles it */
+  function both(a,b){
+    var fw=win?winField(p,a,b):-9;
+    if(!pat) return fw;
+    return Math.max(fw,Math.min(patField(p,a,b),-(fw+(win?p._rim:0))));
+  }
+  function voidAt(a,b){ return relief ? (win?winField(p,a,b):-1) : both(a,b); }
+  function reliefAt(a,b){ return Math.min(patField(p,a,b), win?-(winField(p,a,b)+p._rim):9); }
+
+  var F=new Float32Array((V+1)*U);
+  for(v=0;v<=V;v++)for(u=0;u<U;u++)
+    F[v*U+u]=(v===0||v===V)?-1:both(u/U,bs[v]);
+
+  /* slide grid points onto the outline */
+  var du=new Float32Array(F.length), dv=new Float32Array(F.length), sg=new Int8Array(F.length);
+  var near=new Float32Array(F.length).fill(9);
+  function root(a0,b0,a1,b1,f0){
+    var lo=0,hi=1,m;
+    for(var k=0;k<9;k++){ m=(lo+hi)/2; if((both(a0+(a1-a0)*m,b0+(b1-b0)*m)>0)===(f0>0)) lo=m; else hi=m; }
+    return (lo+hi)/2;
+  }
+  function offer(id,t,x,y){ if(t<near[id]){ near[id]=t; du[id]=x*t; dv[id]=y*t; } }
+  for(v=1;v<V;v++)for(u=0;u<U;u++){
+    i=v*U+u; var r=v*U+(u+1)%U, up=i+U, t;
+    if((F[i]>0)!==(F[r]>0)){
+      t=root(u/U,bs[v],(u+1)/U,bs[v],F[i]);
+      if(t<=0.5) offer(i,t,1,0); else offer(r,1-t,-1,0);
+    }
+    if(v===1&&F[i]>0) offer(i,0.45,0,-1);
+    if(v+1===V){ if(F[i]>0) offer(i,0.45,0,1); }
+    else if((F[i]>0)!==(F[up]>0)){
+      t=root(u/U,bs[v],u/U,bs[v+1],F[i]);
+      if(t<=0.5) offer(i,t,0,1); else offer(up,1-t,0,-1);
+    }
+  }
+  function slide(G){
+    var out=[];
+    for(var v=0;v<=V;v++){ var row=[];
+      for(var u=0;u<U;u++){
+        var k=v*U+u, a=G[v][u];
+        if(near[k]>1||near[k]===0){ row.push(a.slice()); continue; }
+        var t=Math.abs(du[k]+dv[k]);
+        var b=du[k]?G[v][(u+(du[k]>0?1:-1)+U)%U]:G[v+(dv[k]>0?1:-1)][u];
+        row.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]);
+      }
+      out.push(row);
+    }
+    return out;
+  }
+  function A(k){ return ((k%U)+du[k])/U; }
+  function Bb(k){ var v=(k/U)|0, d=dv[k]; return d?bs[v]+(bs[v+(d>0?1:-1)]-bs[v])*Math.abs(d):bs[v]; }
+  for(i=0;i<F.length;i++) sg[i]=near[i]<=1?0:(F[i]>0?1:-1);
+
+  var O2=slide(O), I2=I?slide(I):null;
+  if(relief){
+    var D2=slide(dir), dep=Math.min(p.patD,p.patMode==='engrave'?depthMax:1e9);
+    if(p.patMode==='engrave') dep=-dep;
+    var soft=Math.max(p.patSoft||0,0.03)*0.5;
+    for(v=1;v<V;v++)for(u=0;u<U;u++){
+      i=v*U+u;
+      var h=clamp(reliefAt(A(i),Bb(i))/soft,0,1); h=h*h*(3-2*h)*dep;
+      if(h) for(var c=0;c<3;c++) O2[v][u][c]+=D2[v][u][c]*h;
+    }
+  }
+  /* which half-cells are open? */
+  if(I)for(v=0;v<V;v++)for(u=0;u<U;u++){
+    var k=v*U+u, u1=(u+1)%U, q=[k,v*U+u1,k+U+u1-u,k+U];
+    var ua=[A(k),A(q[1])+(u1?0:1),A(q[2])+(u1?0:1),A(q[3])], vb=q.map(Bb);
+    if(sg[q[0]]*sg[q[2]]<0) cells.dg[k]=1;
+    var T=cells.dg[k]?[[0,1,3],[1,2,3]]:[[0,1,2],[0,2,3]];
+    for(var n=0;n<2;n++){
+      var w=T[n], neg=v===0||v===V-1;
+      var open=!neg&&voidAt((ua[w[0]]+ua[w[1]]+ua[w[2]])/3,(vb[w[0]]+vb[w[1]]+vb[w[2]])/3)>0;
+      (n?cells.s1:cells.s0)[k]=open?0:1;
+    }
+  }
+  var loose=I?tidy(cells):false;
+  return {O:O2,I:I2,cells:cells,loose:loose};
+}
+function dist(a,b){ return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]); }
+
+/* half-cell neighbours: which triangle owns each side of a cell */
+function sideOwner(c,k,side){                    /* 0 bottom 1 right 2 top 3 left */
+  var d=c.dg[k], second=side===2||(side===1&&d)||(side===3&&!d);
+  return second?1:0;
+}
+function across(c,v,u,side){
+  if(side===0) v--; else if(side===2) v++; else if(side===1) u=(u+1)%c.U; else u=(u-1+c.U)%c.U;
+  if(v<0||v>=c.V) return -1;
+  var k=v*c.U+u; return k*2+sideOwner(c,k,(side+2)%4);
+}
+function solid(c,id){ return (id&1?c.s1:c.s0)[id>>1]; }
+/* Two tidy-ups that make a pattern printable:
+   1. openings that touch at a single point would leave a zero-width joint
+      (non-manifold), so that corner is filled back in;
+   2. pieces cut completely free of the wall are removed, not left floating. */
+function pinch(c){
+  var U=c.U,V=c.V,v,u,k,s,pass;
+  for(pass=0;pass<12;pass++){
+    var cnt=new Uint8Array((V+1)*U), bad=false;
+    for(v=0;v<V;v++)for(u=0;u<U;u++){
+      k=v*U+u; var u1=(u+1)%U, q=[k,v*U+u1,k+U+u1-u,k+U];
+      if(c.s0[k]!==c.s1[k]){ if(c.dg[k]){cnt[q[1]]++;cnt[q[3]]++;} else {cnt[q[0]]++;cnt[q[2]]++;} }
+      for(s=1;s<=2;s++){ var n=across(c,v,u,s); if(n<0) continue;
+        if(solid(c,k*2+sideOwner(c,k,s))!==solid(c,n)){ cnt[q[s]]++; cnt[q[s+1]]++; } }
+    }
+    for(v=0;v<V;v++)for(u=0;u<U;u++){
+      k=v*U+u; var w1=(u+1)%U, z=[k,v*U+w1,k+U+w1-u,k+U];
+      var b=z.map(function(j){return cnt[j]>2;});
+      if(b[0]||b[1]||b[2]||b[3]){
+        var t0=c.dg[k]?(b[0]||b[1]||b[3]):(b[0]||b[1]||b[2]), t1=c.dg[k]?(b[1]||b[2]||b[3]):(b[0]||b[2]||b[3]);
+        if(t0&&!c.s0[k]){c.s0[k]=1;bad=true;} if(t1&&!c.s1[k]){c.s1[k]=1;bad=true;}
+      }
+    }
+    if(!bad) break;
+  }
+}
+function tidy(c){
+  pinch(c);
+  var U=c.U,V=c.V,v,u,k,s,i;
+  function sides(k){ return c.dg[k]?[[0,3],[1,2]]:[[0,1],[2,3]]; }
+  var seen=new Uint8Array(V*U*2), st=[], lost=0;
+  for(u=0;u<U;u++){ i=u*2+sideOwner(c,u,0); seen[i]=1; st.push(i); }
+  while(st.length){
+    i=st.pop(); k=i>>1; v=(k/U)|0; u=k%U;
+    var nb=sides(k)[i&1].map(function(s){return across(c,v,u,s);}); nb.push(i^1);
+    for(s=0;s<3;s++) if(nb[s]>=0&&!seen[nb[s]]&&solid(c,nb[s])){ seen[nb[s]]=1; st.push(nb[s]); }
+  }
+  for(i=0;i<seen.length;i++) if(!seen[i]&&solid(c,i)){ (i&1?c.s1:c.s0)[i>>1]=0; lost++; }
+  return lost>V*U*0.004;                         /* ignore stray slivers */
+}
+
+/* ---------- masked shell on half-cells ---------- */
+function shell(mesh,O,I,c,loVoid,hiVoid){
+  var U=c.U,V=c.V,v,u,n,j;
+  for(v=0;v<V;v++)for(u=0;u<U;u++){
+    var k=v*U+u, u1=(u+1)%U;
+    var o=[O[v][u],O[v][u1],O[v+1][u1],O[v+1][u]], q=I?[I[v][u],I[v][u1],I[v+1][u1],I[v+1][u]]:null;
+    var T=c.dg[k]?[[0,1,3],[1,2,3]]:[[0,1,2],[0,2,3]];
+    for(n=0;n<2;n++){
+      if(!solid(c,k*2+n)) continue;
+      var t=T[n];
+      mesh.tri(o[t[0]],o[t[1]],o[t[2]]);
+      if(!q) continue;
+      mesh.tri(q[t[0]],q[t[2]],q[t[1]]);
+      for(j=0;j<3;j++){
+        var a=t[j], b=t[(j+1)%3], open;
+        if((a+1)%4===b){ var x=across(c,v,u,a); open=x<0?(a===0?loVoid:hiVoid):!solid(c,x); }
+        else open=!solid(c,k*2+(1-n));
+        if(open) mesh.quad(o[b],o[a],q[a],q[b]);
+      }
+    }
   }
 }
 
@@ -544,27 +891,33 @@ function ringArea(pts){
 
 /* ---------- ring levels (handles the terraced stack) ---------- */
 function levels(H,V,terraced,layers){
-  var a=[],i;
+  var a=[],i,j;
   if(!terraced){
     for(i=0;i<=V;i++){ var t=i/V; a.push({z:t*H, t:t}); }
     return a;
   }
-  for(i=0;i<layers;i++){
-    var z0=i*H/layers, z1=(i+1)*H/layers, tm=(i+0.5)/layers;
-    a.push({z:z0,t:tm});
-    a.push({z:z1,t:tm});
-  }
+  var sub=Math.max(1,Math.round(V/layers));
+  for(i=0;i<layers;i++) for(j=0;j<=sub;j++)
+    a.push({z:(i+j/sub)*H/layers, t:(i+0.5)/layers});
   return a;
 }
 
 /* ---------- cross-section radius, with all the effects ---------- */
-function radiusAt(theta,z,p,csMax,H){
-  var tw = (p.twist*Math.PI/180) * (H>0 ? z/H : 0);
-  var th = theta + tw;
-  var r = sfR(th,p.cs)/csMax;
-  r *= 1 + p.fluteA * Math.cos(p.fluteN*th);
-  r *= 1 + p.waveA  * Math.sin(p.waveN*TAU*(H>0?z/H:0));
-  r *= 1 + organic(th, H>0?z/H:0, p.orgA, p.seed);
+/* Every core calls this one function, so an effect can never work on one kind
+   of object and be silently ignored on another. th = angle, h = 0..1 height. */
+function effects(th,h,p,nowave){
+  var e=1+p.fluteA*Math.cos(p.fluteN*th);
+  if(!nowave) e*=waveAt(h,p);
+  return e*(1+organic(th,h,p.orgA,p.seed));
+}
+function waveAt(h,p){
+  /* terraces can only show one ring for every two steps */
+  var n=p.core==='terr'?Math.min(p.waveN,p.layers/2):p.waveN;
+  return 1+p.waveA*Math.sin(n*TAU*h);
+}
+function radiusAt(theta,z,p,csMax,H,h){
+  var th=theta+(p.twist*Math.PI/180)*(H>0?z/H:0);
+  var r=sfR(th,p.cs)/csMax*effects(th,h===undefined?(H>0?z/H:0):h,p,p.obj==='stamp');
   return Math.max(r,0.05);
 }
 
@@ -574,12 +927,12 @@ function buildVessel(p){
   var U=p.U, H=p.H, R=p.D/2;
   var csMax=sfMax(p.cs);
   var terr = p.core==='terr';
-  var lv = terr ? levels(H,p.V,true,p.layers) : levels(H,p.V,false,0);
+  var lv = terr ? levels(H,(hasPattern(p)||hasWindow(p)||p.twist)?p.V:p.layers,true,p.layers) : levels(H,p.V,false,0);
 
   /* cookie cutter: straight walls, and a doubled level where the grip band starts */
   if(p.grip && p.gripH>0.01){
     var gs = clamp(1 - p.gripH/H, 0.02, 0.98);
-    lv=[]; var NL=Math.max(6,Math.round(p.V/4));
+    lv=[]; var NL=Math.max(6,Math.round(p.V/4), p.waveA>0?p.waveN*10:0);
     for(var q=0;q<=NL;q++){ var tq=q/NL*gs; lv.push({z:tq*H,t:tq}); }
     lv.push({z:gs*H,t:gs});
     for(var q2=1;q2<=4;q2++){ var tq2=gs+(1-gs)*(q2/4); lv.push({z:tq2*H,t:tq2}); }
@@ -603,7 +956,7 @@ function buildVessel(p){
     var ring=[];
     for(u=0;u<U;u++){
       var th=u/U*TAU;
-      var r=radiusAt(th,z,p,csMax,H)*kb;
+      var r=radiusAt(th,z,p,csMax,H,terr?lv[i].t:undefined)*kb;
       ring.push([r*Math.cos(th), r*Math.sin(th), z]);
     }
     /* slope compensation so sloped walls keep their true thickness */
@@ -622,32 +975,22 @@ function buildVessel(p){
     O.push(ring); I.push(inner);
   }
 
-  /* wall cells + lattice */
-  prep(p);
-  var cell=[];
-  for(i=0;i<V;i++){
-    var row=[];
-    for(u=0;u<U;u++) row.push(!voided(p,(u+0.5)/U,(i+0.5)/V));
-    cell.push(row);
+  /* pattern + windows. The first and last rows of the wall always stay solid,
+     so the base slab and the rims have something continuous to meet. */
+  var dir=[], bs=[];
+  for(i=0;i<=V;i++){
+    bs.push(lv[i].z/H);
+    var dd=[];
+    for(u=0;u<U;u++){ var ox=O[i][u][0]-I[i][u][0], oy=O[i][u][1]-I[i][u][1], ol=Math.hypot(ox,oy)||1; dd.push([ox/ol,oy/ol,0]); }
+    dir.push(dd);
   }
-  /* The base slab meets the wall along ring 0 and assumes the wall is solid
-     there. A lattice hole opening in that bottom row would tear the seam, so
-     the boundary row is forced solid whenever there is a slab to meet.
-     Structural — it does not depend on the user leaving a margin. */
-  if(p.closedBase) for(u=0;u<U;u++) cell[0][u]=true;
-  if(p.closedTop)  for(u=0;u<U;u++) cell[V-1][u]=true;
-  /* The base slab butts onto the bottom row of the wall and assumes it is
-     there. If the lattice opens a hole in that row the seam tears, so the
-     boundary rows next to a cap are forced solid — structurally, not by
-     trusting the margin slider to be big enough. */
-  if(p.closedBase) for(u=0;u<U;u++) cell[0][u]=true;
-  if(p.closedTop)  for(u=0;u<U;u++) cell[V-1][u]=true;
-
-  shell(mesh,O,I,cell, !p.closedBase, !p.closedTop);
+  var sk=skin(p,O,I,bs,dir,Math.max(0,p.wall-Math.max(p.nozzle||0.4,p.wall*0.3)));
+  O=sk.O; I=sk.I;
+  shell(mesh,O,I,sk.cells,!p.closedBase,!p.closedTop);
 
   /* base slab with drainage holes */
   if(p.closedBase){
-    var J=Math.max(3, Math.round(p.drainN>0?10:4));
+    var J=p.drainN>0?30:4;
     var Bo=[], Bi=[];
     for(var j=0;j<=J;j++){
       var f=j/J, ro=[], ri=[];
@@ -657,98 +1000,22 @@ function buildVessel(p){
       }
       Bo.push(ro); Bi.push(ri);
     }
-    var bcell=[];
-    for(j=0;j<J;j++){
-      var brow=[];
-      for(u=0;u<U;u++){
-        var fr=(j+0.5)/J, ang=(u+0.5)/U;
-        brow.push(!drained(p,ang,fr));
-      }
-      bcell.push(brow);
+    var bc={V:J,U:U,s0:new Uint8Array(J*U).fill(1),s1:new Uint8Array(J*U).fill(1),dg:new Uint8Array(J*U)};
+    if(p.drainN>0){
+      for(j=1;j<J-1;j++)for(u=0;u<U;u++)
+        if(drainField(p,(u+0.5)/U,(j+0.5)/J)>0) bc.s0[j*U+u]=bc.s1[j*U+u]=0;
+      pinch(bc);
     }
-    shell(mesh,Bo,Bi,bcell,false,false);
+    shell(mesh,Bo,Bi,bc,false,false);
   }
 
-  return {mesh:mesh, warn: thin ? 'wall' : null};
+  return {mesh:mesh, warn: thin ? 'wall' : null, loose:sk.loose};
 }
 
-/* ---------- LATTICE ----------------------------------------------------------
-   One mask function over the wall's (u,v) grid. Where it returns true the cell
-   is void, and the masked shell stitches side walls around the gap — so every
-   lattice is a true hole right through the wall, and the mesh stays watertight.
-   `a` wraps 0..1 around the object, `b` runs 0..1 up it.
---------------------------------------------------------------------------- */
-function prep(p){
-  if(p.perf==='sform'){
-    var hp={m1:p.holeM,m2:p.holeM,n1:p.holeN,n2:p.holeN2,n3:p.holeN2,a:1,b:1};
-    p._hp=hp; p._hmax=sfMax(hp,720);
-  }
-  return p;
-}
-function hexDist(dx,dy){
-  var ax=Math.abs(dx), ay=Math.abs(dy);
-  return Math.max(ax*0.866+ay*0.5, ay);
-}
-function voided(p,a,b){
-  var pat=p.perf;
-  if(!pat || pat==='none') return false;
-  var b0=p.latBot, b1=1-p.latTop;
-  if(b<b0 || b>b1) return false;                 /* rims and poles stay solid */
-  var span=Math.max(b1-b0,1e-6), bb=(b-b0)/span;
-  var s=p.perfS, A=p.perfA, B=p.perfB;
-  var x=a*A, y=bb*B;
-  var gx,gy,w,row,off,cx,cy,dx,dy,dr,h,best;
-
-  if(pat==='grid'){                              /* square lattice of struts */
-    w=(1-s)*0.5;
-    gx=Math.abs(frac(x)-0.5); gy=Math.abs(frac(y)-0.5);
-    return gx <= 0.5-w && gy <= 0.5-w;
-  }
-  if(pat==='hex'){                               /* honeycomb */
-    best=9;
-    for(dr=-1;dr<=1;dr++){
-      row=Math.floor(y)+dr; off=(((row%2)+2)%2)*0.5;
-      cx=Math.floor(x-off)+0.5+off; cy=row+0.5;
-      for(var k=-1;k<=1;k++){
-        h=hexDist(x-(cx+k), y-cy);
-        if(h<best) best=h;
-      }
-    }
-    return best < s*0.5;
-  }
-  if(pat==='slot'){
-    gx=Math.abs(frac(x)-0.5); gy=Math.abs(frac(y)-0.5);
-    return gx < s*0.45 && gy < 0.40;
-  }
-  if(pat==='chevron'){
-    var zz=frac(y), tw=Math.abs(zz*2-1);
-    gx=Math.abs(frac(x+tw*0.5)-0.5);
-    return gx < s*0.45;
-  }
-  if(pat==='gyroid'){                            /* a slice of the gyroid surface */
-    var X=TAU*x, Y=TAU*y;
-    var f=Math.cos(X)*Math.sin(Y)+Math.sin(X);
-    return Math.abs(f) > (1-s)*1.45;
-  }
-  if(pat==='sform'){                             /* the hole itself is a superformula */
-    row=Math.floor(y);
-    off=p.latStag ? (((row%2)+2)%2)*0.5 : 0;
-    cx=Math.floor(x-off)+0.5+off; cy=row+0.5;
-    dx=x-cx; dy=y-cy;
-    var d=Math.hypot(dx,dy);
-    if(d<1e-6) return true;
-    var rr=sfR(Math.atan2(dy,dx), p._hp)/(p._hmax||1);
-    return d < rr*s*0.55;
-  }
-  return false;
-}
-function drained(p,ang,fr){
-  if(!p.drainN||p.drainN<1) return false;
-  if(fr<0.30||fr>0.88) return false;
-  var ca=Math.abs(frac(ang*p.drainN)-0.5);
-  var cb=Math.abs((fr-0.59)/0.29);
-  var s=p.drainS;
-  return (ca/(s*0.5) )*(ca/(s*0.5)) + cb*cb/ (s*s) < 1;
+/* drainage holes: the same signed-field idea on the flat floor */
+function drainField(p,a,fr){
+  var ca=(Math.abs(frac(a*p.drainN)-0.5))/(p.drainS*0.5), cb=(fr-0.59)/(0.29*p.drainS);
+  return 1-Math.hypot(ca,cb);
 }
 function frac(x){ return x-Math.floor(x); }
 
@@ -827,21 +1094,24 @@ function buildPod(p){
   var mesh=new Mesh(), U=p.U, V=p.V;
   var m1=sfMax(p.cs), m2=sfMax(p.meri);
   var A=[], v, u;
-  var minz=1e9, maxz=-1e9, maxxy=1e-6;
+  var minz=1e9, maxz=-1e9, maxxy=1e-6, bs=[];
 
   for(v=0;v<=V;v++){
     var phi=-Math.PI/2 + (v/V)*Math.PI;
-    var r2=sfR(phi,p.meri)/m2;
+    var hv=v/V, r2=sfR(phi,p.meri)/m2*waveAt(hv,p);
+    bs.push(hv);
     var row=[];
     for(u=0;u<U;u++){
       var th=-Math.PI + (u/U)*TAU;
-      var r1=sfR(th,p.cs)/m1;
+      /* flutes and wobble push sideways only, so the poles stay a single point */
+      var r1=Math.max(sfR(th,p.cs)/m1*effects(th,hv,p,true),0.02);
       var x=r1*Math.cos(th)*r2*Math.cos(phi);
       var y=r1*Math.sin(th)*r2*Math.cos(phi);
       var z=r2*Math.sin(phi);
       row.push([x,y,z]);
       if(z<minz)minz=z; if(z>maxz)maxz=z;
-      var dd=Math.hypot(x,y); if(dd>maxxy)maxxy=dd;
+      /* size is set by the plain shape, so effects push out from it rather than shrinking it */
+      var dd=sfR(th,p.cs)/m1*Math.abs(sfR(phi,p.meri)/m2*Math.cos(phi)); if(dd>maxxy)maxxy=dd;
     }
     A.push(row);
   }
@@ -857,47 +1127,40 @@ function buildPod(p){
     A[v][u]=[ xx*ct - yy*st, xx*st + yy*ct, (q[2]-z0)*sz ];
   }
 
+  var N=normalsOf(A,U,V), sk;
+  function floorOf(G,z){ for(var v=0;v<G.length;v++)for(var u=0;u<U;u++) G[v][u][2]=Math.max(G[v][u][2],z); }
   if(!p.podHollow){
-    for(v=0;v<=V;v++)for(u=0;u<U;u++) A[v][u][2]=Math.max(A[v][u][2],0);
-    for(v=0;v<V;v++)for(u=0;u<U;u++){
-      var uu=(u+1)%U;
-      mesh.quad(A[v][u], A[v][uu], A[v+1][uu], A[v+1][u]);
-    }
+    sk=skin(p,A,null,bs,N,Math.min(p.D,p.H)*0.1);
+    floorOf(sk.O,0);
+    shell(mesh,sk.O,null,sk.cells,false,false);
     return {mesh:mesh, warn:null};
   }
 
   /* ---- hollow shell ---- */
-  var N=normalsOf(A,U,V);
-  var wall=p.wall;
-  var O=[], I=[];
+  var wall=p.wall, I=[];
   for(v=0;v<=V;v++){
-    var ro=[], ri=[];
+    var ri=[];
     for(u=0;u<U;u++){
       var a=A[v][u], n=N[v][u];
-      ro.push([a[0], a[1], Math.max(a[2],0)]);
-      ri.push([a[0]-n[0]*wall, a[1]-n[1]*wall, Math.max(a[2]-n[2]*wall, wall)]);
+      ri.push([a[0]-n[0]*wall, a[1]-n[1]*wall, a[2]-n[2]*wall]);
     }
-    O.push(ro); I.push(ri);
+    I.push(ri);
   }
+  sk=skin(p,A,I,bs,N,Math.max(0,wall-Math.max(p.nozzle||0.4,wall*0.3)));
+  var O=sk.O; I=sk.I;
+  floorOf(O,0); floorOf(I,wall);
   var outerVol=gridVolume(O,U,V);
-
-  prep(p);
-  var cell=[];
-  for(v=0;v<V;v++){
-    var crow=[];
-    for(u=0;u<U;u++) crow.push(!voided(p,(u+0.5)/U,(v+0.5)/V));
-    cell.push(crow);
-  }
-  shell(mesh,O,I,cell,false,false);
+  shell(mesh,O,I,sk.cells,false,false);
 
   var shellVol=gridVolume(O,U,V) - gridVolume(I,U,V);
   var warn = (outerVol>0 && shellVol/outerVol > 0.92) ? 'wall' : null;
-  return {mesh:mesh, warn:warn};
+  return {mesh:mesh, warn:warn, loose:sk.loose};
 }
 
 /* =====================  DISPATCH  ======================================== */
 function buildModel(p){
   var out;
+  plan(p);
   if(p.obj==='stamp')      out=buildStamp(p);
   else if(p.core==='super') out=buildPod(p);
   else                      out=buildVessel(p);
@@ -914,7 +1177,8 @@ function centre(m){
     if(q[2]<minz)minz=q[2];
   }
   var cx=(minx+maxx)/2, cy=(miny+maxy)/2;
-  for(i=0;i<t.length;i++){ t[i]=[t[i][0]-cx, t[i][1]-cy, t[i][2]-minz]; }
+  /* points are shared between triangles, so shift each one exactly once */
+  for(i=0;i<t.length;i++){ var w=t[i]; if(w.length===3){ w[0]-=cx; w[1]-=cy; w[2]-=minz; w.push(1); } }
 }
 
 /* =====================  ANALYSIS  ======================================== */
@@ -946,22 +1210,36 @@ function stats(mesh,limitDeg){
   };
 }
 
+/* Weld to a micron, then every edge must be walked once each way. `shared`
+   counts edges used by more than two faces — zero-width joints. */
 function watertight(mesh){
-  var t=mesh.t, n=t.length/3, i;
-  var key=function(p){ return Math.round(p[0]*1e3)+','+Math.round(p[1]*1e3)+','+Math.round(p[2]*1e3); };
-  var edges=new Map(), bad=0;
+  var t=mesh.t, n=t.length, i, size=1024;
+  while(size<n) size*=2;
+  var slot=new Int32Array(size).fill(-1), X=new Int32Array(n), Y=new Int32Array(n), Z=new Int32Array(n);
+  var id=new Int32Array(n), N=0;
   for(i=0;i<n;i++){
-    var k=[key(t[i*3]),key(t[i*3+1]),key(t[i*3+2])];
-    for(var e=0;e<3;e++){
-      var A=k[e], B=k[(e+1)%3];
-      if(A===B) continue;
-      var f = A<B ? A+'|'+B : B+'|'+A;
-      var dir = A<B ? 1 : -1;
-      edges.set(f, (edges.get(f)||0)+dir);
-    }
+    var x=Math.round(t[i][0]*1e3), y=Math.round(t[i][1]*1e3), z=Math.round(t[i][2]*1e3);
+    var h=(Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791)); h=(h^(h>>>15))&(size-1);
+    while(slot[h]>=0 && !(X[slot[h]]===x&&Y[slot[h]]===y&&Z[slot[h]]===z)) h=(h+1)&(size-1);
+    if(slot[h]<0){ X[N]=x;Y[N]=y;Z[N]=z; slot[h]=N++; }
+    id[i]=slot[h];
   }
-  edges.forEach(function(v){ if(v!==0) bad++; });
-  return {ok: bad===0, openEdges: bad};
+  var E=new Float64Array(n), m=0;
+  for(i=0;i<n;i+=3){
+    var a=id[i],b=id[i+1],c=id[i+2];
+    if(a===b||b===c||c===a){                     /* collapsed by the weld */
+      if(a!==b) E[m++]=ek(a,b); if(b!==c) E[m++]=ek(b,c); if(c!==a) E[m++]=ek(c,a);
+    } else { E[m++]=ek(a,b); E[m++]=ek(b,c); E[m++]=ek(c,a); }
+  }
+  function ek(a,b){ return (a<b?a*N+b:b*N+a)*2+(a<b?1:0); }
+  E=E.subarray(0,m).sort();
+  var bad=0, shared=0;
+  for(i=0;i<m;){
+    var key=Math.floor(E[i]/2), sum=0, k=0;
+    while(i<m&&Math.floor(E[i]/2)===key){ sum+=(E[i]%2)?1:-1; k++; i++; }
+    if(sum) bad++; if(k>2) shared++;
+  }
+  return {ok:bad===0, openEdges:bad, shared:shared};
 }
 
 /* =====================  STL  ============================================= */
@@ -988,7 +1266,7 @@ function toSTL(mesh,name){
 }
 
 var API={sfR:sfR,sfMax:sfMax,profileR:profileR,buildModel:buildModel,stats:stats,
-         watertight:watertight,toSTL:toSTL,Mesh:Mesh,shell:shell};
+         watertight:watertight,toSTL:toSTL,Mesh:Mesh,hasPattern:hasPattern,hasWindow:hasWindow};
 if(typeof module!=='undefined' && module.exports) module.exports=API;
 return API;
 })();
@@ -1015,11 +1293,14 @@ var P = {
   grip:false, gripW:2.8, gripH:3,
   plateT:4, reliefH:3,
   trim:0.12,
+  patMode:'cut', patD:1.2, patSoft:0.3, patSpin:0, patGrow:0,
+  win:'none', winN:1, winS:30, winH:0.5, winR:0,
   twist:20, fluteN:12, fluteA:0, waveN:6, waveA:0, orgA:0, seed:1,
   U:128, V:96,
   bed:[220,220,250], nozzle:0.4, limit:45, density:1.24, colour:'#d9dbd6'
 };
-var HIST=[], model=null, ST=null, WT=null;
+var DEFAULTS=JSON.parse(JSON.stringify(P));
+var HIST=[], REDO=[], LAST=null, model=null, ST=null, WT=null;
 
 var PRESETS={
   vase:   {core:'lathe', H:140,D:90,  ctrl:[0.55,0.95,0.62,0.78], cs:{m1:6,m2:6,n1:8,n2:8,n3:8,a:1,b:1},
@@ -1067,11 +1348,19 @@ var SLIDERS = {
   Sp:['Sp','vSp',1,null], Sr:['Sr','vSr',1,null], Tr:['Tr','vTr',0,null],
   Tw:['Tw','vTw',0,null], Fn:['Fn','vFn',0,null], Fa:['Fa','vFa',0,null],
   Wn:['Wn','vWn',0,null], Wa:['Wa','vWa',0,null], Oa:['Oa','vOa',0,null], Sd:['Sd','vSd',0,null],
-  Nz:['Nz','vNz',2,null], Ol:['Ol','vOl',0,null]
+  Pd:['Pd','vPd',1,null], Pe:['Pe','vPe',0,null], Pg:['Pg','vPg',0,null], Pt:['Pt','vPt',0,null],
+  Xn:['Xn','vXn',0,null], Xs:['Xs','vXs',0,null], Xh:['Xh','vXh',0,null], Xr:['Xr','vXr',0,null],
+  Ol:['Ol','vOl',0,null]
 };
-var PCT={c0:1,c1:1,c2:1,c3:1,Ds:1,Ps:1,Fa:1,Wa:1,Oa:1,Tr:1,Lb:1,Lt:1};
-var DEG={Tw:1,Ol:1};
+var PCT={c0:1,c1:1,c2:1,c3:1,Ds:1,Ps:1,Fa:1,Wa:1,Oa:1,Tr:1,Lb:1,Lt:1,Pe:1,Pg:1,Pt:1,Xh:1};
+var DEG={Tw:1,Ol:1,Xr:1};
 
+/* typed numbers: ignore a half-typed or out-of-range value rather than act on it */
+function num(id,old){
+  var el=$(id), v=parseFloat(el.value), ok=isFinite(v)&&v>=+el.min&&v<=+el.max;
+  el.parentNode.classList.toggle('bad',!ok);
+  return ok?v:old;
+}
 function readUI(){
   P.H=+$('H').value; P.D=+$('D').value;
   P.cs={m1:+$('m1').value,m2:+$('m1').value,n1:+$('n1').value,n2:+$('n2').value,n3:+$('n3').value,a:1,b:1};
@@ -1089,7 +1378,10 @@ function readUI(){
   P.twist=+$('Tw').value; P.fluteN=+$('Fn').value; P.fluteA=+$('Fa').value/100;
   P.waveN=+$('Wn').value; P.waveA=+$('Wa').value/100;
   P.orgA=+$('Oa').value/100; P.seed=+$('Sd').value;
-  P.nozzle=+$('Nz').value; P.limit=+$('Ol').value;
+  P.patD=+$('Pd').value; P.patSoft=+$('Pe').value/100; P.patGrow=+$('Pg').value/100;
+  P.patSpin=+$('Pt').value/100;
+  P.winN=+$('Xn').value; P.winS=+$('Xs').value; P.winH=+$('Xh').value/100; P.winR=+$('Xr').value;
+  P.bed=[num('Bx',P.bed[0]),num('By',P.bed[1]),num('Bz',P.bed[2])]; P.nozzle=num('Nz',P.nozzle); P.limit=+$('Ol').value;
   if(P.obj==='stamp'){ P.H=P.plateT+P.reliefH; }
 }
 function writeUI(){
@@ -1109,6 +1401,9 @@ function writeUI(){
   $('Tw').value=P.twist; $('Fn').value=P.fluteN; $('Fa').value=Math.round(P.fluteA*100);
   $('Wn').value=P.waveN; $('Wa').value=Math.round(P.waveA*100);
   $('Oa').value=Math.round(P.orgA*100); $('Sd').value=P.seed;
+  $('Pd').value=P.patD; $('Pe').value=Math.round(P.patSoft*100); $('Pg').value=Math.round(P.patGrow*100); $('Pt').value=Math.round(P.patSpin*100);
+  $('Xn').value=P.winN; $('Xs').value=P.winS; $('Xh').value=Math.round(P.winH*100); $('Xr').value=P.winR;
+  $('Bx').value=P.bed[0]; $('By').value=P.bed[1]; $('Bz').value=P.bed[2];
   $('Nz').value=P.nozzle; $('Ol').value=P.limit;
   labels(); segs(); visibility();
 }
@@ -1124,7 +1419,7 @@ function labels(){
 }
 function segs(){
   seg('objSeg','o',P.obj); seg('coreSeg','c',P.core); seg('perfSeg','p',P.perf);
-  seg('bedSeg','b',P.bed.join(',')); seg('matSeg','m',String(P.density.toFixed(2)));
+  seg('modeSeg','k',P.patMode); seg('winSeg','w',P.win); seg('matSeg','m',String(P.density.toFixed(2)));
   seg('resSeg','r',P.U+','+P.V);
 }
 function seg(id,attr,val){
@@ -1142,8 +1437,14 @@ function visibility(){
   show('profBox', vessel);
   show('terrBox', P.core==='terr');
   show('drainBox', vessel && (o==='planter'||o==='bowl'||o==='vase'));
-  show('perfBox', (vessel && o!=='cutter' && o!=='stamp') || (P.core==='super' && P.podHollow));
+  var skin = o!=='stamp' && o!=='cutter';
+  show('perfBox', skin); show('patNone', !skin);
+  show('patCtl', P.perf!=='none'); show('winCtl', P.win!=='none');
+  show('relBox', P.patMode!=='cut');
   show('sformBox', P.perf==='sform');
+  show('stagBox', ['sform','star','heart','leaf','drop'].indexOf(P.perf)>=0);
+  show('fxNote', o==='stamp');
+  $('fxNote').innerHTML='<b>Stamps are only a few millimetres tall,</b> so waves have no room to show and are left out. Flutes, wobble and twist all shape the outline.';
   show('hollowBox', vessel || (P.core==='super' && P.podHollow));
   show('gripBox', o==='cutter');
   show('stampBox', o==='stamp');
@@ -1161,44 +1462,79 @@ function applyObject(o){
     else P[k]=pr[k];
   }
   P.grip = (o==='cutter');
-  writeUI(); rebuild();
+  P.orgA=0; P.patMode='cut'; P.patSpin=0; P.patGrow=0; P.win='none';
+  writeUI(); commit(); rebuild();
 }
 
 /* ---------------- randomise ---------------- */
-function snapshot(){ HIST.push(JSON.parse(JSON.stringify(P))); if(HIST.length>25)HIST.shift(); $('undo').disabled=false; }
+/* Undo covers everything. The design is compared with the last settled one, so
+   a whole slider drag is a single step. Printer settings are not part of it. */
+function design(){ var c=JSON.parse(JSON.stringify(P)); delete c.bed; delete c.nozzle; delete c.fast; return JSON.stringify(c); }
+function commit(){
+  readUI();
+  var now=design();
+  if(LAST!==null && now!==LAST){ HIST.push(LAST); if(HIST.length>60)HIST.shift(); REDO.length=0; }
+  LAST=now; undoState();
+  try{ localStorage.setItem('solidmaker.design',now);
+       localStorage.setItem('solidmaker.printer',JSON.stringify({bed:P.bed,nozzle:P.nozzle})); }catch(e){}
+}
+function undoState(){ $('undo').disabled=!HIST.length; $('redo').disabled=!REDO.length; }
+function travel(from,to){
+  if(!from.length) return;
+  to.push(LAST); LAST=from.pop();
+  P=Object.assign(P,JSON.parse(LAST)); writeUI(); undoState(); rebuild();
+}
+/* old files know nothing of newer settings: start from defaults, not from
+   whatever happens to be on screen */
+function adopt(d){
+  var keep={bed:P.bed,nozzle:P.nozzle};
+  P=Object.assign({},JSON.parse(JSON.stringify(DEFAULTS)),keep,d);
+  delete P.fast; if(!Array.isArray(P.bed)||P.bed.length!==3) P.bed=keep.bed;
+}
 function randomise(){
-  snapshot();
   var R=function(a,b){return a+Math.random()*(b-a);};
   P.cs.m1=P.cs.m2=Math.round(R(3,14));
   P.cs.n1=+R(0.6,20).toFixed(1); P.cs.n2=+R(0.6,20).toFixed(1); P.cs.n3=+R(0.6,20).toFixed(1);
   if(P.core==='super'){
     P.meri.m1=P.meri.m2=Math.round(R(0,10));
     P.meri.n1=+R(0.6,8).toFixed(1); P.meri.n2=+R(0.5,8).toFixed(1); P.meri.n3=+R(0.5,8).toFixed(1);
-  } else {
+  } else
     P.ctrl=[+R(0.25,0.8).toFixed(2), +R(0.45,1).toFixed(2), +R(0.3,1).toFixed(2), +R(0.4,1).toFixed(2)];
     P.twist=Math.round(R(-90,90)/5)*5;
     P.fluteA=Math.random()<0.5?0:+R(0.03,0.16).toFixed(2);
     P.fluteN=Math.round(R(6,28));
     P.waveA=Math.random()<0.6?0:+R(0.02,0.1).toFixed(2);
     P.waveN=Math.round(R(3,14));
-  }
+    P.orgA=Math.random()<0.7?0:+R(0.05,0.18).toFixed(2);
   P.seed=Math.round(R(1,99));
-  writeUI(); rebuild();
+  writeUI(); commit(); rebuild();
 }
 
 /* ---------------- build ---------------- */
+/* While a slider is moving, build a light version each frame; once it rests,
+   build and check the real one. Downloads always use the real one. */
+var timer=0, frame=0, BUILD=0;
+function live(){
+  if(!frame) frame=requestAnimationFrame(function(){ frame=0; build(true); });
+  clearTimeout(timer); timer=setTimeout(rebuild,260);
+}
 function rebuild(){
+  clearTimeout(timer); timer=0; if(frame){cancelAnimationFrame(frame);frame=0;}
+  build(false);
+}
+function build(fast){
   readUI();
-  var t0=performance.now();
-  var r;
-  try{ r=E.buildModel(JSON.parse(JSON.stringify(P))); }
+  var t0=performance.now(), r, q=JSON.parse(JSON.stringify(P));
+  q.fast=fast;
+  try{ r=E.buildModel(q); }
   catch(err){ console.error(err); return; }
-  model=r.mesh;
+  model=r.mesh; BUILD++;
   ST=E.stats(model,P.limit);
-  WT=E.watertight(model);
   upload(model);
+  if(fast) return;
+  WT=E.watertight(model);
   badges(r.warn, performance.now()-t0);
-  statsPanel(r.warn);
+  statsPanel(r.warn, r.loose);
 }
 
 function badges(warn,ms){
@@ -1215,7 +1551,7 @@ function badges(warn,ms){
   ob.textContent=pc.toFixed(1)+'% overhang';
 }
 
-function statsPanel(warn){
+function statsPanel(warn,loose){
   var vol=ST.volume/1000;                    /* cm3 */
   var g=vol*P.density;
   var mins=Math.round(vol*P.density*1.9+6);  /* rough */
@@ -1231,6 +1567,7 @@ function statsPanel(warn){
   var a=$('advice'), msgs=[];
   if(!WT.ok) msgs.push('<b>Not watertight.</b> '+WT.openEdges+' open edges — a slicer will choke. Ease the trim, thin the wall, or shrink the perforations.');
   if(warn==='wall') msgs.push('<b>Wall too thick for this shape.</b> The cavity has all but closed up. Reduce the wall, or widen the narrowest part of the shape.');
+  if(loose) msgs.push('<b>Some pieces were cut free and removed.</b> The openings run into each other. Shrink the pattern size, or use fewer cells, to keep everything joined.');
   if(P.wall < P.nozzle*2 && P.obj!=='cutter') msgs.push('<b>Wall is under two nozzle widths.</b> A '+P.nozzle+' mm nozzle wants '+(P.nozzle*2).toFixed(1)+' mm minimum, unless you are printing in vase mode.');
   if(ST.overhang>0.10) msgs.push('<b>'+(ST.overhang*100).toFixed(0)+'% of the surface overhangs past '+P.limit+'\u00b0.</b> Expect supports, or lift the profile so the walls climb more steeply.');
   if(!msgs.length) msgs.push('<b>Ready to slice.</b> Watertight, on the bed, and inside your overhang limit.');
@@ -1245,23 +1582,31 @@ function statsPanel(warn){
 function st(k,v){ return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>'; }
 
 /* how big are the lattice cells and struts, really, in millimetres */
+function cells(){
+  var meanR=P.D/2*0.72, i, sum=0;
+  if(P.core!=='super'){ for(i=0;i<=10;i++) sum+=E.profileR(i/10,P.ctrl); meanR=P.D/2*(sum/11); }
+  return {circ:2*Math.PI*meanR, band:P.H*(P.core==='super'?1.35:1)*Math.max(1-P.latBot-P.latTop,0.02)};
+}
 function latticeNote(){
   var el=$('latNote'); if(!el) return;
   if(P.perf==='none'){
     el.className='note';
-    el.innerHTML='<b>Solid wall.</b> Pick a lattice and the openings are cut clean through &mdash; the shell stitches its own side walls around every hole, so the mesh stays watertight.';
+    el.innerHTML='<b>Plain wall.</b> Pick a pattern, then cut it right through, engrave it in, or raise it off the surface.';
     return;
   }
-  var meanR;
-  if(P.core==='super'){ meanR=P.D/2*0.72; }
-  else {
-    var sum=0; for(var i=0;i<=10;i++) sum+=E.profileR(i/10,P.ctrl);
-    meanR=P.D/2*(sum/11);
-  }
-  var circ=2*Math.PI*meanR;
-  var band=P.H*Math.max(1-P.latBot-P.latTop,0.02);
+  var c=cells(), circ=c.circ, band=c.band;
   var cA=circ/P.perfA, cB=band/P.perfB;
-  var strut=Math.min(cA,cB)*(1-P.perfS);
+  if(P.patMode!=='cut'){
+    var solidPod=P.core==='super'&&!P.podHollow, max=Math.max(0,P.wall-Math.max(P.nozzle,P.wall*0.3));
+    var deep=P.patMode==='engrave'&&!solidPod&&P.patD>max+0.01;
+    el.className='note'+(deep?' alert':'');
+    el.innerHTML='<b>Cell \u2248 '+cA.toFixed(1)+' \u00d7 '+cB.toFixed(1)+' mm.</b> '+(deep?
+      'Engraving stops at '+max.toFixed(1)+' mm so it cannot break through a '+P.wall.toFixed(1)+' mm wall. Thicken the wall to go deeper.':
+      P.patMode==='emboss'?'Raised '+P.patD.toFixed(1)+' mm, which adds to the overall diameter. Soft edges print cleaner.':
+      'Cut '+P.patD.toFixed(1)+' mm into the surface.');
+    return;
+  }
+  var strut=Math.min(cA,cB)*(1-P.perfS*(1+Math.abs(P.patGrow)));
   var minS=P.nozzle*2;
   var bad=strut<minS;
   el.className='note'+(bad?' alert':'');
@@ -1271,7 +1616,7 @@ function latticeNote(){
 }
 
 /* ================= WEBGL ================= */
-var gl, prog, plateProg, buf, nbuf, vcount, plateBuf;
+var gl, prog, plateProg, buf, nbuf, vcount, plateBuf, lineBuf, lineN=0, lineFor=-1, drawn='';
 var cam={yaw:0.6, pitch:0.32, dist:2.4};
 var ZMIN=0.45, ZMAX=9;                       /* 0.45 gets you right inside a lattice cell */
 function zoom(f){ cam.dist=Math.max(ZMIN,Math.min(ZMAX,cam.dist*f)); }
@@ -1300,14 +1645,14 @@ function initGL(){
   plateProg=mk(
     'attribute vec3 aPos;uniform mat4 uMVP;varying vec2 vP;'+
     'void main(){vP=aPos.xy;gl_Position=uMVP*vec4(aPos,1.0);}',
-    'precision mediump float;varying vec2 vP;uniform float uHalf;'+
+    'precision mediump float;varying vec2 vP;uniform vec2 uHalf;'+
     'void main(){vec2 g=abs(fract(vP/10.0)-0.5);'+
     'float l=min(g.x,g.y);float line=1.0-smoothstep(0.02,0.06,l);'+
-    'float edge=max(abs(vP.x),abs(vP.y))/uHalf;'+
+    'float edge=max(abs(vP.x)/uHalf.x,abs(vP.y)/uHalf.y);'+
     'vec3 c=mix(vec3(0.11,0.08,0.05),vec3(0.19,0.15,0.10),line);'+
-    'gl_FragColor=vec4(c,1.0-smoothstep(0.85,1.0,edge));}'
+    'gl_FragColor=vec4(c,1.0-step(1.0,edge));}'
   );
-  buf=gl.createBuffer(); nbuf=gl.createBuffer(); plateBuf=gl.createBuffer();
+  lineBuf=gl.createBuffer(); buf=gl.createBuffer(); nbuf=gl.createBuffer(); plateBuf=gl.createBuffer();
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   bindDrag(cv);
@@ -1341,9 +1686,13 @@ function upload(m){
   gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.bufferData(gl.ARRAY_BUFFER,pos,gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER,nbuf); gl.bufferData(gl.ARRAY_BUFFER,nrm,gl.STATIC_DRAW);
   vcount=n*3;
-  var h=Math.max(P.bed[0],P.bed[1])/2;
+  plate();
+}
+function plate(){
+  if(!gl) return;
+  var x=P.bed[0]/2, y=P.bed[1]/2;
   gl.bindBuffer(gl.ARRAY_BUFFER,plateBuf);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-h,-h,0, h,-h,0, h,h,0, -h,-h,0, h,h,0, -h,h,0]),gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-x,-y,0, x,-y,0, x,y,0, -x,-y,0, x,y,0, -x,y,0]),gl.STATIC_DRAW);
 }
 
 /* tiny mat4 */
@@ -1357,7 +1706,11 @@ function draw(){
   if(!gl){return;}
   var cv=$('gl'), dpr=Math.min(window.devicePixelRatio||1,2);
   var w=cv.clientWidth, h=cv.clientHeight;
-  if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr;}
+  /* only redraw when something changed — kind to phone batteries */
+  var sig=[w,h,dpr,BUILD,cam.yaw,cam.pitch,cam.dist,showOver,showWire,showPlate,P.colour,P.limit,P.bed].join();
+  if(sig===drawn){requestAnimationFrame(draw);return;}
+  drawn=sig;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
   gl.viewport(0,0,cv.width,cv.height);
   gl.clearColor(0.07,0.047,0.024,1);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -1372,8 +1725,8 @@ function draw(){
 
   if(showPlate){
     gl.useProgram(plateProg);
-    gl.uniformMatrix4fv(gl.getUniformLocation(plateProg,'uMVP'),false,new Float32Array(mul(Pj, mul(trans(0,0,-d), mul(Rm, trans(0,0,0))))));
-    gl.uniform1f(gl.getUniformLocation(plateProg,'uHalf'), Math.max(P.bed[0],P.bed[1])/2);
+    gl.uniformMatrix4fv(gl.getUniformLocation(plateProg,'uMVP'),false,new Float32Array(mul(Pj, mul(trans(0,0,-d), mul(Rm, trans(0,0,-ST.bbox[2]/2-0.05))))));
+    gl.uniform2f(gl.getUniformLocation(plateProg,'uHalf'), P.bed[0]/2, P.bed[1]/2);
     var ap=gl.getAttribLocation(plateProg,'aPos');
     gl.bindBuffer(gl.ARRAY_BUFFER,plateBuf);
     gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap,3,gl.FLOAT,false,0,0);
@@ -1394,7 +1747,19 @@ function draw(){
   if(showWire){
     gl.uniform1f(gl.getUniformLocation(prog,'uOver'),0);
     gl.uniform3f(gl.getUniformLocation(prog,'uCol'),0.06,0.05,0.03);
-    for(var i=0;i<vcount;i+=3) gl.drawArrays(gl.LINE_LOOP,i,3);
+    if(lineFor!==BUILD){                         /* one buffer, one draw call */
+      var t=model.t, L=new Float32Array(t.length*6), o=0;
+      for(var i=0;i<t.length;i+=3) for(var k=0;k<3;k++){
+        var A=t[i+k], B=t[i+(k+1)%3];
+        L[o++]=A[0];L[o++]=A[1];L[o++]=A[2];L[o++]=B[0];L[o++]=B[1];L[o++]=B[2];
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER,lineBuf); gl.bufferData(gl.ARRAY_BUFFER,L,gl.STATIC_DRAW);
+      lineN=o/3; lineFor=BUILD;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER,lineBuf); gl.vertexAttribPointer(a1,3,gl.FLOAT,false,0,0);
+    gl.disableVertexAttribArray(a2); gl.vertexAttrib3f(a2,0,0,1);
+    gl.depthFunc(gl.LEQUAL);
+    gl.drawArrays(gl.LINES,0,lineN);
   }
   requestAnimationFrame(draw);
 }
@@ -1443,32 +1808,46 @@ function fname(ext){ return 'solid-maker-'+P.obj+'-'+Date.now().toString(36)+'.'
 
 /* ---------------- events ---------------- */
 function boot(){
-  ['objSeg','coreSeg','perfSeg','bedSeg','matSeg','resSeg'].forEach(function(id){
+  ['objSeg','coreSeg','perfSeg','modeSeg','winSeg','matSeg','resSeg'].forEach(function(id){
     $(id).addEventListener('click',function(e){
       var b=e.target.closest('button'); if(!b)return;
       if(id==='objSeg'){ applyObject(b.getAttribute('data-o')); return; }
       if(id==='coreSeg'){ P.core=b.getAttribute('data-c'); }
-      if(id==='perfSeg'){ P.perf=b.getAttribute('data-p'); if(P.perf==='sform'&&P.holeM===0&&P.holeN===2){} }
-      if(id==='bedSeg'){ P.bed=b.getAttribute('data-b').split(',').map(Number); }
+      if(id==='perfSeg'){ P.perf=b.getAttribute('data-p'); }
+      if(id==='modeSeg'){ P.patMode=b.getAttribute('data-k'); }
+      if(id==='winSeg'){ P.win=b.getAttribute('data-w'); }
+      /* a hole needs a wall to go through */
+      if(P.core==='super' && !P.podHollow && ((id!=='matSeg'&&id!=='resSeg'&&P.perf!=='none'&&P.patMode==='cut')||(id==='winSeg'&&P.win!=='none'))){ P.podHollow=true; $('podH').checked=true; }
       if(id==='matSeg'){ P.density=+b.getAttribute('data-m'); }
       if(id==='resSeg'){ var r=b.getAttribute('data-r').split(',').map(Number); P.U=r[0]; P.V=r[1]; }
-      segs(); visibility(); rebuild();
+      segs(); visibility(); commit(); rebuild();
     });
   });
   for(var k in SLIDERS){
     (function(el){
-      el.addEventListener('input',function(){ labels(); rebuild(); });
+      el.addEventListener('input',function(){ labels(); live(); });
+      el.addEventListener('change',function(){ commit(); rebuild(); });
     })($(SLIDERS[k][0]));
   }
-  $('cBase').addEventListener('change',rebuild);
-  $('stag').addEventListener('change',rebuild);
-  $('podH').addEventListener('change',function(){ P.podHollow=this.checked; visibility(); rebuild(); });
-  $('rand').addEventListener('click',randomise);
-  $('undo').addEventListener('click',function(){
-    if(!HIST.length)return;
-    P=HIST.pop(); if(!HIST.length)$('undo').disabled=true;
-    writeUI(); rebuild();
+  ['cBase','stag'].forEach(function(id){ $(id).addEventListener('change',function(){ commit(); rebuild(); }); });
+  ['Bx','By','Bz','Nz'].forEach(function(id){
+    $(id).addEventListener('input',live);
+    $(id).addEventListener('change',function(){ readUI(); $(id).value=id==='Nz'?P.nozzle:P.bed['xyz'.indexOf(id.charAt(1))]; commit(); rebuild(); });
   });
+  $('redo').addEventListener('click',function(){ travel(REDO,HIST); });
+  $('fxOff').addEventListener('click',function(){ P.twist=P.fluteA=P.waveA=P.orgA=0; writeUI(); commit(); rebuild(); });
+  $('square').addEventListener('click',function(){
+    var c=cells(); P.perfB=Math.max(1,Math.min(40,Math.round(c.band/(c.circ/P.perfA)))); writeUI(); commit(); rebuild();
+  });
+  document.addEventListener('keydown',function(e){
+    if(!(e.ctrlKey||e.metaKey)||/number|text/.test(e.target.type||'')) return;
+    var k=e.key.toLowerCase();
+    if(k==='z'){ e.preventDefault(); if(e.shiftKey) travel(REDO,HIST); else travel(HIST,REDO); }
+    if(k==='y'){ e.preventDefault(); travel(REDO,HIST); }
+  });
+  $('podH').addEventListener('change',function(){ P.podHollow=this.checked; if(!this.checked){ P.win='none'; if(P.patMode==='cut') P.perf='none'; segs(); } visibility(); commit(); rebuild(); });
+  $('rand').addEventListener('click',randomise);
+  $('undo').addEventListener('click',function(){ travel(HIST,REDO); });
   document.querySelectorAll('.shead').forEach(function(b){
     b.addEventListener('click',function(){ $(b.getAttribute('data-t')).classList.toggle('closed'); });
   });
@@ -1488,11 +1867,15 @@ function boot(){
   $('swatches').addEventListener('click',function(e){
     var s=e.target.closest('.sw'); if(!s)return;
     P.colour=s.getAttribute('data-c');
+    /* the overhang view hides the filament colour, so picking one switches it off */
+    showOver=false; $('vOver').classList.remove('on'); commit();
     $('swatches').querySelectorAll('.sw').forEach(function(x){x.classList.remove('on');});
     s.classList.add('on');
   });
 
+  function paint(){ $('swatches').querySelectorAll('.sw').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-c')===P.colour);}); }
   $('dlStl').addEventListener('click',function(){
+    rebuild();
     if(!model||!WT.ok) return;
     save(new Blob([E.toSTL(model,P.obj)],{type:'model/stl'}), fname('stl'));
   });
@@ -1500,7 +1883,7 @@ function boot(){
     $('gl').toBlob(function(b){ if(b) save(b,fname('png')); });
   });
   $('dlJson').addEventListener('click',function(){
-    save(new Blob([JSON.stringify({app:'solid-maker',v:1,p:P},null,1)],{type:'application/json'}), fname('json'));
+    save(new Blob([JSON.stringify({app:'solid-maker',v:2,p:P},null,1)],{type:'application/json'}), fname('json'));
   });
   $('ldJson').addEventListener('click',function(){ $('file').click(); });
   $('file').addEventListener('change',function(e){
@@ -1509,7 +1892,8 @@ function boot(){
     r.onload=function(){
       try{
         var d=JSON.parse(r.result);
-        if(d && d.p){ snapshot(); P=Object.assign(P,d.p); writeUI(); rebuild(); }
+        if(!d||!d.p||!d.p.cs) throw 0;
+        adopt(d.p); writeUI(); paint(); commit(); rebuild();
       }catch(err){ alert('That is not a Solid Maker design file.'); }
     };
     r.readAsText(f);
@@ -1517,7 +1901,10 @@ function boot(){
   });
 
   if(!initGL()) return;
-  applyObject('vase');
+  try{ var pr=JSON.parse(localStorage.getItem('solidmaker.printer')); if(pr&&pr.bed&&pr.bed.length===3){P.bed=pr.bed;P.nozzle=pr.nozzle||0.4;} }catch(e){}
+  var old=null; try{ old=JSON.parse(localStorage.getItem('solidmaker.design')); }catch(e){}
+  if(old&&old.cs&&PRESETS[old.obj]){ adopt(old); writeUI(); paint(); commit(); rebuild(); }
+  else applyObject('vase');
   draw();
   window.addEventListener('resize',function(){});
 }
