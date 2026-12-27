@@ -60,6 +60,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .letters{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin:6px 0 4px}
 .letters button{font:700 15px Barlow,sans-serif;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;padding:0}
 .letters button[aria-pressed=true]{background:var(--ochre);border-color:var(--ochre);color:#1c120d}
+.shapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 8px}
+.shapes button{font:600 14px Barlow,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px}
+.shapes button[aria-pressed=true]{background:var(--ochre);border-color:var(--ochre);color:#1c120d}
+.shapes svg{width:22px;height:22px;flex:none}
+.sub{font-weight:700;font-size:14px;margin:12px 0 0}
 .letters button:disabled{opacity:.3;cursor:not-allowed;text-decoration:line-through}
 .presets .chip{flex:1 1 auto;min-width:0;font-size:clamp(12.5px,3.4vw,15px);min-height:38px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-top:10px}
@@ -111,6 +116,7 @@ input[type=range]:disabled{opacity:.45}
 a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
 .filebtn{display:inline-flex;align-items:center;cursor:pointer}
 .filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+.seg .btn[aria-pressed=true]{background:var(--ochre);border-color:var(--ochre);color:#1c120d}
 .gtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 10px}
 .gtabs button{font:700 17px "Barlow Condensed",sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .gtabs button[aria-selected=true]{background:var(--ochre);border-color:var(--ochre);color:#1c120d}
@@ -183,7 +189,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
       <div class="read" id="read" aria-live="polite">
         <div><div class="big" id="rD">–</div><span style="color:var(--muted);font-size:14px">flight circle across</span></div>
         <div class="facts">
-          <div><b id="rSpin">–</b><span>spin needed</span></div>
+          <div><b id="rRate">…</b><span id="rRateSub">flight rating</span></div>
           <div><b id="rMass">–</b><span>printed mass</span></div>
           <div><b id="rSize">–</b><span>size</span></div>
           <div><b id="rBed">–</b><span>print bed</span></div>
@@ -204,6 +210,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
       </div>
       <p class="legend"><span><i style="background:#5f9f47"></i>likely to fly well</span><span><i style="background:#e0a032"></i>may struggle</span><span><i style="background:#cc4a2e"></i>unlikely to fly or print</span></p>
       <p class="legend" style="margin-top:-2px">Slider colours are worked out from the flight maths and print limits for the design as it stands, so they shift as you change it.</p>
+      <p class="legend" style="margin-top:-2px"><span><b>Flight rating:</b> It flies 81 ordinary throws on the computer (three spins, speeds, lay-overs and heights) and counts how many come back. Three printed boomerangs that really fly score 12–33%. Five that failed score 0–14%, so anything near the middle could go either way. Test-throw to be sure.</span></p>
 
       <div class="grp" data-g="design">
       <div class="presets" id="presets" role="group" aria-label="Shape presets"></div>
@@ -215,8 +222,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
       </div></details>
 
       <details><summary>Blade section</summary><div class="body">
-        <p>Thick rounded edge leads into the spin; the long bevel trails. Leading edges are worked out from the real spin direction for every arm. The Section view shows it live.</p>
-        <div class="seg"><button class="btn" id="profClassic">Classic bevel</button><button class="btn" id="profFoil">Airfoil</button></div>
+        <p><b>Flat plate:</b> full thickness across most of the blade, a short round front and a short back bevel. Printed boomerangs made this way are the ones that have come back in our tests. <b>Wood aerofoil:</b> the classic carved curve, thickest a third of the way back. It has to be about 6 mm thick to lift as well, and it has not been test-flown yet. The Section view shows it live.</p>
+        <div class="seg" role="group" aria-label="Blade section"><button class="btn" id="profClassic">Flat plate</button><button class="btn" id="profFoil">Wood aerofoil</button></div>
         <div id="secCtl"></div>
       </div></details>
 
@@ -239,7 +246,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
         <div class="row"><label for="mat">Material</label><select id="mat"></select></div>
         <p class="note" id="matNote" style="margin:0 0 6px"></p>
         <div id="printCtl"></div>
-        <p>Print flat side down, with no supports unless you use an undercut. 0.12–0.16 mm layers keep the bevels smooth; 4 walls, 5 top and bottom layers, 40% gyroid. A boomerang this size is a hard, fast object, so throw it in an open field with nobody in its circle.</p>
+        <p>Print flat side down, with no supports unless you use an undercut. Use 3 walls, 5 top and bottom layers and 50% infill, at 0.12–0.2 mm layers: those are the settings the ones that flew were printed with. For the wood aerofoil use 15% infill instead: it is thicker, so this keeps the weight about the same. A boomerang this size is a hard, fast object, so throw it in an open field with nobody in its circle.</p>
       </div></details>
       <details open><summary>Before the first throw</summary><div class="body steps">
         <ul>
@@ -360,35 +367,37 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     arms: 3, length: 105, sweep: 0,
     angle: 105, asym: 1.0, turn: 8, flare: 12,
     width: 42, tipWidth: 0.95, hubR: 22, fillet: 14,
-    thick: 5.0, tipThin: 0.1, le: 0.14, te: 0.34, edgeLE: 1.0, edgeTE: 1.0, nose: 2, elbowTaper: 0.35,
-    ucOn: false, ucArm: 'lift', ucDepth: 0.6, ucWidth: 0.3, ucFrom: 0.55, ucTo: 0.96, ver: 2,
+    thick: 4.0, tipThin: 0, sect: 'plate', le: 0.1, te: 0.2, edgeLE: 1.0, edgeTE: 0.8, nose: 2, elbowTaper: 0.12,
+    ucOn: false, ucArm: 'lift', ucDepth: 0.6, ucWidth: 0.3, ucFrom: 0.55, ucTo: 0.96, ver: 3,
     wLift: 0, wDingle: 0,
     holeOn: false, holeR: 12, novel: 'bolt', letter: 'Y', swirl: 0,
+    shape: 'triangle', sides: 3, sideCurve: -0.15, reach: 0.45, organic: 0, seed: 1, st1: 1, st2: 1, st3: 1, st4: 1, st5: 1, st6: 1, st7: 1, st8: 1,
     split: false, cutAt: 0.3, cutArm: 0, tabs: 1, clear: 0.2,
     spin: 0, elev: 5, aim: 45, wind: 1, person: 1.75,
-    material: 'PLA', fill: 0.85, CL: 0.5, throwKmh: 70, tilt: 20, bed: 260, target: 25,
+    material: 'PLA', fill: 0.8, CL: 0.5, throwKmh: 70, tilt: 20, bed: 260, target: 25,
   };
 
   const PRESETS = {
-    bow:     { label: 'Traditional bow', family: 'v', angle: 128, length: 160, asym: 1, turn: -16, flare: -14, width: 44, tipWidth: 0.92, thick: 5, le: 0.14, te: 0.34, hubR: 24, ucOn: true },
-    classic: { label: 'Classic V', family: 'v', angle: 64, length: 200, asym: 1, turn: 4, flare: 22, width: 41, tipWidth: 1, thick: 4, tipThin: 0, le: 0.12, te: 0.3, hubR: 22, ucOn: true },
-    omega:   { label: 'Omega', family: 'v', angle: 170, length: 150, asym: 1, turn: -70, flare: 42, width: 38, tipWidth: 0.95, thick: 5, le: 0.15, te: 0.36, hubR: 26 },
-    keyhole: { label: 'Keyhole', family: 'v', angle: 185, length: 160, asym: 1, turn: -125, flare: 85, width: 32, tipWidth: 0.95, thick: 5, le: 0.15, te: 0.36, hubR: 26 },
-    asym:    { label: 'Asymmetrical', family: 'v', angle: 110, length: 170, asym: 0.78, turn: -4, flare: 6, width: 42, tipWidth: 0.9, thick: 5, le: 0.14, te: 0.34, hubR: 24, ucOn: true },
-    two:     { label: '2-blade stick', family: 'radial', arms: 2, length: 125, sweep: 12, width: 38, tipWidth: 0.95, thick: 5, le: 0.22, te: 0.55, hubR: 22, fillet: 12 },
-    tri:     { label: '3-blade', family: 'radial', arms: 3, length: 105, sweep: 0, width: 40, tipWidth: 1, thick: 5.2, tipThin: 0.15, le: 0.28, te: 0.62, hubR: 24, fillet: 12 },
-    cross:   { label: 'Cross stick', family: 'radial', arms: 4, length: 140, sweep: 0, width: 28, tipWidth: 0.92, thick: 4.5, tipThin: 0.05, le: 0.16, te: 0.3, hubR: 36, fillet: 14, holeOn: true, holeR: 10 },
-    quad:    { label: '4-blade', family: 'radial', arms: 4, length: 105, sweep: 14, width: 34, tipWidth: 1, thick: 5, tipThin: 0.12, le: 0.26, te: 0.6, hubR: 24, fillet: 10 },
+    bow:     { label: 'Traditional bow', family: 'v', angle: 138, length: 195, asym: 1, turn: -16, flare: -14, width: 28, tipWidth: 1, thick: 3.2, hubR: 24 },
+    classic: { label: 'Classic V', family: 'v', angle: 92, length: 195, asym: 1, turn: 4, flare: 22, width: 28, tipWidth: 1, thick: 3.2, hubR: 22 },
+    omega:   { label: 'Omega', family: 'v', angle: 176, length: 190, asym: 1, turn: -58, flare: 52, width: 32, tipWidth: 0.95, thick: 3.2, hubR: 26 },
+    keyhole: { label: 'Keyhole', family: 'v', angle: 190, length: 212, asym: 1, turn: -85, flare: 80, width: 27, tipWidth: 0.95, thick: 3.2, hubR: 26 },
+    asym:    { label: 'Asymmetrical', family: 'v', angle: 118, length: 200, asym: 0.78, turn: -4, flare: 6, width: 28, tipWidth: 1.1, thick: 3.2, hubR: 24 },
+    two:     { label: '2-blade stick', family: 'radial', arms: 2, length: 155, sweep: 20, width: 30, tipWidth: 0.95, thick: 3.2, hubR: 22, fillet: 12 },
+    tri:     { label: '3-blade', family: 'radial', arms: 3, length: 127, sweep: 0, width: 28, tipWidth: 1.3, thick: 3.2, hubR: 22, fillet: 12 },
+    cross:   { label: 'Cross stick', family: 'radial', arms: 4, length: 160, sweep: 0, width: 24, tipWidth: 1, thick: 3.6, hubR: 42, fillet: 10, holeOn: true, holeR: 12 },
+    quad:    { label: '4-blade', family: 'radial', arms: 4, length: 152, sweep: 14, width: 26, tipWidth: 1, thick: 3.4, hubR: 24, fillet: 10 },
   };
 
   Object.assign(PRESETS, {
-    bolt:      { label: 'Lightning bolt', family: 'novel', novel: 'bolt', length: 118, width: 40, tipWidth: 0.9, thick: 5, fillet: 10, hubR: 22 },
-    star:      { label: 'Star', family: 'novel', novel: 'star', length: 96, width: 40, tipWidth: 0.9, thick: 5, fillet: 12, hubR: 22 },
-    hurricane: { label: 'Hurricane', family: 'novel', novel: 'hurricane', length: 108, width: 36, tipWidth: 0.8, thick: 5, swirl: 70, fillet: 12, hubR: 22 },
-    trident:   { label: 'Trident', family: 'novel', novel: 'trident', length: 118, width: 28, tipWidth: 0.9, thick: 5, fillet: 8, hubR: 22 },
-    gull:      { label: 'Seagull', family: 'novel', novel: 'gull', length: 132, width: 40, tipWidth: 0.8, thick: 5, fillet: 10, hubR: 22 },
-    comet:     { label: 'Comet', family: 'novel', novel: 'comet', length: 140, width: 40, tipWidth: 0.95, thick: 5, fillet: 12, hubR: 22 },
-    letter:    { label: 'Letter', family: 'novel', novel: 'letter', letter: 'Y', length: 100, width: 30, tipWidth: 0.95, thick: 4.5, fillet: 10, hubR: 22 },
+    bolt:      { label: 'Lightning bolt', family: 'novel', novel: 'bolt', length: 135, width: 30, tipWidth: 0.9, thick: 3.2, fillet: 10, hubR: 22 },
+    star:      { label: 'Star', family: 'novel', novel: 'star', length: 122, width: 28, tipWidth: 0.9, thick: 3.2, fillet: 12, hubR: 22 },
+    hurricane: { label: 'Hurricane', family: 'novel', novel: 'hurricane', length: 130, width: 28, tipWidth: 0.8, thick: 3.2, swirl: 45, fillet: 12, hubR: 22 },
+    trident:   { label: 'Trident', family: 'novel', novel: 'trident', length: 118, width: 24, tipWidth: 0.9, thick: 3.2, fillet: 8, hubR: 22 },
+    gull:      { label: 'Seagull', family: 'novel', novel: 'gull', length: 158, width: 30, tipWidth: 0.8, thick: 3.2, fillet: 10, hubR: 22 },
+    comet:     { label: 'Comet', family: 'novel', novel: 'comet', length: 178, width: 32, tipWidth: 0.95, thick: 3.2, fillet: 12, hubR: 22 },
+    shape:     { label: 'Shapes', family: 'novel', novel: 'shape', shape: 'triangle', sides: 3, sideCurve: 0, reach: 0.75, length: 136, width: 24, tipWidth: 1.1, thick: 3.2, fillet: 10, hubR: 10 },
+    letter:    { label: 'Letter', family: 'novel', novel: 'letter', letter: 'Y', length: 112, width: 26, tipWidth: 0.95, thick: 3.2, fillet: 10, hubR: 22 },
   });
   function preset(name, over) { return Object.assign({}, BASE, PRESETS[name] || {}, over || {}); }
   const density = (P) => (MATERIALS[P.material] || MATERIALS.PLA).density;
@@ -468,14 +477,18 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   function section(t, T, P, k) {
     t = clamp(t, 0, 1);
     if (k === undefined) k = 1;
-    const le = Math.max(0.02, P.le * k), te = Math.max(0.02, Math.min(P.te * k, 0.98 - le));
+    // plate: full thickness across most of the blade, short round nose, short back bevel (the shape of the
+    // printed boomerangs that flew). aerofoil: the wooden-boomerang section, thickest 30% back, then one
+    // long curve to the trailing edge; it needs to be thicker to lift as well.
+    const af = P.sect === 'aerofoil', leF = af ? 0.3 : P.le, teF = af ? 0.7 : P.te;
+    const le = Math.max(0.02, leF * k), te = Math.max(0.02, Math.min(teF * k, 0.98 - le));
     const thick = (1 - k) * 0.6, eL = P.edgeLE + (Math.max(P.edgeLE, 0.55 * T) - P.edgeLE) * thick, eT = P.edgeTE + (Math.max(P.edgeTE, 0.55 * T) - P.edgeTE) * thick;
     if (t < le) {
       // superellipse nose: 1 = straight bevel, 2 = round, 3+ = blunt and bullet-like
       const x = t / le, p = Math.max(1, P.nose || 2);
       return eL + (T - eL) * Math.pow(Math.max(0, 1 - Math.pow(1 - x, p)), 1 / p);
     }
-    if (t > 1 - te) { const x = (t - (1 - te)) / te; return T - (T - eT) * Math.pow(x, 1.25); }
+    if (t > 1 - te) { const x = (t - (1 - te)) / te; return T - (T - eT) * Math.pow(x, af ? 1.8 : 1.25); }
     return T;
   }
   // how much of the bevel is left at distance d from the elbow (or hub), over a taper zone Z
@@ -547,7 +560,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     const arms = [];
     for (let k = 0; k < P.arms; k++) {
       const hd = 90 + k * 360 / P.arms;
-      const a = withSegments({ pts: bentStick(0, 0, hd, P.length, -P.sweep * 0.5, -P.sweep * 0.5, 48), role: k === 0 ? 'lift' : 'blade', name: 'Blade ' + (k + 1) });
+      const a = withSegments({ pts: bentStick(0, 0, hd, P.length * (P['st' + (k + 1)] ?? 1), -P.sweep * 0.5, -P.sweep * 0.5, 48), role: k === 0 ? 'lift' : 'blade', name: 'Blade ' + (k + 1) });
       a.wRoot = P.width / 2; a.wTip = P.width * P.tipWidth / 2; arms.push(a);
     }
     return { arms };
@@ -600,7 +613,71 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     Z: [[[-0.7, 1], [0.7, 1], [-0.7, -1], [0.7, -1]]],
   };
   const CLOSED = 'ABDOPQR';
+  // ---------- shape family: open frames ----------
+  // The outline of a shape made from bars, open in the middle. The bars carry on past the corners as arms, so
+  // there is always wing out at the edge that meets the air squarely; a solid shape has none and just drops.
+  const SHAPES = {
+    triangle: { label: 'Triangle', kind: 'poly', set: { sides: 3, sideCurve: 0, reach: 0.75, length: 136, width: 24, tipWidth: 1.1, swirl: 0 } },
+    square: { label: 'Square', kind: 'poly', set: { sides: 4, sideCurve: 0, reach: 1.2, length: 152, width: 24, tipWidth: 1.1, swirl: 0 } },
+    pentagon: { label: 'Pentagon', kind: 'poly', set: { sides: 5, sideCurve: 0, reach: 1, length: 124, width: 20, tipWidth: 1.1, swirl: 0 } },
+    circle: { label: 'Circle', kind: 'circle', set: { sides: 4, sideCurve: 0, reach: 1.1, length: 130, width: 26, tipWidth: 1.1, swirl: 0 } },
+    openstar: { label: 'Open star', kind: 'star', set: { sides: 5, sideCurve: 0, reach: 0, length: 121, width: 20, tipWidth: 1, swirl: 0 } },
+    flower: { label: 'Flower', kind: 'flower', set: { sides: 5, sideCurve: 0, reach: 0, length: 124, width: 20, tipWidth: 1, swirl: 0 } },
+    heart: { label: 'Heart', kind: 'heart', set: { sideCurve: 0, reach: 0, length: 145, width: 28, tipWidth: 1, swirl: 0 } },
+    crescent: { label: 'Crescent', kind: 'crescent', set: { sideCurve: 0, reach: 0, length: 144, width: 28, tipWidth: 1, swirl: 0 } },
+  };
+  // small seeded random numbers, so an organic shape comes back the same every time
+  function rng(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function shapeStrokes(P) {
+    const sh = SHAPES[P.shape] || SHAPES.triangle, out = [], tips = [], cv = P.sideCurve || 0;
+    const n = clamp(Math.round(P.sides || 3), 3, 8), reach = clamp(P.reach ?? 0.45, 0, 1.2);
+    // a bar from a to b, bowed out (+) or in, carried on straight past b by `ext`
+    const bar = (a, b, ext, o) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ml = Math.hypot(mx, my) || 1;
+      const cb = o && o.ws || sh.kind !== 'poly' || n !== 4 ? cv : 0, cx = mx + mx / ml * cb * 0.5 * L, cy = my + my / ml * cb * 0.5 * L, pts = [];
+      for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t; pts.push([u * u * a[0] + 2 * u * t * cx + t * t * b[0], u * u * a[1] + 2 * u * t * cy + t * t * b[1]]); }
+      if (ext > 0) { const ex = b[0] - cx, ey = b[1] - cy, el = Math.hypot(ex, ey) || 1; pts.push([b[0] + ex / el * ext * L, b[1] + ey / el * ext * L]); }
+      out.push(S(pts, Object.assign({ role: out.length ? 'blade' : 'lift' }, o))); tips.push(pts[pts.length - 1]);
+    };
+    if (sh.kind === 'poly') {
+      const V = Array.from({ length: n }, (_, k) => polar(90 + 360 * k / n, 1));
+      if (n === 4) {                                           // square: a closed frame with an arm straight out from each corner
+        for (let k = 0; k < 4; k++) bar(V[k].map(v => v * 0.9), V[k].map(v => v * (1 + 1.25 * Math.max(0.1, reach))), 0);
+        for (let k = 0; k < 4; k++) { bar(V[(k + 1) % 4], V[k], 0, { ws: 0.85 }); tips.pop(); }
+      } else for (let k = 0; k < n; k++) bar(V[(k + 1) % n], V[k], reach);
+    } else if (sh.kind === 'star') {
+      const m = Math.max(5, n), V = Array.from({ length: m }, (_, k) => polar(90 + 360 * k / m, 1));
+      for (let k = 0; k < m; k++) bar(V[(k + 2) % m], V[k], 0);
+    } else if (sh.kind === 'circle') {
+      for (let k = 0; k < n; k++) { const h = 90 + 360 * k / n, a = polar(h, 0.8), r2 = 0.8 + 0.9 * Math.max(0.15, reach); bar(a, polar(h, r2), 0); }
+      out.push(S(arc(0, 0, 0.8, 0, 360, 60), { closed: true, ws: 0.72 }));
+    } else if (sh.kind === 'flower') {
+      for (let k = 0; k < n; k++) bar(polar(90 + 360 * k / n, 0.3), polar(90 + 360 * k / n, 1), 0, { bulge: 0.75 });
+      out.push(S(arc(0, 0, 0.3, 0, 360, 40), { closed: true, ws: 0.7 }));
+    } else if (sh.kind === 'heart') {
+      const w = 1 + cv * 0.5, half = [[0, -0.86], [0.34, -0.42], [0.7, 0.04], [0.88, 0.42], [0.76, 0.76], [0.46, 0.84], [0.2, 0.62]];
+      out.push(S(half.slice(1).reverse().map(([x, y]) => [-x * w, y]).concat(half.map(([x, y]) => [x * w, y])), { role: 'lift' })); tips.push([0.76 * w, 0.76], [-0.76 * w, 0.76]);
+    } else {
+      const sp = 78 + cv * 40; out.push(S(arc(0, 0.35, 1, 270 - sp, 270 + sp, 40), { role: 'lift' }));
+      tips.push(out[0].pts[40], out[0].pts[0]);
+    }
+    // stretch each arm by its own amount, then an optional gentle, lopsided wobble
+    const lobes = tips.map(([x, y]) => Math.atan2(y, x)), w = 0.62 * Math.PI / Math.max(2, tips.length);
+    const R = rng(P.seed || 1), harm = [2, 3, 4, 5].map(h => ({ h, a: R() * 2 - 1, p: R() * 2 * Math.PI, b: R() * 2 - 1, q: R() * 2 * Math.PI })), org = clamp(P.organic || 0, 0, 1);
+    let rmax = 0; for (const s of out) for (const [x, y] of s.pts) rmax = Math.max(rmax, Math.hypot(x, y));
+    const warp = ([x, y]) => {
+      const r = Math.hypot(x, y), th = Math.atan2(y, x), q = smoothstep(0.15, 1, r / rmax); let f = 1, d = 0, m = 0;
+      lobes.forEach((l, i) => { const s = P['st' + (i + 1)] ?? 1; f += (s - 1) * q * Math.exp((Math.cos(th - l) - 1) / (w * w)); });
+      for (const g of harm) { m += g.a * Math.cos(g.h * th + g.p) / g.h; d += g.b * Math.sin(g.h * th + g.q) / (g.h * g.h); }
+      f *= (1 + org * 0.4 * m) / rmax;
+      return [r * f * Math.cos(th + org * 0.35 * d), r * f * Math.sin(th + org * 0.35 * d)];
+    };
+    for (const s of out) { const fine = []; for (let i = 1; i < s.pts.length; i++) { const [a0, b0] = s.pts[i - 1], [a1, b1] = s.pts[i], k = Math.max(1, Math.ceil(Math.hypot(a1 - a0, b1 - b0) / 0.05)); for (let j = 0; j < k; j++) fine.push([a0 + (a1 - a0) * j / k, b0 + (b1 - b0) * j / k]); } fine.push(s.pts[s.pts.length - 1]); s.pts = fine.map(warp); }
+    return out;
+  }
+
   function novelStrokes(P) {
+    if (P.novel === 'shape') return shapeStrokes(P);
     if (P.novel === 'letter') {
       const L = LETTERS[String(P.letter || 'Y').toUpperCase()] || LETTERS.Y;
       return L.map((pts, i) => S(pts, { role: i ? 'blade' : 'lift' }));
@@ -611,15 +688,16 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   function buildNovel(P) {
     const sc = P.length, sw = (P.swirl || 0) * D2R;
     let rmax = 0;
-    const raw = novelStrokes(P).map(s => s.pts.map(([x, y]) => [x * sc, y * sc]));
+    const src = novelStrokes(P), raw = src.map(s => s.pts.map(([x, y]) => [x * sc, y * sc]));
     for (const pts of raw) for (const [x, y] of pts) rmax = Math.max(rmax, Math.hypot(x, y));
     const swirl = ([x, y]) => { const r = Math.hypot(x, y), a = Math.atan2(y, x) + sw * Math.pow(r / rmax, 1.5); return [r * Math.cos(a), r * Math.sin(a)]; };
-    const strokes = novelStrokes(P).map((s, i) => {
+    if (P.novel === 'shape') rmax = sc;                          // stretching one arm must not change how the rest swirls
+    const strokes = src.map((s, i) => {
       // bend (swirl), then round the corners with a radius that grows with the arm width so they print cleanly
       let pts = resample(raw[i], 1.5).map(swirl);
-      if (pts.length > 3) pts = smoothPath(pts, Math.max(3, P.width * 0.45), 1.5);
+      if (pts.length > 3 && !s.closed) pts = smoothPath(pts, Math.max(3, P.width * 0.45), 1.5);
       const a = withSegments({ pts, role: s.role || 'blade', name: 'Part ' + (i + 1) });
-      a.ws = s.ws || 1; a.taper = s.taper || 0; a.lead = 1;
+      a.ws = s.ws || 1; a.taper = s.taper || 0; a.bulge = s.bulge || 0; a.closed = !!s.closed; a.lead = 1;
       return a;
     });
     return { strokes };
@@ -631,9 +709,9 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     const fk = clamp(P.fillet, 3, 24);
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const a of strokes) for (const [x, y] of a.pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-    const m = P.width * 0.6 * Math.max(1, P.tipWidth) + 6;
+    const m = P.width * 0.6 * Math.max(1, P.tipWidth) * (1 + Math.max(0, ...strokes.map(a => a.bulge))) + 6;
     model.bbox = [x0 - m, y0 - m, x1 + m, y1 + m];
-    const halfW = (a, rf) => P.width / 2 * a.ws * (1 - (a.taper || 0) * rf) * (1 + (P.tipWidth - 1) * tipShape(rf));
+    const halfW = (a, rf) => P.width / 2 * a.ws * (1 - (a.taper || 0) * rf) * (1 + (P.tipWidth - 1) * tipShape(rf)) * (1 + (a.bulge || 0) * Math.exp(-(((rf - 0.68) / 0.24) ** 2)));
     let c = [0, 0], R = 1;
     const sdfAt = (x, y) => {
       let sdf = 1e9;
@@ -649,7 +727,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     model.spinCentre = c; model.reach = R;
     // free ends become rounded tips (an end that joins another stroke does not)
     for (const a of strokes) {
-      a.free = [a.pts[0], a.pts[a.pts.length - 1]].map(([px, py]) => strokes.every(b => b === a || nearest(b, px, py).d > halfW(b, 0.5) + 2));
+      a.free = a.closed ? [false, false] : [a.pts[0], a.pts[a.pts.length - 1]].map(([px, py]) => strokes.every(b => b === a || nearest(b, px, py).d > halfW(b, 0.5) + 2));
     }
     const strokeAt = (a, x, y) => {
       const n = nearest(a, x, y);
@@ -675,7 +753,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
         if (q !== best && q.di > fk + 2) continue;
         const T = P.thick * (1 - P.tipThin * q.rf);
         const tPos = (q.w - q.n.v) / (2 * q.w), tNeg = (q.w + q.n.v) / (2 * q.w);
-        const s = smoothstep(-0.35, 0.35, q.dot);                // 1: left edge leads, 0: right edge leads
+        const s = smoothstep(-0.12, 0.12, q.dot);                // 1: left edge leads, 0: right edge leads
         const h = section(tNeg, T, P, k) * (1 - s) + section(tPos, T, P, k) * s;
         H = H < 0 ? h : smax(H, h, 2.5);
         if (q.di < 1.5) {
@@ -769,8 +847,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
         if (!wantH) return { sdf };
         // path left normal is the outer side on both arms; each arm's own lead converts to path terms
         const leadL = L.lead, leadD = -D.lead;
-        // the lead edge swaps sides at the elbow; blend the two arms' sections over the taper zone so it flows round
-        const zt = Math.max(Math.max(6, P.width * 0.9), 0.5 * (P.elbowTaper || 0) * Math.min(se, path.len - se));
+        // the lead edge swaps sides at the elbow: change over within about one arm-width, so the arms keep their full section
+        const zt = Math.max(6, P.width * 0.45);
         const xl = clamp((n.s - se + zt) / (2 * zt), 0, 1), lam = xl * xl * xl * (xl * (xl * 6 - 15) + 10);
         const zone = Math.max(6, P.width * 0.9);
         const T = P.thick * (1 - P.tipThin * f);
@@ -873,7 +951,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     const J = Ar2 - 2 * (cx * Ax + cy * Ay) + A * (cx * cx + cy * cy);
     let a = 0; for (const [x, y] of outline) a = Math.max(a, Math.hypot(x * 1e-3 - cx, y * 1e-3 - cy));
     const sigma = I / J, R = 2 * sigma / (RHO_AIR * P.CL), V = P.throwKmh / 3.6;
-    const k2 = M / I - A / (2 * J), omega = k2 > 0 ? V * Math.sqrt(k2) : NaN;
+    const omega = Math.min(2 * Math.PI * 19, Math.max(2 * Math.PI * 8, 0.85 * V / Math.max(a, 0.05)));   // a good flick: tips turning at ~85% of the throw speed, up to about 19 turns a second
     const climb = V * V * Math.tan(P.tilt * D2R) / (G * R);
     const best = bedFit(outline, g.res);
     return {
@@ -1008,9 +1086,11 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     if (model.novel && ph.liftShare < 0.2) add(2, 'Too much of this shape runs round the spin, where it makes almost no lift.');
     else if (model.novel && ph.liftShare < 0.3) add(1, 'A lot of this shape runs round the spin, where it makes little lift.');
     if (P.split && !model.novel) { const cs = cutSpec(model); if ((P.tabs === 2 ? 0.16 : 0.3) * cs.W < 6) add(1, 'The joint is narrow here; move the cut toward the elbow or use one dovetail.'); }
-    if (!isFinite(ph.tipRatio)) add(2, 'Too much wing area for its weight: it will climb and stall.');
-    else if (ph.tipRatio > 2.3) add(2, 'Needs far more spin than a hand throw gives.');
-    else if (ph.tipRatio > 1.75) add(1, 'Needs a lot of spin for its speed.');
+    // from comparing three printed boomerangs that fly with five that did not
+    if (P.sect !== 'aerofoil' && P.te > 0.45) add(2, 'The back bevel is so long the blade is a wedge: prints like this did not fly.');
+    else if (P.sect !== 'aerofoil' && P.te > 0.3) add(1, 'Long back bevel: about 20% of the blade lifts better.');
+    if (P.sect === 'aerofoil' && P.thick < 5) add(1, 'An aerofoil this thin has little lift; go 5.5 mm or more.');
+    if (P.tipThin > 0.12) add(1, 'Thin tips lose the weight that keeps it spinning.');
     if (ph.diameter_m > 70) add(2, 'Circle far bigger than a sports field.');
     else if (ph.diameter_m > 48) add(1, 'Circle bigger than most fields.');
     else if (ph.diameter_m < 9) add(1, 'Very tight circle; it may drop before it gets back.');
@@ -1019,7 +1099,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     if (ph.mass_g > 110) add(2, 'Heavy enough to really hurt someone.');
     else if (ph.mass_g > 80) add(1, 'Heavy: hard to catch safely.');
     else if (ph.mass_g < 18) add(1, 'Very light: wind will push it around.');
-    if (P.thick < 3) add(1, 'Thin arms can snap on a hard landing.');
+    if (P.thick < 2.8) add(1, 'Thin arms can snap on a hard landing.');
     else if (P.thick > 7) add(1, 'Thicker than the 4–6 mm classic boomerangs use.');
     // throwing rules of thumb from The Complete Australian Boomerang Book
     if (P.wind > 4) add(2, 'Too windy to control a boomerang.');
@@ -1028,7 +1108,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     if (P.elev > 15) add(1, 'Aim only a little above the horizon: a boomerang climbs on its own.');
     if (P.edgeLE < 0.35) add(2, 'Leading edge too fine to print.'); else if (P.edgeLE < 0.5) add(1, 'Very fine leading edge: it may print rough or chip.');
     if (P.edgeTE < 0.6) add(2, 'Trailing edge too thin to print cleanly.'); else if (P.edgeTE < 0.8) add(1, 'Trailing edge is only a couple of lines wide.');
-    if (P.width < 26) add(1, 'Narrow arms are weak at the elbow.');
+    if (P.width < 20) add(1, 'Narrow arms are weak at the elbow.');
     if (P.ucOn && P.ucDepth > 0.35 * P.thick) add(2, 'Undercut so deep it may stop the boomerang returning.');
     else if (P.ucOn && P.ucDepth > 0.22 * P.thick) add(1, 'Deep undercut; keep it subtle.');
     return { level, reasons: out };
@@ -1123,7 +1203,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     return buf;
   }
 
-  const api = { tipShape, NOVEL, LETTERS, CLOSED, cutSpec, piece, splitFits, autoCut, bedFit, gridOutline, ringWidth, BASE, PRESETS, MATERIALS, preset, makeModel, sampleGrid, physics, lockThickness, mesh, stlBinary, tipPoints, section, armGap, assess, density, RHO_AIR };
+  const api = { SHAPES, tipShape, NOVEL, LETTERS, CLOSED, cutSpec, piece, splitFits, autoCut, bedFit, gridOutline, ringWidth, BASE, PRESETS, MATERIALS, preset, makeModel, sampleGrid, physics, lockThickness, mesh, stlBinary, tipPoints, section, armGap, assess, density, RHO_AIR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BoomEngine = api;
 })(this);
 
@@ -1150,10 +1230,12 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   const smoothstep = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
   // lift and drag of a blade element; alpha in radians, cl0 = section lift at zero angle
-  const TUNE = { cd0: 0.04, slope: 3.4, kappa: 1.2, cdk: 1.1 };
+  // Fitted to eight real prints: three that come back and five that did not (Dec 2026). A rough fit on few
+  // throws, so treat results as a guide.
+  const TUNE = { cd0: 0.04, slope: 3.6, kappa: 0.8, cdk: 1.1, eta: 2.1, roll: 0.8 };
   function coeffs(alpha, cl0, reversed) {
     const a = Math.abs(alpha), w = smoothstep(0.2, 0.42, a);
-    const att = (reversed ? 0 : cl0 * Math.cos(alpha) ** 2) + TUNE.slope * alpha;
+    const att = cl0 * Math.cos(alpha) ** 2 + TUNE.slope * alpha;
     const sep = 1.05 * Math.sin(2 * alpha);
     let cl = att * (1 - w) + sep * w;
     if (reversed) cl *= 0.6;
@@ -1161,17 +1243,52 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     return [cl, cd];
   }
 
-  // sample the planform into blade elements (metres, relative to the centre of mass)
-  function elements(grid, ph, step) {
-    const k = Math.max(1, Math.round(step / grid.res)), dA = (k * grid.res * 1e-3) ** 2;
-    const out = [];
-    for (let i = 0; i < grid.nx; i += k) for (let j = 0; j < grid.ny; j += k) {
-      if (grid.sdf[i * grid.ny + j] >= 0) continue;
-      const x = (grid.x0 + i * grid.res - ph.com_mm[0]) * 1e-3, y = (grid.y0 + j * grid.res - ph.com_mm[1]) * 1e-3;
-      // undercut depth here, as a share of the thickness: the book's "turn" adds camber and lift
-      const uc = grid.B ? Math.min(1, grid.B[i * grid.ny + j] / Math.max(0.5, 0.15 * (grid.T || 5))) : 0;
-      out.push([x, y, dA, uc]);
+  /* Cut the boomerang into the arcs the air actually meets as it spins (rings about the centre of mass).
+   * Each crossing of a ring is one wing section, with its real thickness profile from leading to trailing
+   * edge. Thin-aerofoil theory turns that profile into the section's lift at zero angle: the steeper the
+   * drop near the trailing edge and the shorter the chord, the more it lifts. A long gentle wedge lifts
+   * roughly half as much as a flat plate with a short back bevel. Returns [x, y, dA, cl0] per element. */
+  function camberLift(prof, chord) {            // prof(u): height of the section's mid-line at u = 0 (lead) .. 1 (trail), mm
+    const N = 24; let e = 0, z0 = prof(0), x0 = 0;
+    for (let k = 1; k <= N; k++) {
+      const th = Math.PI * k / N, x = 0.5 * (1 - Math.cos(th)), z = prof(x), tm = Math.PI * (k - 0.5) / N;
+      const sl = Math.max(-0.6, Math.min(0.6, (z - z0) / Math.max(1e-6, (x - x0) * chord)));
+      e += sl * (Math.cos(tm) - 1) * Math.PI / N; z0 = z; x0 = x;
     }
+    // levels off beyond about 5 degrees: steeper drops stall in real air, and none of the test prints went further
+    e = Math.max(0, e / Math.PI); return e / Math.pow(1 + Math.pow(e / 0.085, 6), 1 / 6);   // radians of extra angle of attack
+  }
+  function elements(grid, ph, step, spinSign) {
+    const sg = spinSign || 1, out = [], res = grid.res, cx = ph.com_mm[0], cy = ph.com_mm[1];
+    const at = (x, y) => { const i = Math.round((x - grid.x0) / res), j = Math.round((y - grid.y0) / res); return i < 0 || j < 0 || i >= grid.nx || j >= grid.ny ? -1 : i * grid.ny + j; };
+    let sumE = 0, sumW = 0;
+    for (let r = step / 2; r < ph.a_mm + step; r += step) {
+      const n = Math.max(24, Math.round(2 * Math.PI * r / Math.max(1, res))), on = new Array(n), mid = new Float32Array(n);
+      let any = false, all = true;
+      for (let k = 0; k < n; k++) {
+        const p = -sg * 2 * Math.PI * k / n, q = at(cx + r * Math.cos(p), cy + r * Math.sin(p));   // walk from lead to trail
+        on[k] = q >= 0 && grid.sdf[q] < 0; if (on[k]) { any = true; mid[k] = (grid.H[q] + grid.B[q]) / 2; } else all = false;
+      }
+      if (!any) continue;
+      const ds = 2 * Math.PI * r / n, segs = [];
+      if (all) segs.push([0, n, true]); else {
+        let s0 = 0; while (on[s0]) s0++;
+        for (let k = 0; k < n;) { const a = (s0 + k) % n; if (!on[a]) { k++; continue; } let L = 0; while (L < n && on[(a + L) % n]) L++; segs.push([a, L, false]); k += L; }
+      }
+      for (const [a, L, ring] of segs) {
+        const chord = L * ds; if (chord < 2) continue;
+        const prof = u => { const f = Math.max(0, Math.min(L - 1, u * (L - 1))), i = Math.floor(f), t = f - i; return mid[(a + i) % n] * (1 - t) + mid[(a + Math.min(L - 1, i + 1)) % n] * t; };
+        const eps = ring ? 0 : camberLift(prof, chord), cl0 = TUNE.slope * TUNE.eta * eps;
+        const clr = ring ? 0 : TUNE.slope * TUNE.eta * camberLift(u => prof(1 - u), chord);   // the same section met from behind
+        const m = Math.max(1, Math.round(chord / Math.max(step, 9))), dA = chord * step / m * 1e-6;
+        for (let i = 0; i < m; i++) {
+          const p = -sg * 2 * Math.PI * (a + (i + 0.5) / m * L) / n;
+          out.push([r * Math.cos(p) * 1e-3, r * Math.sin(p) * 1e-3, dA, cl0, clr]);
+        }
+        sumE += eps * chord * step * r * r; sumW += chord * step * r * r;
+      }
+    }
+    out.camber = sumW ? sumE / sumW : 0;         // average, weighted to the fast outer parts (radians)
     return out;
   }
 
@@ -1179,11 +1296,11 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
    *      aim (deg the throw is to the right of the wind, right-hander), wind (m/s), height (m), handed } */
   function simulate(ph, grid, P, S) {
     const fast = !!S.fast;
-    const els = S.els || elements(grid, ph, fast ? 10 : 7);
+    const els = S.els || elements(grid, ph, fast ? 10 : 7, P.handed === 'left' ? -1 : 1);
     const m = ph.mass_g * 1e-3, I = ph.I, a = ph.a_mm * 1e-3, Adisc = Math.PI * a * a;
     const right = P.handed !== 'left', side = right ? 1 : -1;      // +1: disc top faces the thrower's left
     const spinSign = right ? 1 : -1;                               // counter-clockwise seen from the top for a right-hander
-    const cl0 = P.CL;
+    const kCL = P.CL / 0.5;                                        // calibration from a measured throw
     const V0 = S.throwKmh / 3.6, el = S.elev * D2R, lay = S.tilt * D2R;
     const person = S.person || 1.75;
     const rel = S.release || person * 0.95;                 // hand at release, overhead-ish
@@ -1212,7 +1329,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
       for (let k = 0; k < NPSI; k++) {
         const ps = 2 * Math.PI * (k + 0.5) / NPSI, c = Math.cos(ps), s = Math.sin(ps);
         for (let i = 0; i < els.length; i++) {
-          const px = els[i][0], py = els[i][1], dA = els[i][2], clE = cl0 * (1 + 0.35 * (els[i][3] || 0));
+          const px = els[i][0], py = els[i][1], dA = els[i][2], cF = kCL * els[i][3], cR = kCL * els[i][4];
           const q1 = px * c - py * s, q2 = px * s + py * c;
           const ox = e1x * q1 + e2x * q2, oy = e1y * q1 + e2y * q2, oz = e1z * q1 + e2z * q2;
           const rr = Math.hypot(q1, q2) || 1e-6;
@@ -1225,7 +1342,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
           const uc2 = sp * sp + un * un; if (uc2 < 1e-6) continue;
           const ucl = Math.sqrt(uc2), rev = sp < 0, asp = Math.abs(sp);
           const alpha = Math.atan2(-un, asp);
-          const cc = coeffs(alpha, clE, rev);
+          const cc = coeffs(alpha, rev ? cR : cF, rev);
           const q = 0.5 * RHO * uc2 * dA / NPSI;
           const sg = rev ? -1 : 1;
           // lift: (n|sp| - t un sg)/|u| ; drag: -(t sp + n un)/|u|
@@ -1237,6 +1354,10 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
           Fn += fx * nx + fy * ny + fz * nz;
         }
       }
+      // blade tips and the swirling wake give away part of the advancing-side advantage that strip theory
+      // promises, so the tipping moment about the flight direction is scaled (fitted to real throws)
+      const t1 = (Tx * e1x + Ty * e1y + Tz * e1z) * (TUNE.roll - 1);
+      Tx += e1x * t1; Ty += e1y * t1; Tz += e1z * t1;
       return { F: [Fx, Fy, Fz], T: [Tx, Ty, Tz], Fn, speed: Math.hypot(rx, ry, rz) };
     }
 
@@ -1269,11 +1390,26 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
       release: rel, catchPt, catchDist: best, catchT: bestT, catchPos: bestP, spinStart: (S.spinRps || ph.revs) };
   }
 
+  /* How forgiving is it? The share of 81 ordinary throws (three spins, three speeds, three lay-overs, three
+   * heights) that come back near the thrower: 1 within 3 m, a part score within 6 m. A generator, one spin at a time. */
+  function* forgiving(ph, grid, P, S0) {
+    const els = elements(grid, ph, 13, P.handed === 'left' ? -1 : 1); let c = 0, n = 0, best = null;
+    for (const spinRps of [13, 16, 19]) for (const throwKmh of [55, 65, 75]) {
+      for (const tilt of [5, 20, 35]) for (const elev of [5, 12, 20]) {
+        const r = simulate(ph, grid, P, { throwKmh, tilt, elev, aim: 45, wind: 0.5, person: (S0 && S0.person) || 1.75, spinRps, fast: true, els, _hz: 100 });
+        const d = r.maxDist > 7 ? r.catchDist : 99; n++; c += d < 3 ? 1 : d < 6 ? 0.4 : 0;
+        if (!best || d < best.d) best = { d, spinRps, throwKmh, tilt, elev };
+      }
+      yield n / 81;
+    }
+    return { score: 100 * c / n, best, camber: els.camber * 180 / Math.PI };
+  }
+
   /* Perfect throw: pattern search over the throw for the closest return to the hands.
    * A generator so the page can run it a step at a time and show progress. */
-  const BOUNDS = { throwKmh: [40, 100], tilt: [0, 45], elev: [-2, 20], aim: [10, 85], spinK: [0.6, 1.6] };
+  const BOUNDS = { throwKmh: [40, 100], tilt: [0, 45], elev: [-2, 20], aim: [10, 85], spinK: [0.85, 1.15] };
   function* optimise(ph, grid, P, S0) {
-    const els = elements(grid, ph, 10);
+    const els = elements(grid, ph, 10, P.handed === 'left' ? -1 : 1);
     const base = Object.assign({}, S0, { fast: true, els });
     const vars = Object.keys(BOUNDS).filter(k => k !== 'aim' || S0.wind > 0.3);
     const clampV = (k, v) => Math.min(BOUNDS[k][1], Math.max(BOUNDS[k][0], v));
@@ -1287,7 +1423,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     };
     let x = { throwKmh: S0.throwKmh, tilt: S0.tilt, elev: S0.elev, aim: S0.aim, spinK: S0.spinRps ? S0.spinRps / ph.revs : 1 };
     for (const k of Object.keys(x)) x[k] = clampV(k, x[k]);
-    let step = { throwKmh: 12, tilt: 8, elev: 5, aim: 12, spinK: 0.2 };
+    let step = { throwKmh: 12, tilt: 8, elev: 5, aim: 12, spinK: 0.1 };
     let cur = cost(x), evals = 1;
     const total = 75;
     // coarse sweep of the two strongest levers first
@@ -1338,8 +1474,9 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
    * straying far from the original design. E is the geometry engine. */
   function* tuneShape(E, P0, S0) {
     const radial = P0.family === 'radial';
-    let vars = [['thick', 0.7, 2.5, 8], ['tipThin', 0.1, 0, 0.4], ['length', 12, radial ? 50 : P0.family === 'novel' ? 60 : 80, radial ? 160 : P0.family === 'novel' ? 170 : 230], ['width', 4, 22, 64]];
+    let vars = [['thick', 0.4, P0.sect === 'aerofoil' ? 5.5 : 3, P0.sect === 'aerofoil' ? 8 : 4.6], ['length', 12, radial ? 50 : P0.family === 'novel' ? 60 : 80, radial ? 170 : P0.family === 'novel' ? 185 : 230], ['width', 4, 22, 64]];
     vars = vars.concat(P0.family === 'novel' ? [['swirl', 10, -90, 90]] : radial ? [['sweep', 8, -30, 45]] : [['angle', 10, 40, 240], ['asym', 0.06, 0.6, 1.3]]);
+    if (P0.novel === 'shape') vars = [['thick', 0.4, P0.sect === 'aerofoil' ? 5.5 : 3, P0.sect === 'aerofoil' ? 8 : 4.6], ['length', 10, 80, 185], ['width', 3, 20, 44], ['reach', 0.12, 0.2, 1.2], ['swirl', 10, -45, 45]];
     if (S0.lockThick) vars = vars.filter(v => v[0] !== 'thick');
     const span = {}; for (const [k, , lo, hi] of vars) span[k] = hi - lo;
     const clampK = (k, v) => { const d = vars.find(x => x[0] === k); return Math.min(d[3], Math.max(d[2], v)); };
@@ -1347,8 +1484,11 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     // fine = the same full-detail flight the Fly view shows; coarse = a quick version for the first search
     const score = (Q, fine) => {
       const m = E.makeModel(Q), g = E.sampleGrid(m, fine ? 1.2 : 2.5), ph = E.physics(m, g), as = E.assess(Q, m, ph);
-      const r = simulate(ph, g, Q, Object.assign({}, S0, { fast: !fine, spinRps: Q.spin > 0 ? Q.spin : null }));
+      const rps = Q.spin > 0 ? Q.spin : ph.revs, r = simulate(ph, g, Q, Object.assign({}, S0, { fast: !fine, spinRps: rps }));
       let c = r.catchDist + (r.maxDist < 8 ? 15 : 0);
+      if (!fine) {                                               // it should also come back from a weaker or slower throw, not just the ideal one
+        for (const [a, b] of [[0.85, 1], [1, 0.9]]) { const q = simulate(ph, g, Q, Object.assign({}, S0, { fast: true, spinRps: rps * a, throwKmh: S0.throwKmh * b })); c += 0.3 * (q.catchDist + (q.maxDist < 8 ? 8 : 0)); }
+      }
       for (const x of as.reasons) c += x.l === 2 ? 20 : startRisks.has(x.msg) ? 0 : 0.6;   // only new warnings count against it
       let d = 0; for (const [k] of vars) d += Math.abs(Q[k] - P0[k]) / span[k];
       c += 0.3 * d;                                              // prefer the smallest change that works
@@ -1409,7 +1549,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   }
   function runTune(E, P0, S0) { const g = tuneShape(E, P0, S0); let s; do { s = g.next(); } while (!s.done); return s.value; }
 
-  const api = { simulate, elements, TUNE, optimise, runOptimise, BOUNDS, tuneShape, runTune };
+  const api = { forgiving, simulate, elements, TUNE, optimise, runOptimise, BOUNDS, tuneShape, runTune };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BoomSim = api;
 })(this);
 
@@ -1456,8 +1596,17 @@ const CTL = {
     ['swirl','Swirl',-90,90,1,v=>(v>0?'+':'')+v+'°','bends every part round the centre like a pinwheel'],
     ['fillet','Inside curve',3,24,1,v=>v+' mm','radius where parts join'],
   ],
+  shapeS: [
+    ['length','Size',80,185,1,v=>v+' mm','centre to the tip of an arm'],
+    ['sides','Corners',3,8,1,v=>v,''],
+    ['reach','Arm reach',0,1.2,0.01,pct,'how far each bar carries on past its corner, as a share of the side; longer arms fly better'],
+    ['sideCurve','Side curve',-0.7,0.6,0.01,v=>v<-0.04?'curved in':v>0.04?'bowed out':'straight',''],
+    ['fillet','Inside corners',3,24,1,v=>v+' mm','rounding where the bars join'],
+    ['swirl','Swirl',-60,60,1,v=>(v>0?'+':'')+v+'°','bends the arms round the centre like a pinwheel'],
+    ['organic','Organic',0,1,0.01,v=>v<0.01?'off':pct(v),'a gentle, lopsided wobble, like something grown rather than cut'],
+  ],
   shapeAll: [
-    ['width','Arm width',22,64,1,v=>v+' mm',''],
+    ['width','Arm width',18,64,1,v=>v+' mm',''],
     ['tipWidth','Tip width',0.5,1.5,0.01,pct,'changes only the outer part of each arm; the rest stays at the arm width'],
   ],
   hubR: [
@@ -1468,12 +1617,12 @@ const CTL = {
     ['hubR','Elbow roundness',8,50,1,v=>v+' mm','bigger is a softer elbow; tight bends are rounded automatically so they print cleanly'],
   ],
   sec: [
-    ['thick','Thickness',2.5,9,0.1,v=>v.toFixed(1)+' mm',''],
-    ['tipThin','Thinner toward tips',0,0.4,0.01,pct,''],
+    ['thick','Thickness',2.5,9,0.1,v=>v.toFixed(1)+' mm','flat plate: the ones that flew were 2.9–4 mm; wood aerofoil: 5.5 mm or more'],
+    ['tipThin','Thinner toward tips',0,0.4,0.01,v=>v<0.005?'off':pct(v),'leave off: weight out at the tips keeps it spinning'],
     ['le','Leading-edge round',0.04,0.4,0.01,pct,'share of the width'],
-    ['te','Trailing bevel',0.1,0.75,0.01,pct,'share of the width'],
+    ['te','Trailing bevel',0.1,0.75,0.01,pct,'share of the width; about 20% worked best, over 45% did not fly'],
     ['nose','Nose shape',1,4,0.1,v=>v<1.4?'sharp bevel':v<2.5?'round':'blunt','how the leading edge curves up from its tip'],
-    ['elbowTaper','Taper into the elbow',0,0.8,0.01,v=>v<0.01?'off':pct(v)+' of the arm','the bevels narrow gradually and the edges thicken, so the elbow stays full thickness'],
+    ['elbowTaper','Taper into the elbow',0,0.5,0.01,v=>v<0.01?'off':pct(v)+' of the arm','the bevels narrow gradually and the edges thicken, so the elbow stays full thickness'],
     ['edgeLE','Leading edge thickness',0.3,2.5,0.05,v=>v.toFixed(2)+' mm','thin and round cuts the air cleanly'],
     ['edgeTE','Trailing edge thickness',0.5,2,0.05,v=>v.toFixed(1)+' mm','1 mm or more prints cleanly with a 0.4 mm nozzle'],
   ],
@@ -1495,7 +1644,7 @@ const CTL = {
     ['CL','Lift coefficient C_L',0.15,1.2,0.01,v=>v.toFixed(2),'the one number the maths cannot know; calibrate it from a real throw'],
   ],
   sim: [
-    ['spin','Spin at release',0,60,1,v=>v>0?v+' rev/s':'as needed','0 uses the spin the maths says it needs'],
+    ['spin','Spin at release',0,25,1,v=>v>0?v+' rev/s':'a good flick','0 uses a good wrist flick for this size, up to about 19 turns a second; more spin forgives most mistakes'],
     ['elev','Throw angle',-5,25,1,v=>v+'° up','release at about shoulder height, aimed just above the horizon: it climbs on its own'],
     ['aim','Angle off the wind',0,90,1,v=>v+'°','face the breeze, then turn about 30–60° to the right of it (left for left-handers)'],
     ['wind','Wind',0,10,0.5,v=>v+' m/s · '+Math.round(v*3.6)+' km/h','calm to a light breeze; classic advice is not to throw above about 8 km/h'],
@@ -1516,7 +1665,9 @@ const CTL = {
 let presetName = store.get('boom.preset'); if (!E.PRESETS[presetName]) presetName = 'bow';
 const savedP = store.get('boom.params') || {};
 let P = Object.assign(E.preset(presetName), savedP); delete P.label; if (!E.MATERIALS[P.material]) P.material = 'PLA';
-if (!(savedP.ver >= 2)) { P.ucFrom = 0.55; P.ucTo = 0.96; P.ver = 2; }   // undercuts now sit out toward the tips
+const goodSection = Q => Object.assign(Q, { sect: 'plate', le: 0.1, te: 0.2, tipThin: 0, elbowTaper: 0.12, edgeTE: 0.8, ucOn: false, spin: 0, ver: 3 });
+if (savedP.thick && !(savedP.ver >= 3)) goodSection(P);          // the older long-bevel sections did not fly
+if (!(savedP.ver >= 2)) { P.ucFrom = 0.55; P.ucTo = 0.96; P.ver = 3; }   // undercuts now sit out toward the tips
 let cal = store.get('boom.CL');
 if (cal) P.CL = cal;
 let lockOn = false; P.target = P.target || 25;
@@ -1524,6 +1675,7 @@ let view = '3d', model = null, grid = null, ph = null, planGrid = null, planPiec
 
 function slider(def) {
   const [k, label, min, max, step, fmt, help] = def;
+  FMT[k] = fmt;                       // the label format follows whichever version of the slider is showing
   return `<div class="ctl"><label for="s_${k}">${label}</label><output id="o_${k}"></output>
     <input type="range" id="s_${k}" data-k="${k}" min="${min}" max="${max}" step="${step}">${help ? `<small>${help}</small>` : ''}</div>`;
 }
@@ -1537,13 +1689,31 @@ const NOVEL_HELP = {
   trident: 'Three blades that fork at the tips. The extra area out at the ends gives a floaty flight.',
   gull: 'A seagull’s wings: two curved arms that meet in a dip at the middle, like a wide bow.',
   comet: 'One long tail and two short stubby arms, like the comet boomerangs in the classic books. Lopsided, so the spin centre sits up near the head.',
+  shape: 'The outline of a shape made from bars, open in the middle. The bars carry on past the corners as arms, because the arms do the flying: a solid shape has almost none and just drops.',
   letter: 'Pick a letter. Letters with a closed loop can’t come back: the loop runs round the spin, where it makes almost no lift.',
 };
+const SHAPE_ICON = {
+  triangle: 'M8 3 L18 19 M21 15 L3 15 M5 20 L14 5', square: 'M7.5 7.5 H16.5 V16.5 H7.5 Z M7.5 7.5 L2.5 2.5 M16.5 7.5 L21.5 2.5 M16.5 16.5 L21.5 21.5 M7.5 16.5 L2.5 21.5', pentagon: 'M12 5 L19 10 L16.5 18 H7.5 L5 10 Z M12 5 L8 2 M19 10 L20 5 M16.5 18 L21 18.5 M7.5 18 L9 22 M5 10 L1.5 12.5',
+  circle: 'M12 7 a5.5 5.5 0 1 0 .01 0 M12 7 V1.5 M16.8 15.2 L21.5 18 M7.2 15.2 L2.5 18', openstar: 'M12 2 L18 21 L2.5 9 H21.5 L6 21 Z',
+  flower: 'M12 9 V3 M14.8 11 L20.5 9 M13.7 14.5 L17.3 19.5 M10.3 14.5 L6.7 19.5 M9.2 11 L3.5 9 M12 9 a3 3 0 1 0 .01 0', heart: 'M10 9 C 9 4, 3 4, 3.5 9 C 4 13, 9 17, 12 20.5 C 15 17, 20 13, 20.5 9 C 21 4, 15 4, 14 9',
+  crescent: 'M3 6 A 9.5 9.5 0 0 0 21 6',
+};
+// what each arm is called, for the stretch sliders
+function lobeNames() {
+  if (P.family === 'radial') return Array.from({ length: P.arms }, (_, i) => 'Blade ' + (i + 1));
+  if (P.family !== 'novel' || P.novel !== 'shape') return [];
+  const kind = (E.SHAPES[P.shape] || {}).kind;
+  if (kind === 'heart') return ['Right arm', 'Left arm'];
+  if (kind === 'crescent') return ['Horn 1', 'Horn 2'];
+  return Array.from({ length: Math.max(kind === 'star' ? 5 : 3, Math.round(P.sides)) }, (_, i) => (kind === 'flower' ? 'Petal ' : 'Arm ') + (i + 1));
+}
 function buildControls() {
-  const radial = P.family === 'radial', novel = P.family === 'novel';
+  const radial = P.family === 'radial', novel = P.family === 'novel', shapeF = novel && P.novel === 'shape';
+  const kind = shapeF ? (E.SHAPES[P.shape] || {}).kind : '';
+  const stretch = lobeNames().map((nm, i) => ['st' + (i + 1), nm + ' length', 0.6, 1.5, 0.01, pct, i ? '' : 'stretch any arm out or pull it in; the balance and flight are worked out again']);
   if (novel) P.split = false;
   $('shapeHelp').textContent = novel
-    ? (NOVEL_HELP[P.novel] || '') + ' Each part’s leading edge is worked out from the spin. This is a novelty shape: the flight simulator is less proven on shapes like this, so treat its verdict as a guide and test-throw gently.'
+    ? (NOVEL_HELP[P.novel] || '') + ' Each part’s leading edge is worked out from the spin. Experimental: none of these has come back in a real throw yet, so check the flight rating and test-throw gently.'
     : radial
     ? 'Blades leave a central hub. Every blade gets the same shape and section; only the undercut, if you turn it on, goes on the blade you choose. Each blade’s leading edge faces the spin.'
     : 'A bent stick: the lifting (throwing) arm and the dingle (free) arm meet at the elbow, classically about 110° apart. The lifting arm’s outer edge leads; the dingle arm’s inner edge leads. Wooden boomerangs run about 30–46 cm tip to tip for children and 46–70 cm for adults, 4–6 mm thick; printed ones can be smaller, or printed in two pieces.';
@@ -1551,8 +1721,13 @@ function buildControls() {
   $('shapeCtl').innerHTML = (novel && P.novel === 'letter' ? `<div class="letters" role="group" aria-label="Letter">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => E.CLOSED.includes(c)
       ? `<button disabled title="${c}: a closed loop runs round the spin and makes no lift" aria-label="${c}, can’t fly: closed loop">${c}</button>`
       : `<button data-l="${c}" aria-pressed="${P.letter === c}">${c}</button>`).join('')}</div><p class="note" style="margin:0 0 6px">Crossed-out letters have a closed loop and can’t come back.</p>` : '')
-    + (novel ? CTL.shapeN.concat(CTL.shapeAll) : (radial ? CTL.shapeR : CTL.shapeV).concat(CTL.shapeAll, radial ? CTL.hubR : CTL.elbowV)).map(slider).join('');
-  $('secCtl').innerHTML = CTL.sec.map(slider).join('');
+    + (shapeF ? `<div class="shapes" role="group" aria-label="Shape">${Object.entries(E.SHAPES).map(([k, v]) => `<button data-shape="${k}" aria-pressed="${P.shape === k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SHAPE_ICON[k]}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>${v.label}</button>`).join('')}</div>` : '')
+    + (shapeF ? CTL.shapeS.filter(c => c[0] === 'sides' ? ['poly', 'circle', 'flower', 'star'].includes(kind) : c[0] === 'reach' ? ['poly', 'circle'].includes(kind) : c[0] === 'sideCurve' ? kind !== 'circle' && kind !== 'flower' : true)
+        .map(c => c[0] === 'sides' && kind !== 'poly' ? ['sides', { flower: 'Petals', circle: 'Arms', star: 'Points' }[kind], kind === 'star' ? 5 : 3, 8, 1, v => v, ''] : c[0] === 'sideCurve' && kind === 'heart' ? ['sideCurve', 'Heart width', -0.6, 0.6, 0.01, v => v < -0.04 ? 'narrow' : v > 0.04 ? 'wide' : 'classic', ''] : c[0] === 'sideCurve' && kind === 'crescent' ? ['sideCurve', 'Curl', -0.6, 0.8, 0.01, v => v < -0.04 ? 'open' : v > 0.04 ? 'curled' : 'classic', ''] : c).concat(CTL.shapeAll).map(slider).join('')
+        + `<div class="row"><button class="btn" id="reshuffle">New organic shape</button></div>`
+      : (novel ? CTL.shapeN.concat(CTL.shapeAll) : (radial ? CTL.shapeR : CTL.shapeV).concat(CTL.shapeAll, radial ? CTL.hubR : CTL.elbowV)).map(slider).join(''))
+    + (stretch.length ? '<p class="sub">Stretch the arms</p>' + stretch.map(slider).join('') : '');
+  $('secCtl').innerHTML = CTL.sec.filter(c => P.sect !== 'aerofoil' || !['le', 'te', 'nose'].includes(c[0])).map(slider).join('');
   $('ucCtl').innerHTML = CTL.uc.map(slider).join('');
   const w = radial || novel ? [['wLift', novel ? 'Weight at each free tip' : 'Weight at each blade tip',0,15,0.5,v=>v+' g','']] : CTL.w;
   $('wCtl').innerHTML = w.map(slider).join('');
@@ -1587,6 +1762,7 @@ function syncInputs() {
   $('split').checked = !!P.split;
   if ($('tab1')) { $('tab1').setAttribute('aria-pressed', P.tabs !== 2); $('tab2').setAttribute('aria-pressed', P.tabs === 2); }
   if ($('cutArm')) $('cutArm').value = P.cutArm || 0;
+  $('profClassic').setAttribute('aria-pressed', P.sect !== 'aerofoil'); $('profFoil').setAttribute('aria-pressed', P.sect === 'aerofoil');
   $('ucOn').checked = !!P.ucOn; $('ucArm').value = P.ucArm; $('lock').checked = lockOn;
   $('s_thick').disabled = lockOn;
   $('hR').setAttribute('aria-pressed', P.handed === 'right'); $('hL').setAttribute('aria-pressed', P.handed === 'left');
@@ -1596,17 +1772,17 @@ function syncInputs() {
 
 // short names so all the shapes fit on two lines, even on a phone; the full name is the tooltip
 const CHIP = { bow: 'Bow', classic: 'Classic V', omega: 'Omega', keyhole: 'Keyhole', asym: 'Asymmetric', two: '2-blade', tri: '3-blade', cross: 'Cross', quad: '4-blade',
-  bolt: 'Bolt', star: 'Star', hurricane: 'Hurricane', trident: 'Trident', gull: 'Seagull', comet: 'Comet', letter: 'Letter' };
+  bolt: 'Bolt', star: 'Star', hurricane: 'Hurricane', trident: 'Trident', gull: 'Seagull', comet: 'Comet', letter: 'Letter', shape: 'Shapes' };
 // two rows: bent sticks, then bladed (radial) shapes
 const chipRow = ks => '<div class="prow">' + ks.filter(k => E.PRESETS[k]).map(k => `<button class="chip" data-p="${k}" title="${E.PRESETS[k].label}" aria-label="${E.PRESETS[k].label}">${CHIP[k] || E.PRESETS[k].label}</button>`).join('') + '</div>';
 const allP = Object.keys(E.PRESETS), radialP = ['two', 'tri', 'quad', 'cross'];
 $('presets').innerHTML = chipRow(allP.filter(k => E.PRESETS[k].family === 'v')) + chipRow(radialP.concat(allP.filter(k => E.PRESETS[k].family === 'radial' && !radialP.includes(k))))
-  + '<p class="plabel">Novelty shapes</p>' + chipRow(['bolt', 'star', 'hurricane', 'trident']) + chipRow(['gull', 'comet', 'letter']);
+  + '<p class="plabel">Novelty shapes (experimental)</p>' + chipRow(['bolt', 'star', 'hurricane', 'trident']) + chipRow(['gull', 'comet', 'letter', 'shape']);
 $('presets').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   if (TUNEUI.open) hideTune();
   presetName = b.dataset.p; resetZoom();
-  const keep = { handed: P.handed, CL: P.CL, throwKmh: P.throwKmh, tilt: P.tilt, fill: P.fill, bed: P.bed, target: P.target, material: P.material, split: P.split, tabs: P.tabs, clear: P.clear, spin: P.spin, elev: P.elev, aim: P.aim, wind: P.wind, person: P.person };
+  const keep = { handed: P.handed, CL: P.CL, throwKmh: P.throwKmh, tilt: P.tilt, bed: P.bed, target: P.target, material: P.material, split: P.split, tabs: P.tabs, clear: P.clear, spin: P.spin, elev: P.elev, aim: P.aim, wind: P.wind, person: P.person };
   P = Object.assign(E.preset(presetName), keep);
   if (P.family === 'novel') P.split = false;
   if (P.split) doAutoCut(); else { buildControls(); update(); }
@@ -1616,6 +1792,13 @@ document.addEventListener('input', e => {
   P[k] = +e.target.value; $('o_' + k).textContent = FMT[k](P[k]); if (TUNEUI.open) hideTune(); schedule();
 });
 $('shapeCtl').addEventListener('click', e => {
+  const sb = e.target.closest('.shapes button[data-shape]');
+  if (sb) {
+    P.shape = sb.dataset.shape; Object.assign(P, E.SHAPES[P.shape].set);
+    for (let i = 1; i <= 8; i++) P['st' + i] = 1;            // a new shape starts with even arms
+    buildControls(); schedule(); return;
+  }
+  if (e.target.id === 'reshuffle') { P.seed = 1 + Math.floor(Math.random() * 99999); if (!(P.organic > 0.05)) P.organic = 0.5; buildControls(); schedule(); return; }
   const b = e.target.closest('.letters button[data-l]'); if (!b) return;
   P.letter = b.dataset.l; buildControls(); schedule();
 });
@@ -1637,8 +1820,8 @@ $('ucArm').addEventListener('change', e => { P.ucArm = e.target.value; schedule(
 $('lock').addEventListener('change', e => { lockOn = e.target.checked; if (lockOn && ph) { P.target = Math.round(ph.diameter_m * 2) / 2; } syncInputs(); schedule(); });
 $('hR').onclick = () => { P.handed = 'right'; syncInputs(); schedule(); };
 $('hL').onclick = () => { P.handed = 'left'; syncInputs(); schedule(); };
-$('profClassic').onclick = () => { Object.assign(P, { le: 0.13, te: 0.33, tipThin: 0.05 }); syncInputs(); schedule(); };
-$('profFoil').onclick = () => { Object.assign(P, { le: 0.28, te: 0.62, tipThin: 0.15 }); syncInputs(); schedule(); };
+$('profClassic').onclick = () => { Object.assign(P, { sect: 'plate', le: 0.1, te: 0.2, tipThin: 0, fill: 0.8, thick: Math.min(P.thick, 3.4) }); buildControls(); schedule(); };
+$('profFoil').onclick = () => { Object.assign(P, { sect: 'aerofoil', tipThin: 0, fill: 0.55, thick: Math.max(P.thick, 6) }); buildControls(); schedule(); };
 $('reset').onclick = () => { if (TUNEUI.open) hideTune(); const keep = { handed: P.handed, CL: P.CL, bed: P.bed }; P = Object.assign(E.preset(presetName), keep); lockOn = false; buildControls(); update(); };
 $('calib').onclick = () => {
   const m = parseFloat($('meas').value);
@@ -1745,6 +1928,7 @@ function cleanP(preset, Q) {
   const base = E.preset(E.PRESETS[preset] ? preset : 'bow'); delete base.label;
   for (const k of Object.keys(Q || {})) if (k in E.BASE || k in base) { if (typeof Q[k] === typeof (k in base ? base[k] : E.BASE[k])) base[k] = Q[k]; }
   if (!E.MATERIALS[base.material]) base.material = 'PLA';
+  base.ver = 3; if (base.sect !== 'aerofoil') base.sect = 'plate';
   return base;
 }
 function openRecord(rec) {
@@ -1838,10 +2022,29 @@ async function runZones(gen) {
 }
 for (const d of document.querySelectorAll('details')) d.addEventListener('toggle', () => { if (d.open) scheduleZones(); });
 
+// ---------- flight rating: how many ordinary throws come back, against boomerangs that really flew ----------
+const RATE = { timer: 0, id: 0, key: '', last: null };
+const rateWord = s => s >= 12 ? ['Good', 'var(--ok,#4f8f3a)'] : s >= 5 ? ['Borderline', 'var(--ochre)'] : ['Unlikely', 'var(--earth)'];
+function rateKey() { const { throwKmh, tilt, elev, aim, wind, spin, bed, target, split, cutAt, clear, ...rest } = P; return JSON.stringify(rest); }
+function scheduleRate() {
+  if (!window.BoomSim) return; const key = rateKey(); if (key === RATE.key) return;
+  RATE.key = key; const id = ++RATE.id; $('rRate').textContent = '…'; $('rRate').style.color = ''; $('rRateSub').textContent = 'working out rating';
+  clearTimeout(RATE.timer);
+  RATE.timer = setTimeout(() => {
+    const it = window.BoomSim.forgiving(ph, grid, P, { person: P.person });
+    const step = () => {
+      if (id !== RATE.id) return; const t0 = performance.now(); let st; do { st = it.next(); } while (!st.done && performance.now() - t0 < 14);
+      if (!st.done) return void setTimeout(step, 0);
+      const s = st.value.score, [w, col] = rateWord(s); RATE.last = st.value;
+      $('rRate').textContent = w; $('rRate').style.color = col; $('rRateSub').textContent = `${s.toFixed(0)}% of ordinary throws return`;
+    };
+    step();
+  }, 350);
+}
 const SPLIT = { fits: null };
 function showReadouts() {
   $('rD').innerHTML = `${ph.diameter_m.toFixed(1)}<small> m</small>`;
-  $('rSpin').textContent = isFinite(ph.revs) ? `${ph.revs.toFixed(0)} rev/s` : 'none';
+  scheduleRate();
   $('rMass').textContent = `${ph.mass_g.toFixed(0)} g`;
   $('rSize').textContent = `${ph.size_mm[0].toFixed(0)} × ${ph.size_mm[1].toFixed(0)} mm`;
   let sf = null;
@@ -1852,7 +2055,6 @@ function showReadouts() {
   const as = E.assess(P, model, ph);
   for (const r of as.reasons) warn.push(r.msg);
   if (lockOn && $('lockCtl').dataset.clamped) warn.push('Thickness hit its limit, so the circle can’t reach the target with this shape.');
-  notes.push(`At ${P.throwKmh} km/h it needs about ${isFinite(ph.revs) ? ph.revs.toFixed(0) : '–'} turns a second (tip speed ${isFinite(ph.tipRatio) ? ph.tipRatio.toFixed(2) : '–'}× forward speed).`);
   notes.push(ph.climb > 1.25 ? 'At this lay-over it climbs.' : ph.climb > 0.85 ? 'At this lay-over it holds height well.' : 'At this lay-over it sinks a little.');
   if (P.ucOn) notes.push('Undercut on: add tree supports under that edge.');
   $('rNote').className = warn.length ? 'note warn' : 'note';
@@ -1870,11 +2072,12 @@ function maths() {
   <p>A spinning boomerang thrown upright is a gyroscope. The top of the spin moves forward faster than the bottom, so it gets more lift; that uneven lift tries to tip it over, and because it is spinning, the tip turns into steering. Hugh Hunt (Cambridge, 2001) showed the circle it steers comes out the same whatever speed you throw.</p>
   <p><b>How far to trust it.</b> These are well-tested models of how a spinning wing behaves, but they simplify real air. Expect the real circle and return point to differ by a few metres, more on windy days or for novelty shapes. Calibrate it with a measured throw (below) to bring it closer to your own boomerang and arm.</p>
   <p>Older books explain it the same way. Physicist Dr Edgar Booth used the boomerang as his example of precession: the twisted (bevelled) arms put a turning force on a spinning body, and the spin turns that force into steering.</p>
-  <p>This designer uses Hunt’s model, but adds up the lift over the real shape instead of treating the boomerang as a disc. So every shape here is judged by the same two sums.</p>
+  <p>This designer uses Hunt’s circle sum below, then flies the real shape step by step in the Fly view.</p>
   <div class="eq">R = 2·I ÷ (ρ·C<sub>L</sub>·J) = 2 × <em>${f(s.I)}</em> ÷ (1.2 × <em>${P.CL.toFixed(2)}</em> × <em>${f(s.J)}</em>) = <em>${s.radius_m.toFixed(1)} m</em></div>
   <p>I is how hard it is to spin up (kg·m²), J is how far its wing area sits from the centre (m⁴). Their ratio, <em>${s.sigma.toFixed(2)}</em> kg/m², is the heart of it: for an even-thickness boomerang it is just thickness × density, so size and outline hardly change the circle. Thickness, infill and tip weights do. C<sub>L</sub> is the only guessed number, which is why you can calibrate it from one real throw.</p>
-  <div class="eq">spin ÷ speed = √(m/I − A/2J) = <em>${isFinite(s.omega) ? (s.omega / s.V).toFixed(1) : '–'}</em> per metre → <em>${isFinite(s.revs) ? s.revs.toFixed(1) : '–'} rev/s</em> at ${P.throwKmh} km/h</div>
-  <p>The lift has to provide exactly the pull that keeps it on that circle; this is the spin that balances it. C<sub>L</sub> cancels out, so this one doesn’t depend on the guess at all.</p>
+  <p><b>Lift from the blade section.</b> The Fly view cuts the shape along the arcs the air meets as it spins, and works out each section’s lift from its real profile. What counts is how steeply the middle of the section drops towards the back edge. A flat plate with a short back bevel drops quickly, so it lifts well. A long thin wedge drops gently and lifts about half as much.</p>
+  <p><b>Spin.</b> Earlier versions assumed it got all the spin the sums asked for, 24–34 turns a second, which a hand can’t give. It now assumes <em>${s.revs.toFixed(0)} rev/s</em>, a good flick for this size. Blades that reach further out hold their spin better and forgive a weaker flick.</p>
+  <p><b>Checked against real throws.</b> The model was adjusted using eight printed boomerangs: three that come back and five that didn’t. That is a small test, so it’s a guide, not proof.</p>
   <div class="eq">climb = V²·tan(lay-over) ÷ (g·R) = <em>${s.climb.toFixed(2)}</em></div>
   <p>Above 1, the vertical share of the lift beats its weight and it climbs; below 1 it sinks. It’s the main reason to tilt your release.</p>
   <p>Centre of mass sits at (${s.com_mm[0].toFixed(0)}, ${s.com_mm[1].toFixed(0)}) mm. The leading edge of each arm is the side that the spin about that point drives into the air, so the bevels flip to the right side automatically as you change the shape.</p>`;
@@ -1975,7 +2178,18 @@ function drawPlan() {
   ctx.imageSmoothingEnabled = true; ctx.drawImage(img, X(g.x0), Y(g.y0 + g.ny * g.res), g.nx * g.res * sc, g.ny * g.res * sc);
   // leading-edge ticks
   ctx.strokeStyle = css('--earth'); ctx.lineWidth = 3; ctx.lineCap = 'round';
-  if (model.novel) {
+  if (model.outline) {
+    // leading edges: the parts of the outline that swing forward into the air
+    const a = model.outline; let open = false; ctx.beginPath();
+    for (let i = 0; i < a.pts.length - 1; i++) {
+      const [x0, y0] = a.pts[i], [x1, y1] = a.pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0) || 1;
+      const q = model.edgeAt(x0 + (y1 - y0) / L * 0.5, y0 - (x1 - x0) / L * 0.5);
+      if (q.dot < 0.3) { open = false; continue; }
+      const px = model.mirror * (x0 + (y1 - y0) / L * 3), py = y0 - (x1 - x0) / L * 3;
+      open ? ctx.lineTo(X(px), Y(py)) : ctx.moveTo(X(px), Y(py)); open = true;
+    }
+    ctx.stroke();
+  } else if (model.novel) {
     const c = model.spinCentre, R = model.reach;
     for (const a of model.arms) {
       let open = false; ctx.beginPath();
@@ -2027,7 +2241,7 @@ function drawPlan() {
   const ea = ccw ? -1.6 : Math.PI + 1.6, ex = cx + r * Math.cos(ea), ey = cy + r * Math.sin(ea), dir = ccw ? -1 : 1;
   ctx.beginPath(); ctx.moveTo(ex + 7 * dir, ey - 3); ctx.lineTo(ex, ey); ctx.lineTo(ex + 6 * dir, ey + 6); ctx.stroke();
   ctx.fillStyle = css('--muted'); ctx.font = '13px Barlow, sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('Red: leading edges · blue: undercut · darker = thinner · + centre of mass', 12, H - 10);
+  ctx.fillText('Red: leading edges · blue: undercut', 12, H - 48); ctx.fillText('Darker: thinner · +: centre of mass', 12, H - 31);
   // scale bar 50 mm
   ctx.strokeStyle = css('--ink'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W - 14 - 50 * sc, H - 30); ctx.lineTo(W - 14, H - 30); ctx.stroke();
   ctx.textAlign = 'right'; ctx.fillStyle = css('--ink'); ctx.fillText('5 cm', W - 14, H - 36);
@@ -2060,7 +2274,7 @@ function drawSection() {
     if (e.sdf < 0) pts.push([-u, e.H, e.B]);        // leading edge (u > 0) drawn on the left
   }
   if (pts.length < 2) return;
-  const ex = SEC.ex, top = 64, bot = 112, x0 = pts[0][0], x1 = pts[pts.length - 1][0], chord = x1 - x0;
+  const ex = SEC.ex, top = 82, bot = 112, x0 = pts[0][0], x1 = pts[pts.length - 1][0], chord = x1 - x0;
   const sc0 = Math.min((W - 60) / chord, (H - top - bot) / (P.thick * ex + 1));
   const { ox, oy: base, sc } = zoomed('sec', W, H, (W - chord * sc0) / 2, top + (H - top - bot + P.thick * ex * sc0) / 2, sc0);
   const X = x => ox + (x - x0) * sc, Y = z => base - z * ex * sc;
@@ -2316,7 +2530,7 @@ function simInfo() {
   const r = SIM.res; if (!r) return;
   if (OPT.running) return;
   const [v] = verdict(r), tip = fieldTip(r);
-  $('simInfo').innerHTML = `<b>${v}</b><span>${(caught(r) ? r.catchT : r.flightTime).toFixed(1)} s in the air · ${r.maxDist.toFixed(0)} m out · ${r.maxHeight.toFixed(1)} m high</span>${tip ? `<span class="tip">${tip}</span>` : ''}${P.family === 'novel' ? '<span class="nov">Novelty shape: the simulator is less proven here, so treat this as a guide.</span>' : ''}
+  $('simInfo').innerHTML = `<b>${v}</b><span>${(caught(r) ? r.catchT : r.flightTime).toFixed(1)} s in the air · ${r.maxDist.toFixed(0)} m out · ${r.maxHeight.toFixed(1)} m high</span>${tip ? `<span class="tip">${tip}</span>` : ''}${P.family === 'novel' ? '<span class="nov">Experimental shape: none of the novelty shapes has come back in a real throw yet.</span>' : ''}
     <div class="simrow"><button class="btn go2" id="perfect">Perfect throw</button><button class="btn go2" id="tune">Tune boomerang</button>${OPT.prev ? '<button class="btn" id="undoThrow">My throw</button>' : ''}</div>`;
 }
 // ---------- perfect throw: search the throw settings for the closest return to the hands ----------
@@ -2384,7 +2598,7 @@ $('dl').onclick = async () => {
     const ang = !ph.fitsFlat && ph.fits ? ph.bedFit.ang : 0;
     const label = (E.PRESETS[presetName] ? E.PRESETS[presetName].label : 'Custom').replace(/[^A-Za-z0-9]+/g, '-').replace(/-+$/, '');
     const base = `Boomerang-${label}-${P.handed}-handed`;
-    const info = `Boomerang Designer settings\n\n${Object.entries(P).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nPredicted circle: ${ph.diameter_m.toFixed(1)} m across\nSpin needed: ${ph.revs.toFixed(1)} rev/s at ${P.throwKmh} km/h\nPrinted mass: ${ph.mass_g.toFixed(0)} g\nRotated on the bed: ${ang} degrees\n`;
+    const info = `Boomerang Designer settings\n\n${Object.entries(P).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nPredicted circle: ${ph.diameter_m.toFixed(1)} m across\nSpin assumed: ${ph.revs.toFixed(1)} rev/s at ${P.throwKmh} km/h\nPrinted mass: ${ph.mass_g.toFixed(0)} g\nRotated on the bed: ${ang} degrees\n`;
     let files;
     if (P.split) {
       const sf = E.splitFits(model, 2);
@@ -2410,7 +2624,7 @@ $('dl').onclick = async () => {
 
 // ---------- tune the boomerang: keep the throw, adjust the shape ----------
 const TUNEUI = { running: false, open: false, mode: 'tuned', mine: null, tuned: null, keys: [], mineM: null, tunedM: null };
-const TUNE_LABEL = { throwKmh: 'Throw speed', tilt: 'Lay-over', elev: 'Throw angle', aim: 'Angle off the wind', thick: 'Thickness', tipThin: 'Thinner toward tips', length: 'Arm length', width: 'Arm width', angle: 'Elbow angle', asym: 'Dingle arm length', sweep: 'Blade sweep', swirl: 'Swirl' };
+const TUNE_LABEL = { throwKmh: 'Throw speed', tilt: 'Lay-over', elev: 'Throw angle', aim: 'Angle off the wind', thick: 'Thickness', tipThin: 'Thinner toward tips', length: 'Arm length', width: 'Arm width', angle: 'Elbow angle', asym: 'Dingle arm length', sweep: 'Blade sweep', swirl: 'Swirl', sideCurve: 'Side curve', reach: 'Arm reach' };
 function tuneWhy(k, up) {
   if (['throwKmh', 'tilt', 'elev', 'aim'].includes(k)) return 'A small change to your throw, to finish what the shape alone couldn’t quite do.';
   return ({
@@ -2422,6 +2636,8 @@ function tuneWhy(k, up) {
     asym: up ? 'Evens out the arms, shifting the balance toward the dingle arm.' : 'Shortens the dingle arm, shifting the balance toward the lift arm.',
     sweep: up ? 'Blades swept back further, which steadies the spin.' : 'Straighter blades, so more of each blade meets the air head-on.',
     swirl: 'Curls the parts round the centre, which moves weight and wing area and changes how it turns.',
+    sideCurve: up ? 'Sides bowed out.' : 'Sides curved in, which points the arms more squarely out from the centre.',
+    reach: up ? 'Longer arms past the corners: more wing out where it moves fastest.' : 'Shorter arms: lighter and quicker to spin.',
   })[k] || '';
 }
 function designMetrics(Q) {
@@ -2459,12 +2675,13 @@ function showTuned(which) { TUNEUI.mode = which; setDesign(which === 'tuned' ? T
 function hideTune() { TUNEUI.open = false; $('tuneBox').hidden = true; }
 function renderTune() {
   const box = $('tuneBox'), a = TUNEUI.mine, b = TUNEUI.tuned, ma = TUNEUI.mineM, mb = TUNEUI.tunedM;
-  const rows = TUNEUI.keys.filter(k => Math.abs(b[k] - a[k]) > 1e-6).map(k => `<li><b>${TUNE_LABEL[k] || k}</b> <span class="chg">${FMT[k] ? FMT[k](+a[k]) : a[k]} → ${FMT[k] ? FMT[k](+b[k]) : b[k]}</span><small>${tuneWhy(k, b[k] > a[k])}</small></li>`).join('');
+  const snapV = (k, v) => { const st = +(($('s_' + k) || {}).step || 0.01); return +(Math.round(v / st) * st).toFixed(4); };
+  const rows = TUNEUI.keys.filter(k => Math.abs(b[k] - a[k]) > 1e-6).map(k => `<li><b>${TUNE_LABEL[k] || k}</b> <span class="chg">${FMT[k] ? FMT[k](snapV(k, +a[k])) : a[k]} → ${FMT[k] ? FMT[k](snapV(k, +b[k])) : b[k]}</span><small>${tuneWhy(k, b[k] > a[k])}</small></li>`).join('');
   const better = mb.d < ma.d - 0.05, thr = ['throwKmh', 'tilt', 'elev', 'aim'].some(k => Math.abs(b[k] - a[k]) > 1e-6);
   box.innerHTML = `<h2>${rows ? (mb.d < 0.6 ? 'Tuned to come back to your hands' : better ? 'Closer, but not all the way' : 'Closest the shape can get') : 'Your design already suits this throw'}</h2>
     <p class="cmp"><span><b>${ma.d.toFixed(1)} m</b> from your hands now</span><span>→</span><span><b>${mb.d.toFixed(1)} m</b> tuned</span></p>
     ${rows ? `<ul class="chglist">${rows}</ul>
-    <p class="note" style="margin:6px 0">Circle ${ma.D.toFixed(1)} → ${mb.D.toFixed(1)} m · mass ${ma.mass.toFixed(0)} → ${mb.mass.toFixed(0)} g · spin needed ${ma.revs.toFixed(0)} → ${mb.revs.toFixed(0)} rev/s</p>
+    <p class="note" style="margin:6px 0">Circle ${ma.D.toFixed(1)} → ${mb.D.toFixed(1)} m · mass ${ma.mass.toFixed(0)} → ${mb.mass.toFixed(0)} g</p>
     <div class="seg" role="group" aria-label="Compare designs"><button id="tuneMine" aria-pressed="${TUNEUI.mode === 'mine'}">Show mine</button><button id="tuneTuned" aria-pressed="${TUNEUI.mode === 'tuned'}">Show tuned</button></div>
     <div class="row"><button class="btn go2" id="tuneKeep">Keep tuned</button><button class="btn" id="tuneDiscard">Back to mine</button>${mb.d > 0.3 ? '<button class="btn" id="tuneAgain">Tune again</button>' : ''}</div>` :
     `<div class="row"><button class="btn" id="tuneDiscard">Close</button></div>`}
