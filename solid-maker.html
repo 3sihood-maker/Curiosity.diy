@@ -376,7 +376,7 @@ footer p{margin:12px 0 0}
       <button class="shead" data-t="s4"><span class="n">4</span><h2>Effects</h2><span class="chev">▾</span></button>
       <div class="sbody">
         <div class="hero"><label class="lab" for="Sm">Smoother <span class="val" id="vSm">0%</span></label><input type="range" id="Sm" min="0" max="100" step="1" value="0">
-          <p>Softens everything at once: corners, terraces, effects and pattern edges.</p></div>
+          <p>Softens everything at once: corners, terraces, effects, and the edges of every opening, inside and out.</p></div>
         <div class="hero"><label class="lab" for="Fl">Organic flow <span class="val" id="vFl">0%</span></label><input type="range" id="Fl" min="0" max="100" step="1" value="0">
           <p>Loosens stiff, technical shapes into grown ones. Patterns drift with it. Seed picks a different flow.</p></div>
         <div class="row"><label class="lab">Twist <span class="val" id="vTw">20°</span></label><input type="range" id="Tw" min="-360" max="360" step="5" value="20"></div>
@@ -724,7 +724,7 @@ function plan(p){
     if(p.waveA>0) V=Math.max(V,p.waveN*(p.waveG?26:12)*k);
     if(p.fibA>0){ var fp=FIB[p.fibK||0]; U=Math.max(U,fp[1]*12*k); V=Math.max(V,Math.abs(fibDelta(fp[0]))*fibN(p)*14*k); }
     V=Math.max(V,Math.abs(p.twist)/3);
-    if(hasPattern(p)){ var dn=p.perf==='sun'||p.perf==='pine'?17:13; U=Math.max(U,p.perfA*dn*k); V=Math.max(V,p.perfB*dn*k); }
+    if(hasPattern(p)){ var dn=(p.perf==='sun'||p.perf==='pine'?17:13)*(p.smooth>0.02?1.35:1); U=Math.max(U,p.perfA*dn*k); V=Math.max(V,p.perfB*dn*k); }
     if(hasWindow(p)){
       /* lettering needs far finer sampling than one big shape */
       var fine=p.win==='text'?Math.max(40,13*(p.winText||'').length):p.win==='art'?90:22;
@@ -733,6 +733,7 @@ function plan(p){
     }
   }
   var cap=p.fast?9000:(p.U<100?18000:(p.U>200?110000:46000));
+  if(!p.fast && p.smooth>0.02 && (hasPattern(p)||hasWindow(p))) cap*=1.6;
   if(!p.fast && hasWindow(p) && (p.win==='text'||p.win==='art')) cap*=1.7;
   U=Math.min(U,1000); V=Math.min(V,900);
   if(U*V>cap){ var q=Math.sqrt(cap/(U*V)); U*=q; V*=q; }
@@ -799,20 +800,150 @@ function prep(p){
   p._hmax=sfMax(p._hp,720);
   return p;
 }
-/* the smoother reaches patterns too: averaging the field over a small disc
-   rounds every corner of every motif */
-var DISC=[[0,0],[1,0],[0.5,0.866],[-0.5,0.866],[-1,0],[-0.5,-0.866],[0.5,-0.866]];
-function patField(p,a,b){
-  if(!(p.smooth>0.02)) return patRaw(p,a,b);
-  var ra=0.2*p.smooth/p.perfA, rb=0.2*p.smooth*(1-p.latBot-p.latTop)/p.perfB, t=0;
-  for(var i=0;i<7;i++) t+=patRaw(p,a+DISC[i][0]*ra,b+DISC[i][1]*rb);
-  return t/7;
+/* The smoother reaches patterns too. The field is drawn once as a picture,
+   given a true gaussian blur, and read back from that: every corner becomes a
+   proper curve, whatever the motif. (Averaging a few samples, as before, left
+   lumpy corners made of overlapping copies.) */
+function picture(W,H,fn,sx,sy,wrap){
+  var G=[],x,y;
+  for(y=0;y<H;y++){ var row=new Array(W); for(x=0;x<W;x++) row[x]=clamp(fn(x,y),-1,0.7); G.push(row); }
+  function pass(get,n,m,sig,w,put){
+    var k=kernel(sig), R=k.length-1;
+    for(var j=0;j<m;j++) for(var i=0;i<n;i++){
+      var t=get(j,i)*k[0];
+      for(var q=1;q<=R;q++){ var a=i-q,b=i+q;
+        if(w){ a=((a%n)+n)%n; b%=n; } else { if(a<0)a=0; if(b>=n)b=n-1; }
+        t+=k[q]*(get(j,a)+get(j,b)); }
+      put(j,i,t);
+    }
+  }
+  var T=G.map(function(q){return new Array(W);}), D=new Float32Array(W*H);
+  pass(function(j,i){return G[j][i];},W,H,sx,wrap,function(j,i,t){T[j][i]=t;});
+  pass(function(j,i){return T[i][j];},H,W,sy,false,function(j,i,t){D[i*W+j]=t;});
+  return {W:W,H:H,d:D,wrap:wrap};
 }
-function winField(p,a,b){
-  if(!(p.smooth>0.02)||p.win==='text') return winRaw(p,a,b);
-  var ra=0.09*p.smooth*p.winS/p._circ, rb=0.09*p.smooth*p.winS/p._rise, t=0;
-  for(var i=0;i<7;i++) t+=winRaw(p,a+DISC[i][0]*ra,b+DISC[i][1]*rb);
-  return t/7;
+/* cubic read-out, so outlines have no facets of their own */
+function look(P,x,y){
+  var W=P.W,H=P.H,d=P.d, xi=Math.floor(x), yi=Math.floor(y), fx=x-xi, fy=y-yi, t=0;
+  function w(f,i){ var a=Math.abs(f-i); return a<1?(1.5*a-2.5)*a*a+1:a<2?((-0.5*a+2.5)*a-4)*a+2:0; }
+  for(var j=-1;j<=2;j++){ var yy=clamp(yi+j,0,H-1)*W, q=0;
+    for(var i=-1;i<=2;i++){ var xx=xi+i; xx=P.wrap?((xx%W)+W)%W:clamp(xx,0,W-1); q+=d[yy+xx]*w(fx,i); }
+    t+=q*w(fy,j); }
+  return t;
+}
+/* exact squared distance to the nearest zero of G (Felzenszwalb) */
+function edt(G,w,h,ax,ay){
+  var N=Math.max(w,h),f=new Float64Array(N),v=new Int32Array(N),z=new Float64Array(N+1);
+  function line(o,st,m,c){
+    var k=0,q,t; for(q=0;q<m;q++) f[q]=G[o+q*st];
+    v[0]=0; z[0]=-1e20; z[1]=1e20;
+    for(q=1;q<m;q++){
+      do{ t=((f[q]-f[v[k]])/c+q*q-v[k]*v[k])/(2*q-2*v[k]); }while(t<=z[k]&&--k>-1);
+      k++; v[k]=q; z[k]=t; z[k+1]=1e20;
+    }
+    for(k=0,q=0;q<m;q++){ while(z[k+1]<q) k++; G[o+q*st]=c*(q-v[k])*(q-v[k])+f[v[k]]; }
+  }
+  for(var x=0;x<w;x++) line(x,w,h,ay*ay);
+  for(var y=0;y<h;y++) line(y*w,1,w,ax*ax);
+  return G;
+}
+/* Round the corners of every opening with a rolling ball. The ball is sized to
+   each opening, and rolls inside it, so straight edges stay exactly where they
+   were and the struts between openings are never thinned.
+   F: field, >0 = open. ax, ay: size of a pixel. Returns true signed distance. */
+function rollBall(F,w,h,ax,ay,smooth,levels){
+  var n=w*h,i,x,y,IN=new Float64Array(n),OUT=new Float64Array(n);
+  for(y=0;y<h;y++)for(x=0;x<w;x++){
+    i=y*w+x; var f=F[i], xa=x?F[i-1]:f, xb=x<w-1?F[i+1]:f, ya=y?F[i-w]:f, yb=y<h-1?F[i+w]:f, on=f>0;
+    IN[i]=on?1e12:0; OUT[i]=on?0:1e12;
+    if((xa>0)!==on||(xb>0)!==on||(ya>0)!==on||(yb>0)!==on){   /* sub-pixel edge */
+      var g=Math.hypot(Math.max(Math.abs(f-xa),Math.abs(xb-f))/ax,Math.max(Math.abs(f-ya),Math.abs(yb-f))/ay), e=Math.min(Math.abs(f)/Math.max(g,1e-9),Math.max(ax,ay));
+      if(on) IN[i]=e*e; else OUT[i]=e*e;
+    }
+  }
+  edt(IN,w,h,ax,ay); edt(OUT,w,h,ax,ay);
+  var D=new Float32Array(n), R=new Float32Array(n), lab=new Uint8Array(n), top=0;
+  for(i=0;i<n;i++) D[i]=F[i]>0?Math.sqrt(IN[i]):-Math.sqrt(OUT[i]);
+  for(i=0;i<n;i++){
+    if(lab[i]||D[i]<=0) continue;
+    var st=[i], c=[], m=0; lab[i]=1;
+    while(st.length){ var k=st.pop(); c.push(k); if(D[k]>m)m=D[k]; x=k%w;
+      if(x&&!lab[k-1]&&D[k-1]>0){lab[k-1]=1;st.push(k-1);} if(x<w-1&&!lab[k+1]&&D[k+1]>0){lab[k+1]=1;st.push(k+1);}
+      if(k>=w&&!lab[k-w]&&D[k-w]>0){lab[k-w]=1;st.push(k-w);} if(k<n-w&&!lab[k+w]&&D[k+w]>0){lab[k+w]=1;st.push(k+w);} }
+    m*=0.15+0.75*smooth; if(m>top)top=m;
+    for(var q=0;q<c.length;q++) R[c[q]]=m;
+  }
+  var out=new Float32Array(n).fill(-1e6);
+  for(var l=1;l<=levels&&top>0;l++){            /* balls of a few sizes, largest first is not needed: take the best */
+    var hi=top*l/levels*1.0001, lo=l>1?top*(l-1)/levels*1.0001:0, S=new Float64Array(n), any=false, mean=0, cnt=0;
+    for(i=0;i<n;i++) if(R[i]>lo&&R[i]<=hi){ mean+=R[i]; cnt++; }
+    if(!cnt) continue; mean/=cnt;
+    for(i=0;i<n;i++){ var s=R[i]>lo&&R[i]<=hi&&D[i]>=mean; S[i]=s?0:1e12; if(s)any=true;
+      else if(R[i]>lo&&R[i]<=hi&&D[i]>mean-Math.min(ax,ay)){ var e2=mean-D[i]; S[i]=e2*e2; any=true; } }
+    if(!any) continue;
+    edt(S,w,h,ax,ay);
+    for(i=0;i<n;i++) out[i]=Math.max(out[i],mean-Math.sqrt(S[i]));
+  }
+  for(i=0;i<n;i++) if(D[i]>0&&out[i]>0) out[i]=Math.max(out[i],D[i]);
+  return out;
+}
+function smoothFields(p,win){
+  p._pp=p._wp=p._hp2=null;
+  if(!(p.smooth>0.02)) return;
+  var x,y;
+  if(hasPattern(p)){
+    var k=p.fast?11:30, span=Math.max(1-p.latBot-p.latTop,0.05), W=p.perfA*k, H=p.perfB*k/span;
+    var f=Math.sqrt(Math.min(1,(p.fast?36000:480000)/(W*H))); W=Math.max(48,Math.round(W*f)); H=Math.max(48,Math.round(H*f));
+    var ax=p._cm/W/p._cell, ay=p._rise/(H-1)/p._cell, pad=Math.min(W,Math.ceil(1.5*W/p.perfA)), w=W+2*pad, F=new Float32Array(w*H);
+    for(y=0;y<H;y++){ for(x=0;x<W;x++) F[y*w+x+pad]=patRaw(p,x/W,y/(H-1));
+      for(x=0;x<pad;x++){ F[y*w+x]=F[y*w+x+W]; F[y*w+W+pad+x]=F[y*w+pad+x]; } }
+    var B=rollBall(F,w,H,ax,ay,p.smooth,p.fast?3:7);
+    /* half the width of a typical slim strut: ridge lines of the solid part */
+    var rd=[]; for(y=1;y<H-1;y++) for(x=pad;x<pad+W;x++){ var i=y*w+x, b=B[i]; if(b<0&&b>-0.6&&((b<=B[i-1]&&b<B[i+1])||(b<=B[i-w]&&b<B[i+w]))) rd.push(-b); }
+    rd.sort(function(a,b){return a-b;});
+    var sx=p.fast?0.6:1.3;
+    p._pp=picture(W,H,function(X,Y){return Math.max(B[Y*w+X+pad],-1);},sx,sx,true);
+    p._pp.strut=rd.length?rd[Math.floor(rd.length*0.4)]:0.2;
+    /* how slim is the wall right here? Climb from each point to the spine of
+       its own strut and note the depth there. */
+    var ord=[], hs=new Float32Array(w*H);
+    for(i=0;i<w*H;i++) if(B[i]<=0) ord.push(i);
+    ord.sort(function(a,b){return B[a]-B[b];});
+    for(var o=0;o<ord.length;o++){
+      i=ord[o]; x=i%w; y=(i/w)|0;
+      if(x<1||x>w-2||y<1||y>H-2){ hs[i]=-B[i]; continue; }
+      var gx=(B[i+1]-B[i-1])/2/ax, gy=(B[i+w]-B[i-w])/2/ay, up=-1, bu=0;
+      if(gx*gx+gy*gy>0.2) for(var m=-1;m<=1;m++) for(var l=-1;l<=1;l++) if(m||l){ var c=(B[i]-B[i+m*w+l])/Math.hypot(l*ax,m*ay); if(c>bu){bu=c;up=i+m*w+l;} }
+      hs[i]=up<0?-B[i]:hs[up];
+    }
+    /* Let the radius change gradually from strut to strut: take the slimmest
+       value nearby, then blur over the same distance. It can never come out
+       larger than the wall allows, and never jumps. */
+    for(i=0;i<w*H;i++) if(!(hs[i]>0)) hs[i]=9;
+    var slim=function(n,m,at,rr){
+      var q=new Int32Array(n), tmp=new Float32Array(n);
+      for(var j=0;j<m;j++){ var h0=0,t0=0,nx=0;
+        for(var z=0;z<n;z++){ while(nx<n&&nx<=z+rr){ var vv=hs[at(j,nx)]; while(t0>h0&&hs[at(j,q[t0-1])]>=vv) t0--; q[t0++]=nx++; } while(q[h0]<z-rr) h0++; tmp[z]=hs[at(j,q[h0])]; }
+        for(z=0;z<n;z++) hs[at(j,z)]=tmp[z]; }
+    };
+    var reach=0.16, rx=Math.max(1,Math.round(reach/ax)), ry=Math.max(1,Math.round(reach/ay));
+    slim(w,H,function(j,z){return j*w+z;},rx); slim(H,w,function(j,z){return z*w+j;},ry);
+    p._hp2=picture(W,H,function(X,Y){return Math.min(hs[Y*w+X+pad],0.6);},rx/2.6,ry/2.6,true);
+  }
+  if(win&&p.win!=='text'){
+    var N=p.fast?90:260, u=1.8/(N-1), G=new Float32Array(N*N);
+    for(y=0;y<N;y++)for(x=0;x<N;x++) G[y*N+x]=motif(p.win,x*u-0.9,0.9-y*u,1,p);
+    var C=rollBall(G,N,N,u,u,p.smooth*0.6,1);
+    /* and once more for the wall side, so inward points soften too */
+    for(x=0;x<N*N;x++) C[x]=-C[x];
+    var q=0.04+0.1*p.smooth, S=new Float64Array(N*N);
+    for(x=0;x<N*N;x++) S[x]=C[x]>=q?0:C[x]>q-u?(q-C[x])*(q-C[x]):1e12;
+    edt(S,N,N,u,u);
+    p._wp=picture(N,N,function(X,Y){var i=Y*N+X, g=q-Math.sqrt(S[i]); return -(C[i]>q?C[i]:g);},1.2,1.2,false);
+  }
+}
+function patField(p,a,b){
+  return p._pp ? look(p._pp,(a-Math.floor(a))*p._pp.W,b*(p._pp.H-1)) : patRaw(p,a,b);
 }
 function patRaw(p,a,b){
   var b0=p.latBot, b1=1-p.latTop, span=Math.max(b1-b0,1e-6);
@@ -820,7 +951,7 @@ function patRaw(p,a,b){
   if(pat==='weave') A=Math.max(2,Math.round(A/2)*2);
   /* rims stay solid: the band edge is part of the field, so it cuts cleanly */
   var edge=Math.min(b-b0,b1-b)*B/span;
-  if(edge<=-0.5) return -1;
+  if(edge<=-0.5) return edge;
   var bb=(b-b0)/span;
   var s=clamp(p.perfS*(1+(p.patGrow||0)*(2*bb-1)),0.04,0.96);
   var x=a*A+(p.patSpin||0)*bb*A, y=bb*B;
@@ -892,11 +1023,13 @@ function patRaw(p,a,b){
   return Math.min(f,edge);
 }
 /* large feature windows, measured in real millimetres on the surface */
-function winRaw(p,a,b){
+function winField(p,a,b){
   var k=(a-0.655)*p.winN; k-=Math.round(k);
   var x=k/p.winN*p._circ/p.winS, y=(b-p.winH)*p._rise/p.winS;
   var c=Math.cos(p.winR*Math.PI/180), s=Math.sin(p.winR*Math.PI/180);
-  return motif(p.win,x*c+y*s,y*c-x*s,1,p);
+  var X=x*c+y*s, Y=y*c-x*s;
+  if(p._wp&&Math.abs(X)<0.9&&Math.abs(Y)<0.9) return look(p._wp,(X+0.9)/1.8*(p._wp.W-1),(0.9-Y)/1.8*(p._wp.H-1));
+  return motif(p.win,X,Y,1,p);
 }
 
 /* ---------- pattern + windows applied to a pair of surface grids ---------- */
@@ -910,20 +1043,39 @@ function skin(p,O,I,bs,dir,depthMax){
   prep(p);
   var pcut=pat && (!p.patMode||p.patMode==='cut'), prel=pat&&!pcut, wrel=win&&!wcut, relief=prel||wrel;
   if(!I && !relief) return {O:O,I:I,cells:cells,loose:false};
-  if(win){
-    var wv=0; for(v=0;v<=V;v++) if(Math.abs(bs[v]-p.winH)<Math.abs(bs[wv]-p.winH)) wv=v;
+  {
+    var wv=0, hb=win?p.winH:0.5; for(v=0;v<=V;v++) if(Math.abs(bs[v]-hb)<Math.abs(bs[wv]-hb)) wv=v;
     p._circ=0; for(u=0;u<U;u++) p._circ+=dist(O[wv][u],O[wv][(u+1)%U]);
     p._rise=0; for(v=0;v<V;v++) p._rise+=dist(O[v][0],O[v+1][0]);
     p._rim=Math.max(3*(p.nozzle||0.4),1.6)/p.winS;
   }
-  /* a plain rim is kept around each window so the pattern never nibbles it */
-  function both(a,b){
-    var fw=win?winField(p,a,b):-9;
-    if(!pat) return fw;
-    return Math.max(fw,Math.min(patField(p,a,b),-(fw+(win?p._rim:0))));
+  /* how round the wall edges go: up to a full half-round, but never more than
+     the struts between openings can give */
+  var pr2=pat&&(p.perf==='sun'||p.perf==='pine')?fibNear(p.perfA):null, band=Math.max(1-p.latBot-p.latTop,0.05);
+  var cellMM=pat?Math.sqrt(p._circ*p._rise*band/(p.perfA*p.perfB))*(pr2?Math.sqrt(p.perfA/(2*Math.sqrt(pr2[0]*pr2[1]))):1):1;
+  p._cm=0; for(v=0;v<=V;v+=2) for(u=0;u<U;u++) p._cm+=dist(O[v][u],O[v][(u+1)%U]); p._cm/=Math.floor(V/2)+1;
+  if(pat) cellMM*=Math.sqrt(p._cm/p._circ);
+  p._cell=cellMM; smoothFields(p,win);
+  var rho=0;
+  if(I&&p.smooth>0.02&&(pcut||(win&&wcut))){
+    rho=p.wall*0.5*Math.min(1,0.25+p.smooth*1.5);
+    if(pcut) rho=Math.min(rho,0.62*p._pp.strut*cellMM);
+    if(win&&wcut) rho=Math.min(rho,(p.win==='text'||p.win==='art')?p.winS*0.008:p.winS*0.08);
+    if(win) p._rim+=2*rho/p.winS;
   }
+  /* fields in millimetres, so one rounding radius suits every opening */
   function patIn(a,b){ return win?Math.min(patField(p,a,b),-(winField(p,a,b)+p._rim)):patField(p,a,b); }
-  function voidAt(a,b){ return Math.max(pcut?patIn(a,b):-9, win&&wcut?winField(p,a,b):-9); }
+  function patMM(a,b){ return win?Math.min(patField(p,a,b)*cellMM,-(winField(p,a,b)+p._rim)*p.winS):patField(p,a,b)*cellMM; }
+  var gridMM=Math.max(p._cm/U,p._rise/V);
+  function rhoAt(a,b){
+    if(!(rho>0)||!pcut||!p._hp2) return rho;
+    var h=look(p._hp2,(a-Math.floor(a))*p._hp2.W,clamp(b,0,1)*(p._hp2.H-1))*cellMM;
+    if(win&&wcut&&winField(p,a,b)+p._rim>0) return rho;
+    return clamp(Math.min(h*0.6,h-gridMM*1.5),0,rho);
+  }
+  function voidMM(a,b){ return Math.max(pcut?patMM(a,b):-99, win&&wcut?winField(p,a,b)*p.winS:-99); }
+  function voidAt(a,b){ return voidMM(a,b)+rhoAt(a,b); }
+  function both(a,b){ return Math.max(pcut||(win&&wcut)?voidMM(a,b)+rhoAt(a,b):-99, prel?patMM(a,b):-99, wrel?winField(p,a,b)*p.winS:-99); }
   /* signed push in or out, in millimetres */
   var softP=Math.max(p.patSoft||0,0.03,(p.smooth||0)*0.8)*0.5, softW=0.02+0.06*(p.smooth||0);
   function push(mode,d,f,soft){ var h=clamp(f/soft,0,1); h=h*h*(3-2*h); return mode==='engrave'?-h*Math.min(d,depthMax):h*d; }
@@ -1009,8 +1161,63 @@ function skin(p,O,I,bs,dir,depthMax){
       if(relief&&!neg&&!open) cells.t[k*2+n]=Math.abs(reliefAt(ma,mb))>1e-6?1:0;
     }
   }
+  if(rho>0) ghosts();
   var loose=I?tidy(cells):false;
-  return {O:O2,I:I2,cells:cells,loose:loose,Lo:Lo,Hi:Hi};
+  /* An opening whose middle never truly opens (a faded dot, say) is only there
+     because of the rounding allowance. Close it. */
+  function ghosts(){
+    var seen=new Uint8Array(V*U*2);
+    for(var s0=0;s0<seen.length;s0++){
+      if(seen[s0]||solid(cells,s0)) continue;
+      var st=[s0], comp=[], top=-99; seen[s0]=1;
+      while(st.length){
+        var t=st.pop(), k=t>>1, v=(k/U)|0, u=k%U; comp.push(t);
+        top=Math.max(top,voidMM((u+0.5)/U,(bs[v]+bs[v+1])/2));
+        var sd=cells.dg[k]?[[0,3],[1,2]][t&1]:[[0,1],[2,3]][t&1], nb=[across(cells,v,u,sd[0]),across(cells,v,u,sd[1]),t^1];
+        for(var j=0;j<3;j++) if(nb[j]>=0&&!seen[nb[j]]&&!solid(cells,nb[j])){ seen[nb[j]]=1; st.push(nb[j]); }
+      }
+      if(top<rho*0.3) comp.forEach(function(t){ (t&1?cells.s1:cells.s0)[t>>1]=1; });
+    }
+  }
+  /* Rounded edges. Around each opening the faces stop short of the true outline;
+     the wall between them then swells out to meet it, as a half-round. Here we
+     find, for every point on the edge, where that swelling should reach. */
+  var prof=null;
+  if(rho>0){
+    prof={q:Math.min(0.5,rho/p.wall),n:p.fast?2:4,MO:new Array(F.length),MI:new Array(F.length)};
+    var on=new Uint8Array(F.length);
+    for(v=0;v<V;v++)for(u=0;u<U;u++){
+      k=v*U+u; var c1=(u+1)%U, Q=[k,v*U+c1,k+U+c1-u,k+U];
+      if(cells.s0[k]!==cells.s1[k]){ var e2=cells.dg[k]?[1,3]:[0,2]; on[Q[e2[0]]]=on[Q[e2[1]]]=1; }
+      for(var sd=1;sd<=2;sd++){ var nx=across(cells,v,u,sd); if(nx>=0&&solid(cells,k*2+sideOwner(cells,k,sd))!==solid(cells,nx)) on[Q[sd]]=on[Q[sd+1]]=1; }
+    }
+    var at=function(G,a,b){
+      a-=Math.floor(a); var lo=0,hi=V; while(hi-lo>1){ var m=(lo+hi)>>1; if(bs[m]<=b) lo=m; else hi=m; }
+      var x=a*U, x0=Math.floor(x)%U, x1=(x0+1)%U, fx=x-Math.floor(x), fy=bs[hi]>bs[lo]?clamp((b-bs[lo])/(bs[hi]-bs[lo]),0,1):0, o=[];
+      for(var c=0;c<3;c++) o.push((G[lo][x0][c]*(1-fx)+G[lo][x1][c]*fx)*(1-fy)+(G[hi][x0][c]*(1-fx)+G[hi][x1][c]*fx)*fy);
+      return o;
+    };
+    for(i=0;i<F.length;i++) if(on[i]){
+      v=(i/U)|0; if(v<1||v>=V) continue;
+      var a=A(i), b=Bb(i), rl=Math.max(rhoAt(a,b),0.02), ca=pcut?p._cm:p._circ, cb=p._rise;
+      /* uphill direction, measured in millimetres */
+      var ha=Math.max(rl,0.15)*0.35/ca, hb2=Math.max(rl,0.15)*0.35/cb, ga=voidMM(a+ha,b)-voidMM(a-ha,b), gb=voidMM(a,b+hb2)-voidMM(a,b-hb2), gl=Math.hypot(ga,gb);
+      if(gl<1e-6) continue;
+      ga/=gl; gb/=gl;
+      var step=rl/5, best=0, last=voidMM(a,b), t=0, hit=-1;
+      for(var z=1;z<=9;z++){                     /* walk in; stop at the outline, or before a ridge */
+        t=z*step; var fz=voidMM(a+ga*t/ca,b+gb*t/cb);
+        if(fz>=0){ hit=t-step*(fz/Math.max(fz-last,1e-9)); break; }
+        if(fz<=last){ hit=Math.max(0,t-step)*0.8; break; }
+        last=fz;
+      }
+      if(hit<0) hit=rl;
+      hit=clamp(hit,0,rl*1.5);
+      var mo=at(O,a+ga*hit/ca,b+gb*hit/cb), mi=at(I,a+ga*hit/ca,b+gb*hit/cb);
+      prof.MO[i]=mo; prof.MI[i]=mi;
+    }
+  }
+  return {O:O2,I:I2,cells:cells,loose:loose,Lo:Lo,Hi:Hi,prof:prof};
 }
 function dist(a,b){ return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]); }
 
@@ -1066,8 +1273,23 @@ function tidy(c){
 }
 
 /* ---------- masked shell on half-cells ---------- */
-function shell(mesh,O,I,c,loVoid,hiVoid){
-  var U=c.U,V=c.V,v,u,n,j;
+/* pr (optional) rounds the walls. Each edge point owns one column of points,
+   shared by both walls that meet there, so the surface always closes. */
+function shell(mesh,O,I,c,loVoid,hiVoid,pr){
+  var U=c.U,V=c.V,v,u,n,j,cols=pr?new Array((V+1)*U):null,arc=[];
+  if(pr){
+    for(n=0;n<=pr.n;n++){ var an=n/pr.n*Math.PI/2; arc.push([pr.q*(1-Math.cos(an)),Math.sin(an)]); }
+    for(n=pr.n;n>=0;n--) if(!(n===pr.n&&pr.q>0.499)) arc.push([1-arc[n][0],arc[n][1]]);
+  }
+  function col(v,u){
+    var k=v*U+u, C=cols[k]; if(C) return C;
+    var o=O[v][u], q=I[v][u], mo=pr.MO[k], mi=pr.MI[k], last=arc.length-1;
+    C=arc.map(function(a,i){
+      if(i===0) return o; if(i===last) return q;
+      var P=[0,0,0]; for(var x=0;x<3;x++){ var b=o[x]+(q[x]-o[x])*a[0]; P[x]=mo?b+a[1]*(mo[x]+(mi[x]-mo[x])*a[0]-b):b; }
+      return P; });
+    return cols[k]=C;
+  }
   for(v=0;v<V;v++)for(u=0;u<U;u++){
     var k=v*U+u, u1=(u+1)%U;
     var o=[O[v][u],O[v][u1],O[v+1][u1],O[v+1][u]], q=I?[I[v][u],I[v][u1],I[v+1][u1],I[v+1][u]]:null;
@@ -1084,7 +1306,10 @@ function shell(mesh,O,I,c,loVoid,hiVoid){
         var a=t[j], b=t[(j+1)%3], open;
         if((a+1)%4===b){ var x=across(c,v,u,a); open=x<0?(a===0?loVoid:hiVoid):!solid(c,x); }
         else open=!solid(c,k*2+(1-n));
-        if(open) mesh.quad(o[b],o[a],q[a],q[b]);
+        if(!open) continue;
+        if(!pr){ mesh.quad(o[b],o[a],q[a],q[b]); continue; }
+        var cv=[[v,u],[v,u1],[v+1,u1],[v+1,u]], ca=col(cv[a][0],cv[a][1]), cb=col(cv[b][0],cv[b][1]);
+        for(var g=0;g<ca.length-1;g++) mesh.quad(cb[g],ca[g],ca[g+1],cb[g+1]);
       }
     }
   }
@@ -1220,7 +1445,10 @@ function vesselRings(p){
     if(ringArea(inner) <= 0) thin=true;
     O.push(ring); I.push(inner);
   }
-  return {O:O,I:I,V:V,U:U,H:H,floorT:floorT,thin:thin};
+  /* leave room for the rounded rim, so the finished height stays exact */
+  var rim=(p.smooth>0.02&&!p.closedTop&&!p.grip)?p.wall*0.5*Math.min(1,0.25+p.smooth*1.5):0;
+  if(rim>0) [O,I].forEach(function(G){ G.forEach(function(g){ g.forEach(function(q){ q[2]*=(H-rim)/H; }); }); });
+  return {O:O,I:I,V:V,U:U,H:H,floorT:rim>0?floorT*(H-rim)/H:floorT,thin:thin,rim:rim};
 }
 function buildVessel(p){
   var mesh=new Mesh(), g=vesselRings(p), O=g.O, I=g.I, V=g.V, U=g.U, H=g.H, floorT=g.floorT, thin=g.thin, i, u;
@@ -1229,14 +1457,20 @@ function buildVessel(p){
      so the base slab and the rims have something continuous to meet. */
   var dir=[], bs=[];
   for(i=0;i<=V;i++){
-    bs.push(O[i][0][2]/H);
+    bs.push(O[i][0][2]/O[V][0][2]);
     var dd=[];
     for(u=0;u<U;u++){ var ox=O[i][u][0]-I[i][u][0], oy=O[i][u][1]-I[i][u][1], ol=Math.hypot(ox,oy)||1; dd.push([ox/ol,oy/ol,0]); }
     dir.push(dd);
   }
   var sk=skin(p,O,I,bs,dir,Math.max(0,p.wall-Math.max(p.nozzle||0.4,p.wall*0.3)));
   O=p.split?sk.Lo||sk.O:sk.O; I=sk.I;
-  shell(mesh,O,I,sk.cells,!p.closedBase,!p.closedTop);
+  var pr=sk.prof;
+  if(g.rim>0){
+    if(!pr) pr={q:0.5,n:p.fast?2:4,MO:new Array((V+1)*U),MI:new Array((V+1)*U)};
+    pr.q=pr.q||0.5;
+    for(u=0;u<U;u++){ var to=O[V][u], ti=I[V][u]; pr.MO[V*U+u]=[to[0],to[1],to[2]+g.rim]; pr.MI[V*U+u]=[ti[0],ti[1],ti[2]+g.rim]; }
+  }
+  shell(mesh,O,I,sk.cells,!p.closedBase,!p.closedTop,pr);
 
   /* base slab with drainage holes */
   if(p.closedBase){
@@ -1252,8 +1486,9 @@ function buildVessel(p){
     }
     var bc={V:J,U:U,s0:new Uint8Array(J*U).fill(1),s1:new Uint8Array(J*U).fill(1),dg:new Uint8Array(J*U)};
     if(p.drainN>0){
-      for(j=1;j<J-1;j++)for(u=0;u<U;u++)
-        if(drainField(p,(u+0.5)/U,(j+0.5)/J)>0) bc.s0[j*U+u]=bc.s1[j*U+u]=0;
+      var fs=[]; for(j=0;j<=J;j++) fs.push(j/J);
+      var hole=carve(Bo,Bi,fs,function(a,b){ return drainField(p,a,b); });
+      Bo=hole.O; Bi=hole.I; bc=hole.cells; Bo[J]=O[0]; Bi[J]=I[0];
       pinch(bc);
     }
     shell(mesh,Bo,Bi,bc,false,false);
@@ -1309,6 +1544,34 @@ function buildPart(p){
   return {mesh:mesh, warn:null};
 }
 
+/* cut one plain field through a pair of grids, sliding points onto its outline */
+function carve(O,I,bs,f){
+  var V=O.length-1,U=O[0].length,n=(V+1)*U,F=new Float32Array(n),du=new Float32Array(n),dv=new Float32Array(n),near=new Float32Array(n).fill(9),v,u,i;
+  for(v=1;v<V;v++)for(u=0;u<U;u++) F[v*U+u]=f(u/U,bs[v]);
+  for(u=0;u<U;u++) F[u]=F[V*U+u]=-1;
+  function cross(a,b,c,d,s){ var lo=0,hi=1; for(var k=0;k<9;k++){ var m=(lo+hi)/2; if((f(a+(c-a)*m,b+(d-b)*m)>0)===s) lo=m; else hi=m; } return (lo+hi)/2; }
+  function offer(k,t,x,y){ if(t<near[k]){ near[k]=t; du[k]=x*t; dv[k]=y*t; } }
+  for(v=1;v<V;v++)for(u=0;u<U;u++){
+    i=v*U+u; var r=v*U+(u+1)%U, t;
+    if((F[i]>0)!==(F[r]>0)){ t=cross(u/U,bs[v],(u+1)/U,bs[v],F[i]>0); if(t<=0.5) offer(i,t,1,0); else offer(r,1-t,-1,0); }
+    if(v+1<V&&(F[i]>0)!==(F[i+U]>0)){ t=cross(u/U,bs[v],u/U,bs[v+1],F[i]>0); if(t<=0.5) offer(i,t,0,1); else offer(i+U,1-t,0,-1); }
+  }
+  function slide(G){ return G.map(function(row,v){ return row.map(function(a,u){
+    var k=v*U+u; if(near[k]>1||!near[k]) return a.slice();
+    var t=Math.abs(du[k]+dv[k]), b=du[k]?row[(u+(du[k]>0?1:-1)+U)%U]:G[v+(dv[k]>0?1:-1)][u];
+    return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]; }); }); }
+  var c={V:V,U:U,s0:new Uint8Array(V*U),s1:new Uint8Array(V*U),dg:new Uint8Array(V*U)};
+  function pa(k){ return ((k%U)+du[k])/U; }
+  function pb(k){ var v=(k/U)|0; return bs[v]+dv[k]/V; }
+  function sg(k){ return near[k]<=1?0:F[k]>0?1:-1; }
+  for(v=0;v<V;v++)for(u=0;u<U;u++){
+    var k=v*U+u,w=(u+1)%U,q=[k,v*U+w,k+U+w-u,k+U],A=[pa(q[0]),pa(q[1])+(w?0:1),pa(q[2])+(w?0:1),pa(q[3])],B=q.map(pb);
+    if(sg(q[0])*sg(q[2])<0) c.dg[k]=1;
+    var T=c.dg[k]?[[0,1,3],[1,2,3]]:[[0,1,2],[0,2,3]];
+    for(var m=0;m<2;m++){ var g=T[m], open=v>0&&v<V-1&&f((A[g[0]]+A[g[1]]+A[g[2]])/3,(B[g[0]]+B[g[1]]+B[g[2]])/3)>0; (m?c.s1:c.s0)[k]=open?0:1; }
+  }
+  return {O:slide(O),I:slide(I),cells:c};
+}
 /* drainage holes: the same signed-field idea on the flat floor */
 function drainField(p,a,fr){
   var ca=(Math.abs(frac(a*p.drainN)-0.5))/(p.drainS*0.5), cb=(fr-0.59)/(0.29*p.drainS);
@@ -1457,8 +1720,9 @@ function buildPod(p){
   sk=skin(p,A,I,bs,N,Math.max(0,wall-Math.max(p.nozzle||0.4,wall*0.3)));
   [sk.O,sk.Lo,sk.Hi].forEach(function(G){ if(G) floorOf(G,0); });
   var O=p.split&&sk.Lo?sk.Lo:sk.O; I=sk.I; floorOf(I,wall);
+  if(sk.prof){ var lift=function(M,z){ M.forEach(function(q){ if(q) q[2]=Math.max(q[2],z); }); }; lift(sk.prof.MO,0); lift(sk.prof.MI,wall); }
   var outerVol=gridVolume(O,U,V);
-  shell(mesh,O,I,sk.cells,false,false);
+  shell(mesh,O,I,sk.cells,false,false,sk.prof);
 
   var shellVol=gridVolume(O,U,V) - gridVolume(I,U,V);
   var warn = (outerVol>0 && shellVol/outerVol > 0.92) ? 'wall' : null;
@@ -1521,8 +1785,8 @@ function stats(mesh,limitDeg){
 
 /* Weld to a micron, then every edge must be walked once each way. `shared`
    counts edges used by more than two faces — zero-width joints. */
-function watertight(mesh){
-  var t=mesh.t, n=t.length, i, size=1024;
+function weld(t){
+  var n=t.length, i, size=1024;
   while(size<n) size*=2;
   var slot=new Int32Array(size).fill(-1), X=new Int32Array(n), Y=new Int32Array(n), Z=new Int32Array(n);
   var id=new Int32Array(n), N=0;
@@ -1533,6 +1797,10 @@ function watertight(mesh){
     if(slot[h]<0){ X[N]=x;Y[N]=y;Z[N]=z; slot[h]=N++; }
     id[i]=slot[h];
   }
+  return {id:id,N:N};
+}
+function watertight(mesh){
+  var w=weld(mesh.t), id=w.id, N=w.N, n=id.length, i;
   var E=new Float64Array(n), m=0;
   for(i=0;i<n;i+=3){
     var a=id[i],b=id[i+1],c=id[i+2];
@@ -1621,7 +1889,7 @@ function zip(files){
   return out.concat(cd,[rec([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[sz,4],[off,4],[0,2]])]);
 }
 
-var API={hasParts:hasParts,to3MF:to3MF,zip:zip,fibNear:fibNear,FIB:FIB,sfR:sfR,sfMax:sfMax,profileR:profileR,buildModel:buildModel,stats:stats,
+var API={weld:weld,hasParts:hasParts,to3MF:to3MF,zip:zip,fibNear:fibNear,FIB:FIB,sfR:sfR,sfMax:sfMax,profileR:profileR,buildModel:buildModel,stats:stats,
          watertight:watertight,toSTL:toSTL,Mesh:Mesh,hasPattern:hasPattern,hasWindow:hasWindow};
 if(typeof module!=='undefined' && module.exports) module.exports=API;
 return API;
@@ -2193,12 +2461,35 @@ function upload(m){
     pos[o+6]=c[0];pos[o+7]=c[1];pos[o+8]=c[2];
     for(var k=0;k<3;k++){nrm[o+k*3]=nx;nrm[o+k*3+1]=ny;nrm[o+k*3+2]=nz;}
   }
+  shadeSmooth(t,n,nrm);
   gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.bufferData(gl.ARRAY_BUFFER,pos,gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER,nbuf); gl.bufferData(gl.ARRAY_BUFFER,nrm,gl.STATIC_DRAW);
   var tn=new Uint8Array(n*3); for(i=0;i<n;i++) if(m.f[i]) tn[i*3]=tn[i*3+1]=tn[i*3+2]=1;
   gl.bindBuffer(gl.ARRAY_BUFFER,tintBuf); gl.bufferData(gl.ARRAY_BUFFER,tn,gl.STATIC_DRAW);
   vcount=n*3;
   plate();
+}
+/* Curves should look like curves: neighbouring faces share their shading unless
+   they meet at a real edge. Only the picture changes, never the print file. */
+function shadeSmooth(t,n,nrm){
+  var w=E.weld(t), id=w.id, first=new Int32Array(w.N+1), i, k;
+  for(i=0;i<id.length;i++) first[id[i]+1]++;
+  for(i=0;i<w.N;i++) first[i+1]+=first[i];
+  var fill=first.slice(), list=new Int32Array(id.length);
+  for(i=0;i<id.length;i++) list[fill[id[i]]++]=(i/3)|0;
+  var fn=new Float32Array(n*3), ar=new Float32Array(n);
+  for(i=0;i<n;i++){
+    fn[i*3]=nrm[i*9]; fn[i*3+1]=nrm[i*9+1]; fn[i*3+2]=nrm[i*9+2];
+    var a=t[i*3],b=t[i*3+1],c=t[i*3+2], ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    ar[i]=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
+  }
+  for(i=0;i<id.length;i++){
+    var f=(i/3)|0, x=fn[f*3],y=fn[f*3+1],z=fn[f*3+2], X=0,Y=0,Z=0;
+    for(k=first[id[i]];k<first[id[i]+1];k++){
+      var g=list[k]; if(fn[g*3]*x+fn[g*3+1]*y+fn[g*3+2]*z>0.8){ X+=fn[g*3]*ar[g]; Y+=fn[g*3+1]*ar[g]; Z+=fn[g*3+2]*ar[g]; }
+    }
+    var L=Math.hypot(X,Y,Z); if(L>1e-12){ nrm[i*3]=X/L; nrm[i*3+1]=Y/L; nrm[i*3+2]=Z/L; }
+  }
 }
 function plate(){
   if(!gl) return;
