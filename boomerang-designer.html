@@ -270,7 +270,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
         <div id="simCtl"></div>
       </div></details>
       <details open><summary>Make it come back</summary><div class="body">
-        <p><b>Perfect throw</b> keeps the boomerang and changes how you throw it. <b>Tune the boomerang</b> keeps your throw and changes the shape, then shows you what changed.</p>
+        <p><b>Perfect throw</b> keeps the boomerang and changes how you throw it. <b>Tune the boomerang</b> changes the shape so more ordinary throws come back, then sets a throw to suit it. It shows you what changed, and never gives you a lower flight rating than you started with.</p>
         <div class="row"><button class="btn go2" id="perfect2">Find the perfect throw</button><button class="btn go2" id="tune2">Tune the boomerang</button></div>
         <p class="note" style="margin:0 0 6px">The Fly view is a computer model of the physics, not a guarantee. Real flights change with how accurately it prints, its balance and warp, gusts, and how consistently you throw. Use it to compare designs and find a good starting throw, then fine-tune in the field.</p>
         <p class="note" id="perfectNote" style="margin:0"></p>
@@ -951,7 +951,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     const J = Ar2 - 2 * (cx * Ax + cy * Ay) + A * (cx * cx + cy * cy);
     let a = 0; for (const [x, y] of outline) a = Math.max(a, Math.hypot(x * 1e-3 - cx, y * 1e-3 - cy));
     const sigma = I / J, R = 2 * sigma / (RHO_AIR * P.CL), V = P.throwKmh / 3.6;
-    const omega = Math.min(2 * Math.PI * 19, Math.max(2 * Math.PI * 8, 0.85 * V / Math.max(a, 0.05)));   // a good flick: tips turning at ~85% of the throw speed, up to about 19 turns a second
+    // a good wrist flick for this size: slower for a big boomerang, 13 to 19 turns a second, and the same however hard you throw
+    const omega = 2 * Math.PI * Math.min(19, Math.max(13, 16.5 / (2 * Math.PI * Math.max(a, 0.05))));
     const climb = V * V * Math.tan(P.tilt * D2R) / (G * R);
     const best = bedFit(outline, g.res);
     return {
@@ -1229,20 +1230,9 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   const unit = (a) => { const l = norm(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
   const smoothstep = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
-  // lift and drag of a blade element; alpha in radians, cl0 = section lift at zero angle
   // Fitted to eight real prints: three that come back and five that did not (Dec 2026). A rough fit on few
   // throws, so treat results as a guide.
   const TUNE = { cd0: 0.04, slope: 3.6, kappa: 0.8, cdk: 1.1, eta: 2.1, roll: 0.8 };
-  function coeffs(alpha, cl0, reversed) {
-    const a = Math.abs(alpha), w = smoothstep(0.2, 0.42, a);
-    const att = cl0 * Math.cos(alpha) ** 2 + TUNE.slope * alpha;
-    const sep = 1.05 * Math.sin(2 * alpha);
-    let cl = att * (1 - w) + sep * w;
-    if (reversed) cl *= 0.6;
-    const cd = TUNE.cd0 + TUNE.cdk * Math.sin(alpha) ** 2;
-    return [cl, cd];
-  }
-
   /* Cut the boomerang into the arcs the air actually meets as it spins (rings about the centre of mass).
    * Each crossing of a ring is one wing section, with its real thickness profile from leading to trailing
    * edge. Thin-aerofoil theory turns that profile into the section's lift at zero angle: the steeper the
@@ -1314,6 +1304,15 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     const wind = mul(v3(Math.cos(aimR), side * Math.sin(aimR), 0), -S.wind);   // blows from ahead-left toward the thrower
     const NPSI = fast ? (S._np || 6) : 8, dt = fast ? 1 / (S._hz || 160) : 1 / 240, tMax = 14;
     let vi0 = 0;
+    // every element at every step round the turn, laid out flat so the inner loop is quick
+    const NE = els.length * NPSI * 6, EL = new Float64Array(NE);
+    for (let k = 0, o = 0; k < NPSI; k++) {
+      const ps = 2 * Math.PI * (k + 0.5) / NPSI, c = Math.cos(ps), s = Math.sin(ps);
+      for (let i = 0; i < els.length; i++, o += 6) {
+        const [px, py, dA, cf, cr] = els[i];
+        EL[o] = px * c - py * s; EL[o + 1] = px * s + py * c; EL[o + 2] = Math.hypot(px, py) || 1e-6; EL[o + 3] = dA; EL[o + 4] = kCL * cf; EL[o + 5] = kCL * cr;
+      }
+    }
     const path = [], frames = [];
     let t = 0, maxDist = 0, maxH = r[2], minW = w, best = 1e9, bestT = 0, bestP = null;
 
@@ -1325,35 +1324,30 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
       if (el < 1e-6) { e1x = ny; e1y = -nx; e1z = 0; el = Math.hypot(e1x, e1y) || 1; }
       e1x /= el; e1y /= el; e1z /= el;
       const e2x = ny * e1z - nz * e1y, e2y = nz * e1x - nx * e1z, e2z = nx * e1y - ny * e1x;
-      let Fx = 0, Fy = 0, Fz = 0, Tx = 0, Ty = 0, Tz = 0, Fn = 0;
-      for (let k = 0; k < NPSI; k++) {
-        const ps = 2 * Math.PI * (k + 0.5) / NPSI, c = Math.cos(ps), s = Math.sin(ps);
-        for (let i = 0; i < els.length; i++) {
-          const px = els[i][0], py = els[i][1], dA = els[i][2], cF = kCL * els[i][3], cR = kCL * els[i][4];
-          const q1 = px * c - py * s, q2 = px * s + py * c;
-          const ox = e1x * q1 + e2x * q2, oy = e1y * q1 + e2y * q2, oz = e1z * q1 + e2z * q2;
-          const rr = Math.hypot(q1, q2) || 1e-6;
-          // sweep direction: spinSign * (n x rho) / |rho|
-          const k1 = spinSign / rr;
-          const tx = (ny * oz - nz * oy) * k1, ty = (nz * ox - nx * oz) * k1, tz = (nx * oy - ny * ox) * k1;
-          const vi = vi0 * (1 - TUNE.kappa * q1 / a);
-          const ux = rx + tx * w * rr + nx * vi, uy = ry + ty * w * rr + ny * vi, uz = rz + tz * w * rr + nz * vi;
-          const sp = ux * tx + uy * ty + uz * tz, un = ux * nx + uy * ny + uz * nz;
-          const uc2 = sp * sp + un * un; if (uc2 < 1e-6) continue;
-          const ucl = Math.sqrt(uc2), rev = sp < 0, asp = Math.abs(sp);
-          const alpha = Math.atan2(-un, asp);
-          const cc = coeffs(alpha, rev ? cR : cF, rev);
-          const q = 0.5 * RHO * uc2 * dA / NPSI;
-          const sg = rev ? -1 : 1;
-          // lift: (n|sp| - t un sg)/|u| ; drag: -(t sp + n un)/|u|
-          const lx = (nx * asp - tx * un * sg) / ucl, ly = (ny * asp - ty * un * sg) / ucl, lz = (nz * asp - tz * un * sg) / ucl;
-          const dx = -(tx * sp + nx * un) / ucl, dy = -(ty * sp + ny * un) / ucl, dz = -(tz * sp + nz * un) / ucl;
-          const fx = q * (cc[0] * lx + cc[1] * dx), fy = q * (cc[0] * ly + cc[1] * dy), fz = q * (cc[0] * lz + cc[1] * dz);
-          Fx += fx; Fy += fy; Fz += fz;
-          Tx += oy * fz - oz * fy; Ty += oz * fx - ox * fz; Tz += ox * fy - oy * fx;
-          Fn += fx * nx + fy * ny + fz * nz;
-        }
+      let Fx = 0, Fy = 0, Fz = 0, Tx = 0, Ty = 0, Tz = 0;
+      const slope = TUNE.slope, cd0 = TUNE.cd0, cdk = TUNE.cdk, vk = TUNE.kappa / a, qk = 0.5 * RHO / NPSI, sw = spinSign * w;
+      for (let k = 0; k < NE; k += 6) {
+        const q1 = EL[k], q2 = EL[k + 1], rr = EL[k + 2], dA = EL[k + 3];
+        const ox = e1x * q1 + e2x * q2, oy = e1y * q1 + e2y * q2, oz = e1z * q1 + e2z * q2;
+        // sweep direction: spinSign * (n x rho) / |rho|
+        const k1 = spinSign / rr;
+        const tx = (ny * oz - nz * oy) * k1, ty = (nz * ox - nx * oz) * k1, tz = (nx * oy - ny * ox) * k1;
+        const vi = vi0 * (1 - vk * q1);
+        // air speed along the sweep and through the disc
+        const sp = rx * tx + ry * ty + rz * tz + w * rr, un = rn + vi, uc2 = sp * sp + un * un; if (uc2 < 1e-6) continue;
+        const ucl = Math.sqrt(uc2), rev = sp < 0, asp = rev ? -sp : sp, ca = asp / ucl, sa = -un / ucl;
+        const alpha = Math.atan2(-un, asp), aa = alpha < 0 ? -alpha : alpha;
+        let cl = (rev ? EL[k + 5] : EL[k + 4]) * ca * ca + slope * alpha;
+        if (aa > 0.2) { let u = (aa - 0.2) / 0.22; u = u > 1 ? 1 : u; const W = u * u * (3 - 2 * u); cl = cl * (1 - W) + 2.1 * sa * ca * W; }
+        if (rev) cl *= 0.6;
+        const cd = cd0 + cdk * sa * sa, q = qk * uc2 * dA, sg = rev ? -1 : 1;
+        // lift: (n|sp| - t un sg)/|u| ; drag: -(t sp + n un)/|u|
+        const fn = q * (cl * asp - cd * un) / ucl, ft = -q * (cl * un * sg + cd * sp) / ucl;
+        const fx = nx * fn + tx * ft, fy = ny * fn + ty * ft, fz = nz * fn + tz * ft;
+        Fx += fx; Fy += fy; Fz += fz;
+        Tx += oy * fz - oz * fy; Ty += oz * fx - ox * fz; Tz += ox * fy - oy * fx;
       }
+      const Fn = Fx * nx + Fy * ny + Fz * nz;
       // blade tips and the swirling wake give away part of the advancing-side advantage that strip theory
       // promises, so the tipping moment about the flight direction is scaled (fitted to real throws)
       const t1 = (Tx * e1x + Ty * e1y + Tz * e1z) * (TUNE.roll - 1);
@@ -1392,17 +1386,21 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
 
   /* How forgiving is it? The share of 81 ordinary throws (three spins, three speeds, three lay-overs, three
    * heights) that come back near the thrower: 1 within 3 m, a part score within 6 m. A generator, one spin at a time. */
-  function* forgiving(ph, grid, P, S0) {
-    const els = elements(grid, ph, 13, P.handed === 'left' ? -1 : 1); let c = 0, n = 0, best = null;
-    for (const spinRps of [13, 16, 19]) for (const throwKmh of [55, 65, 75]) {
-      for (const tilt of [5, 20, 35]) for (const elev of [5, 12, 20]) {
-        const r = simulate(ph, grid, P, { throwKmh, tilt, elev, aim: 45, wind: 0.5, person: (S0 && S0.person) || 1.75, spinRps, fast: true, els, _hz: 100 });
-        const d = r.maxDist > 7 ? r.catchDist : 99; n++; c += d < 3 ? 1 : d < 6 ? 0.4 : 0;
-        if (!best || d < best.d) best = { d, spinRps, throwKmh, tilt, elev };
-      }
-      yield n / 81;
+  const RATE_SET = [];                          // the 81 throws; the ones marked quick are a balanced third of them
+  [13, 16, 19].forEach((spinRps, a) => [55, 65, 75].forEach((throwKmh, b) => [5, 20, 35].forEach((tilt, c) => [5, 12, 20].forEach((elev, d) =>
+    RATE_SET.push({ spinRps, throwKmh, tilt, elev, quick: (a + b + c + d) % 3 === 0 })))));
+  function* forgiving(ph, grid, P, S0, quick) {
+    const els = elements(grid, ph, 13, P.handed === 'left' ? -1 : 1), set = quick ? RATE_SET.filter(t => t.quick) : RATE_SET;
+    let c = 0, n = 0, soft = 0, best = null;
+    for (const T of set) {
+      const { spinRps, throwKmh, tilt, elev } = T;
+      const r = simulate(ph, grid, P, { throwKmh, tilt, elev, aim: 45, wind: 0.5, person: (S0 && S0.person) || 1.75, spinRps, fast: true, els, _hz: 100 });
+      const d = r.maxDist > 7 ? r.catchDist : 99; n++; c += d < 3 ? 1 : d < 6 ? 0.4 : 0; soft += 1 / (1 + Math.pow(d / 4.5, 3));
+      if (!best || d < best.d) best = { d, spinRps, throwKmh, tilt, elev };
+      if (n % 9 === 0) yield n / set.length;
     }
-    return { score: 100 * c / n, best, camber: els.camber * 180 / Math.PI };
+    // soft: the same count with blurred edges, so a search can tell a near miss from a hopeless throw
+    return { score: 100 * c / n, soft: 100 * soft / n, best, camber: els.camber * 180 / Math.PI };
   }
 
   /* Perfect throw: pattern search over the throw for the closest return to the hands.
@@ -1411,48 +1409,63 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   function* optimise(ph, grid, P, S0) {
     const els = elements(grid, ph, 10, P.handed === 'left' ? -1 : 1);
     const base = Object.assign({}, S0, { fast: true, els });
-    const vars = Object.keys(BOUNDS).filter(k => k !== 'aim' || S0.wind > 0.3);
+    const vars = Object.keys(BOUNDS).filter(k => (k !== 'aim' || S0.wind > 0.3) && (k !== 'spinK' || !S0.lockSpin));
     const clampV = (k, v) => Math.min(BOUNDS[k][1], Math.max(BOUNDS[k][0], v));
+    const spinOf = x => S0.lockSpin && S0.spinRps ? S0.spinRps : ph.revs * x.spinK;
     const cost = (x) => {
-      const r = simulate(ph, grid, P, Object.assign({}, base, x, { spinRps: ph.revs * x.spinK }));
-      let c = r.catchDist;
+      const r = simulate(ph, grid, P, Object.assign({}, base, x, { spinRps: spinOf(x) }));
+      // steer clear of throws that only just make it: a slightly weaker flick should come back too
+      const q = r.catchDist < 6 ? simulate(ph, grid, P, Object.assign({}, base, x, { spinRps: spinOf(x) * 0.92 })) : r;
+      let c = r.catchDist + 0.15 * Math.min(8, q.catchDist);
       if (r.maxDist < 8) c += 15;                              // must actually go out and come back
       c += 0.02 * Math.max(0, x.throwKmh - 85);                // prefer a comfortable throw
       c += 0.03 * Math.max(0, x.tilt - 35);
       return { c, r };
     };
-    let x = { throwKmh: S0.throwKmh, tilt: S0.tilt, elev: S0.elev, aim: S0.aim, spinK: S0.spinRps ? S0.spinRps / ph.revs : 1 };
-    for (const k of Object.keys(x)) x[k] = clampV(k, x[k]);
-    let step = { throwKmh: 12, tilt: 8, elev: 5, aim: 12, spinK: 0.1 };
-    let cur = cost(x), evals = 1;
-    const total = 75;
-    // coarse sweep of the two strongest levers first
-    for (const kmh of [55, 70, 85]) for (const tilt of [10, 20, 30]) {
-      const y = Object.assign({}, x, { throwKmh: kmh, tilt });
-      const c = cost(y); evals++;
-      if (c.c < cur.c) { x = y; cur = c; }
-      yield { evals, total, best: cur.c };
+    let x = { throwKmh: S0.throwKmh, tilt: S0.tilt, elev: S0.elev, aim: S0.aim, spinK: S0.spinRps && !S0.lockSpin ? S0.spinRps / ph.revs : 1 };
+    for (const k of Object.keys(x)) if (k !== 'spinK' || !S0.lockSpin) x[k] = clampV(k, x[k]);
+    // 1. a wide, quick look at the whole range of throws, so it can't get stuck near a poor starting point
+    let cur = cost(x), evals = 1; const step = { throwKmh: 5, tilt: 7, elev: 4, aim: 12, spinK: 0.06 }, total = 150;
+    const quickEls = elements(grid, ph, 13, P.handed === 'left' ? -1 : 1), seeds = [{ x, c: cur.c }];
+    for (const throwKmh of [50, 60, 70, 80]) for (const tilt of [8, 20, 32]) for (const elev of [2, 9, 16]) for (const aim of vars.includes('aim') ? [25, 48, 70] : [x.aim]) {
+      const y = Object.assign({}, x, { throwKmh, tilt, elev, aim });
+      const r = simulate(ph, grid, P, Object.assign({}, base, y, { els: quickEls, _hz: 100, spinRps: spinOf(y) }));
+      seeds.push({ x: y, c: r.catchDist + (r.maxDist < 8 ? 15 : 0) });
+      if (seeds.length % 6 === 0) yield { evals: Math.round(seeds.length / 3), total, best: Math.min(cur.c, ...seeds.slice(-6).map(q => q.c)) };
     }
-    for (let round = 0; round < 6 && evals < total; round++) {
-      let improved = false;
-      for (const k of vars) for (const sg of [1, -1]) {
-        const y = Object.assign({}, x, { [k]: clampV(k, x[k] + sg * step[k]) });
-        if (y[k] === x[k]) continue;
-        const c = cost(y); evals++;
-        if (c.c < cur.c) { x = y; cur = c; improved = true; }
-        yield { evals, total, best: cur.c };
-        if (evals >= total) break;
+    evals = Math.round(seeds.length / 3);
+    // 2. walk downhill from the best few that are not neighbours
+    seeds.sort((a, b) => a.c - b.c); const picks = [];
+    for (const q of seeds) if (picks.length < 3 && picks.every(z => vars.some(k => Math.abs(z.x[k] - q.x[k]) > 1.5 * step[k]))) picks.push(q);
+    let bx = x, bc = cur;
+    for (const q of picks) {
+      x = q.x; cur = cost(x); const st = Object.assign({}, step), stop = evals + 34; evals++;
+      for (let round = 0; round < 6 && evals < stop && cur.c > 0.3; round++) {
+        let improved = false;
+        for (const k of vars) for (const sg of [1, -1]) {
+          const y = Object.assign({}, x, { [k]: clampV(k, x[k] + sg * st[k]) }); if (y[k] === x[k]) continue;
+          const c = cost(y); evals++;
+          if (c.c < cur.c) { x = y; cur = c; improved = true; }
+          yield { evals, total, best: Math.min(bc.c, cur.c) };
+          if (evals >= stop) break;
+        }
+        if (!improved) for (const k of vars) st[k] /= 2;
       }
-      if (!improved) for (const k of vars) step[k] /= 2;
-      if (cur.c < 0.35) break;
+      if (cur.c < bc.c) { bx = x; bc = cur; }
+      if (bc.c < 0.3) break;
     }
+    x = bx; cur = bc;
     // polish with the full-detail flight the Fly view shows, so it really ends in your hands
-    const costF = (x) => { const r = simulate(ph, grid, P, Object.assign({}, S0, x, { fast: false, els: undefined, spinRps: ph.revs * x.spinK }));
-      return { c: r.catchDist + (r.maxDist < 8 ? 15 : 0) + 0.02 * Math.max(0, x.throwKmh - 85) + 0.03 * Math.max(0, x.tilt - 35), r }; };
+    // judged at the whole numbers the sliders will show, so what it promises is what you see
+    const snapT = x => { const q = { throwKmh: Math.round(x.throwKmh), tilt: Math.round(x.tilt), elev: Math.round(x.elev * 2) / 2, aim: Math.round(x.aim) };
+      q.spinRps = S0.lockSpin ? spinOf(Object.assign({}, x, q)) : Math.round(spinOf(Object.assign({}, x, q))); return q; };
+    const costF = (x) => { const q = snapT(x), r = simulate(ph, grid, P, Object.assign({}, S0, q, { fast: false, els: undefined }));
+      const w = r.catchDist < 6 ? simulate(ph, grid, P, Object.assign({}, base, q, { spinRps: q.spinRps * 0.92 })) : r;
+      return { c: r.catchDist + 0.15 * Math.min(8, w.catchDist) + (r.maxDist < 8 ? 15 : 0) + 0.02 * Math.max(0, x.throwKmh - 85) + 0.03 * Math.max(0, x.tilt - 35), r }; };
     let curF = costF(x); evals++;
-    const fstep = {}; for (const k in step) fstep[k] = Math.max(step[k], { throwKmh: 3, tilt: 2, elev: 1.5, aim: 3, spinK: 0.05 }[k]);
-    const totalF = evals + 18;
-    for (let round = 0; round < 5 && curF.r.catchDist > 0.25 && evals < totalF; round++) {
+    const fstep = { throwKmh: 3, tilt: 2, elev: 1.5, aim: 3, spinK: 0.05 };
+    const totalF = evals + 24;
+    for (let round = 0; round < 6 && curF.r.catchDist > 0.25 && evals < totalF; round++) {
       let improved = false;
       for (const k of vars) for (const sg of [1, -1]) {
         const y = Object.assign({}, x, { [k]: clampV(k, x[k] + sg * fstep[k]) });
@@ -1464,88 +1477,73 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
       }
       if (!improved) for (const k of vars) fstep[k] /= 2;
     }
-    return { x: Object.assign({}, x, { spinRps: ph.revs * x.spinK }), catchDist: curF.r.catchDist, evals };
+    return { x: snapT(x), catchDist: curF.r.catchDist, evals };
   }
   function runOptimise(ph, grid, P, S0) { const g = optimise(ph, grid, P, S0); let s; do { s = g.next(); } while (!s.done); return s.value; }
 
-  /* Tune the boomerang: keep the throw, change the shape. Pattern search over the levers the flight
-   * maths responds to (thickness, tip thinning, size, arm width, arm angle and asymmetry, or blade sweep),
-   * scored on the closest return to the hands, with penalties for anything the risk checks flag and for
-   * straying far from the original design. E is the geometry engine. */
+  /* Tune the boomerang: change the shape so that more ordinary throws come back. It works on the flight
+   * rating itself (the same 81 throws), never on one lucky throw, and it only hands back a design whose
+   * rating is really higher than the one it was given. Then it finds the throw that suits the new shape. */
   function* tuneShape(E, P0, S0) {
-    const radial = P0.family === 'radial';
-    let vars = [['thick', 0.4, P0.sect === 'aerofoil' ? 5.5 : 3, P0.sect === 'aerofoil' ? 8 : 4.6], ['length', 12, radial ? 50 : P0.family === 'novel' ? 60 : 80, radial ? 170 : P0.family === 'novel' ? 185 : 230], ['width', 4, 22, 64]];
-    vars = vars.concat(P0.family === 'novel' ? [['swirl', 10, -90, 90]] : radial ? [['sweep', 8, -30, 45]] : [['angle', 10, 40, 240], ['asym', 0.06, 0.6, 1.3]]);
-    if (P0.novel === 'shape') vars = [['thick', 0.4, P0.sect === 'aerofoil' ? 5.5 : 3, P0.sect === 'aerofoil' ? 8 : 4.6], ['length', 10, 80, 185], ['width', 3, 20, 44], ['reach', 0.12, 0.2, 1.2], ['swirl', 10, -45, 45]];
-    if (S0.lockThick) vars = vars.filter(v => v[0] !== 'thick');
-    const span = {}; for (const [k, , lo, hi] of vars) span[k] = hi - lo;
-    const clampK = (k, v) => { const d = vars.find(x => x[0] === k); return Math.min(d[3], Math.max(d[2], v)); };
-    const startRisks = new Set(E.assess(P0, E.makeModel(P0), E.physics(E.makeModel(P0), E.sampleGrid(E.makeModel(P0), 2.5))).reasons.map(x => x.msg));
-    // fine = the same full-detail flight the Fly view shows; coarse = a quick version for the first search
-    const score = (Q, fine) => {
-      const m = E.makeModel(Q), g = E.sampleGrid(m, fine ? 1.2 : 2.5), ph = E.physics(m, g), as = E.assess(Q, m, ph);
-      const rps = Q.spin > 0 ? Q.spin : ph.revs, r = simulate(ph, g, Q, Object.assign({}, S0, { fast: !fine, spinRps: rps }));
-      let c = r.catchDist + (r.maxDist < 8 ? 15 : 0);
-      if (!fine) {                                               // it should also come back from a weaker or slower throw, not just the ideal one
-        for (const [a, b] of [[0.85, 1], [1, 0.9]]) { const q = simulate(ph, g, Q, Object.assign({}, S0, { fast: true, spinRps: rps * a, throwKmh: S0.throwKmh * b })); c += 0.3 * (q.catchDist + (q.maxDist < 8 ? 8 : 0)); }
-      }
-      for (const x of as.reasons) c += x.l === 2 ? 20 : startRisks.has(x.msg) ? 0 : 0.6;   // only new warnings count against it
-      let d = 0; for (const [k] of vars) d += Math.abs(Q[k] - P0[k]) / span[k];
-      c += 0.3 * d;                                              // prefer the smallest change that works
-      return { c, r, ph, as };
+    const radial = P0.family === 'radial', novel = P0.family === 'novel', foil = P0.sect === 'aerofoil';
+    const thick = ['thick', 0.4, foil ? 5.5 : 3, foil ? 8 : 4.6];
+    let vars = P0.novel === 'shape' ? [thick, ['length', 8, 80, 185], ['width', 3, 20, 44], ['reach', 0.15, 0.2, 1.2], ['swirl', 10, -45, 45]]
+      : [thick, ['length', 10, novel ? 60 : radial ? 50 : 80, radial ? 170 : novel ? 185 : 230], ['width', 3, 24, 64]]
+        .concat(novel ? [['swirl', 10, -90, 90]] : radial ? [['sweep', 8, -30, 45]] : [['angle', 10, 40, 240], ['asym', 0.08, 0.6, 1.3]]);
+    if (!foil && P0.te > 0.24) vars.push(['te', 0.1, 0.2, 0.75]);          // long wedges are what stopped the early prints lifting
+    if (P0.tipThin > 0.01) vars.push(['tipThin', 0.08, 0, 0.4]);
+    if (S0.lockTarget) vars = vars.filter(v => v[0] !== 'thick');
+    for (const v of vars) { v[2] = Math.min(v[2], P0[v[0]]); v[3] = Math.max(v[3], P0[v[0]]); }
+    const dp = { thick: 1, length: 0, width: 0, reach: 2, swirl: 0, sweep: 0, angle: 0, asym: 2, te: 2, tipThin: 2 };
+    const put = (Q, k, v) => { const d = vars.find(x => x[0] === k); return Object.assign({}, Q, { [k]: +Math.min(d[3], Math.max(d[2], v)).toFixed(dp[k]) }); };
+    const span = {}; for (const [k, , lo, hi] of vars) span[k] = Math.max(1e-6, hi - lo);
+    const build = Q => { if (S0.lockTarget) Q.thick = Math.round(E.lockThickness(Q, S0.lockTarget).thick * 10) / 10; const m = E.makeModel(Q), g = E.sampleGrid(m, 1.2), ph = E.physics(m, g); return { Q, g, ph, as: E.assess(Q, m, ph) }; };
+    const S1 = { person: S0.person }, total = 60; let evals = 0, shown = 0;
+    const start = build(Object.assign({}, P0)), had = new Set(start.as.reasons.map(x => x.msg));
+    const note = () => ({ evals: Math.min(evals, total), total, best: shown });
+    const rate = function* (Q, quick) {
+      const b = Q === start.Q ? start : build(Q); evals++;
+      let pen = 0; for (const x of b.as.reasons) if (!had.has(x.msg)) pen += x.l === 2 ? 100 : 2;     // no new problems
+      for (const [k] of vars) pen += 1.2 * Math.abs(Q[k] - P0[k]) / span[k];                          // smallest change that works
+      if (pen >= 100) { yield note(); return Object.assign(b, { f: null, v: -1e3 }); }
+      const it = forgiving(b.ph, b.g, Q, S1, quick); let st; while (!(st = it.next()).done) yield note();
+      return Object.assign(b, { f: st.value, v: 0.5 * st.value.score + 0.5 * st.value.soft - pen });
     };
-    const total = 78;
-    let evals = 0;
-    const search = function* (x, cur, step, fine, budget, goal) {
-      const stop = evals + budget;
-      for (let round = 0; round < 8 && evals < stop; round++) {
-        let improved = false;
-        for (const [k] of vars) for (const sg of [1, -1]) {
-          const y = Object.assign({}, x, { [k]: clampK(k, x[k] + sg * step[k]) });
-          if (y[k] === x[k]) continue;
-          const c = score(y, fine); evals++;
-          if (c.c < cur.c) { x = y; cur = c; improved = true; }
-          yield { evals, total, best: cur.r.catchDist };
-          if (evals >= stop || (cur.r.catchDist < goal && cur.as.level < 2)) return { x, cur };
+    const first = Object.assign({}, yield* rate(start.Q, false)), firstScore = first.f.score; shown = firstScore;
+    let win = first;
+    const search = function* (cur, scale, quick, budget) {
+      const step = {}, seen = new Set(), stop = evals + budget; for (const [k, st] of vars) step[k] = st * scale;
+      const key = Q => vars.map(v => Q[v[0]]).join(); const dir = {}; seen.add(key(cur.Q)); const tops = [cur];
+      for (let round = 0; round < 6 && evals < stop; round++) {
+        let better = false;
+        for (const [k] of vars) for (const sg of (dir[k] || 1) > 0 ? [1, -1] : [-1, 1]) {
+          const Q = put(cur.Q, k, cur.Q[k] + sg * step[k]), id = key(Q); if (seen.has(id)) continue; seen.add(id);
+          const c = yield* rate(Q, quick);
+          if (c.v > cur.v + 0.05) { cur = c; tops.push(c); better = true; dir[k] = sg; break; }
+          if (evals >= stop) break;
         }
-        if (!improved) for (const k in step) step[k] /= 2;
+        if (!better) for (const k in step) step[k] /= 2;
       }
-      return { x, cur };
+      return tops;
     };
-    const first = score(P0, true); evals++;
-    yield { evals, total, best: first.r.catchDist };
-    // 1. quick search over the whole range
-    const step = {}; for (const [k, st] of vars) step[k] = st;
-    let res = yield* search(Object.assign({}, P0), score(P0, false), step, false, 50, 0.3);
-    // 2. polish with the full flight, so what you see in the Fly view comes right back to your hands
-    let fineCur = score(res.x, true); evals++;
-    if (fineCur.c > first.c) { res.x = Object.assign({}, P0); fineCur = first; }
-    for (const k in step) step[k] = vars.find(v => v[0] === k)[1] / 3;
-    if (fineCur.r.catchDist > 0.25) res = yield* search(res.x, fineCur, step, true, total - evals, 0.25);
-    else res = { x: res.x, cur: fineCur };
-    // 3. if the shape alone can't quite do it, finish with a small nudge to the throw (within easy reach of what you throw now)
-    let throwX = null;
-    if (S0.nudge !== false && res.cur.r.catchDist > 0.4) {
-      const tv = [['throwKmh', 4, 8, 40, 100], ['tilt', 3, 6, 0, 45], ['elev', 2, 4, -2, 20]].concat(S0.wind > 0.3 ? [['aim', 6, 12, 10, 85]] : []);
-      const Q = res.x, m = E.makeModel(Q), g = E.sampleGrid(m, 1.2), ph = E.physics(m, g);
-      const lim = (k, v) => { const d = tv.find(z => z[0] === k); return Math.min(d[4], Math.max(d[3], Math.min(S0[k] + d[2], Math.max(S0[k] - d[2], v)))); };
-      const sc = (x) => { const r = simulate(ph, g, Q, Object.assign({}, S0, x, { spinRps: Q.spin > 0 ? Q.spin : null }));
-        let c = r.catchDist + (r.maxDist < 8 ? 15 : 0); for (const [k, , d] of tv) c += 0.15 * Math.abs(x[k] - S0[k]) / d; return { c, r }; };
-      let x = {}; for (const [k] of tv) x[k] = S0[k];
-      let cur = sc(x); const st = {}; for (const [k, s1] of tv) st[k] = s1;
-      for (let round = 0; round < 4 && evals < total + 22; round++) {
-        let improved = false;
-        for (const [k] of tv) for (const sg of [1, -1]) {
-          const y = Object.assign({}, x, { [k]: lim(k, x[k] + sg * st[k]) }); if (y[k] === x[k]) continue;
-          const c = sc(y); evals++; if (c.c < cur.c) { x = y; cur = c; improved = true; }
-          yield { evals, total: total + 22, best: Math.min(cur.r.catchDist, res.cur.r.catchDist) };
-        }
-        if (!improved) for (const k in st) st[k] /= 2;
-        if (cur.r.catchDist < 0.3) break;
-      }
-      if (cur.r.catchDist < res.cur.r.catchDist - 0.15) { throwX = x; res.cur = Object.assign({}, res.cur, { r: cur.r }); }
+    // 1. wide search on a balanced third of the throws
+    const tops = yield* search(Object.assign({}, yield* rate(start.Q, true)), 1, true, 38);
+    // 2. the best few on all 81 throws, then a closer look round the winner. first was rated in full above
+    let lead = Object.assign({}, start, { f: first.f, v: 0.5 * first.f.score + 0.5 * first.f.soft });
+    for (const t of tops.slice(1).slice(-3)) { const c = yield* rate(Object.assign({}, t.Q), false); if (c.v > lead.v) { lead = c; shown = Math.max(shown, c.f.score); } }
+    for (const c of yield* search(lead, 0.4, false, Math.max(8, total - evals))) if (c.v > lead.v) { lead = c; shown = Math.max(shown, c.f.score); }
+    // 3. hand back only a real improvement in the rating
+    const ok = lead.f && lead.f.score >= firstScore + 1; win = ok ? lead : start;
+    const score1 = ok ? lead.f.score : firstScore;
+    // 4. the throw that suits this shape, keeping the spin as set
+    const sp = q => q.Q.spin > 0 ? q.Q.spin : q.ph.revs, now = simulate(win.ph, win.g, win.Q, Object.assign({}, S0, { fast: false, els: undefined, spinRps: sp(win) }));
+    let throwX = null, d1 = now.catchDist;
+    if (ok && d1 > 0.5) {
+      const it = optimise(win.ph, win.g, win.Q, Object.assign({}, S0, { spinRps: win.Q.spin > 0 ? win.Q.spin : null, lockSpin: true })); let st;
+      while (!(st = it.next()).done) yield { evals: total, total, best: shown, stage: 'throw' };
+      if (st.value.catchDist < d1 - 0.15) { const x = st.value.x; throwX = { throwKmh: x.throwKmh, tilt: x.tilt, elev: x.elev, aim: x.aim }; d1 = st.value.catchDist; }
     }
-    return { P: res.x, throw: throwX, before: first, after: res.cur, evals, keys: vars.map(v => v[0]) };
+    return { P: win.Q, throw: throwX, improved: ok, scoreBefore: firstScore, scoreAfter: score1, catchAfter: d1, evals, keys: vars.map(v => v[0]).concat(S0.lockTarget ? ['thick'] : []) };
   }
   function runTune(E, P0, S0) { const g = tuneShape(E, P0, S0); let s; do { s = g.next(); } while (!s.done); return s.value; }
 
@@ -2622,13 +2620,14 @@ $('dl').onclick = async () => {
   } finally { $('dl').disabled = false; $('dl').textContent = 'Download STL'; }
 };
 
-// ---------- tune the boomerang: keep the throw, adjust the shape ----------
+// ---------- tune the boomerang: raise the flight rating by adjusting the shape ----------
 const TUNEUI = { running: false, open: false, mode: 'tuned', mine: null, tuned: null, keys: [], mineM: null, tunedM: null };
-const TUNE_LABEL = { throwKmh: 'Throw speed', tilt: 'Lay-over', elev: 'Throw angle', aim: 'Angle off the wind', thick: 'Thickness', tipThin: 'Thinner toward tips', length: 'Arm length', width: 'Arm width', angle: 'Elbow angle', asym: 'Dingle arm length', sweep: 'Blade sweep', swirl: 'Swirl', sideCurve: 'Side curve', reach: 'Arm reach' };
+const TUNE_LABEL = { throwKmh: 'Throw speed', tilt: 'Lay-over', elev: 'Throw angle', aim: 'Angle off the wind', thick: 'Thickness', tipThin: 'Thinner toward tips', te: 'Trailing bevel', length: 'Arm length', width: 'Arm width', angle: 'Elbow angle', asym: 'Dingle arm length', sweep: 'Blade sweep', swirl: 'Swirl', sideCurve: 'Side curve', reach: 'Arm reach' };
 function tuneWhy(k, up) {
-  if (['throwKmh', 'tilt', 'elev', 'aim'].includes(k)) return 'A small change to your throw, to finish what the shape alone couldn’t quite do.';
+  if (['throwKmh', 'tilt', 'elev', 'aim'].includes(k)) return 'The throw that suits the new shape best.';
   return ({
     thick: up ? 'Heavier for the same wing area, so it turns a wider circle.' : 'Lighter for its wing area, so it turns a tighter circle and comes back sooner.',
+    te: up ? 'A longer back bevel, which lifts less.' : 'A shorter back bevel, which lifts more. Long ones stopped the early prints flying.',
     tipThin: up ? 'Less weight out at the tips, so it turns more readily.' : 'More weight out at the tips: steadier, with a wider circle.',
     length: up ? 'More wing out where the arms move fastest, for more lift from the spin.' : 'A smaller boomerang turns a quicker, tighter loop.',
     width: up ? 'More wing area, so more lift for its weight.' : 'Less wing area, so less lift for its weight.',
@@ -2654,19 +2653,20 @@ async function tuneBoomerang(again) {
   TUNEUI.running = OPT.running = true;
   setGroup('throw'); $('perfectNote').textContent = '';
   const mine = JSON.parse(JSON.stringify(P));
-  const gen = window.BoomSim.tuneShape(E, mine, Object.assign(simSettings(), { lockThick: lockOn }));
+  const gen = window.BoomSim.tuneShape(E, mine, Object.assign(simSettings(), { lockTarget: lockOn ? P.target : 0 }));
   let st, t0 = performance.now();
   do {
     st = gen.next();
     if (!st.done) {
-      $('simInfo').innerHTML = `<b>Tuning the boomerang to your throw…</b><span>Trying shape ${st.value.evals} of about ${st.value.total}. Your throw, wind and height stay as they are.</span><div class="pbar"><i style="width:${Math.min(100, st.value.evals / st.value.total * 100)}%"></i></div>`;
+      $('simInfo').innerHTML = `<b>${st.value.stage === 'throw' ? 'Finding the throw that suits it…' : 'Tuning the boomerang…'}</b><span>${st.value.stage === 'throw' ? 'The shape is done.' : `Testing shape ${Math.max(1, st.value.evals)} of about ${st.value.total} against ordinary throws.`} Best rating so far: ${st.value.best.toFixed(0)}%.</span><div class="pbar"><i style="width:${Math.min(100, st.value.evals / st.value.total * 100)}%"></i></div>`;
       if (performance.now() - t0 > 30) { await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); }
     }
   } while (!st.done);
   TUNEUI.running = OPT.running = false;
   const orig = original || mine;
   TUNEUI.mine = orig; TUNEUI.tuned = Object.assign({}, mine, st.value.P, st.value.throw || {});
-  TUNEUI.keys = st.value.keys.concat(['throwKmh', 'tilt', 'elev', 'aim']);
+  TUNEUI.rateMine = original ? TUNEUI.rateMine : st.value.scoreBefore; TUNEUI.rateTuned = st.value.scoreAfter; TUNEUI.gain = st.value.improved;
+  TUNEUI.keys = [...new Set((original ? TUNEUI.keys : []).concat(st.value.keys))].filter(k => !['throwKmh', 'tilt', 'elev', 'aim'].includes(k)).concat(['throwKmh', 'tilt', 'elev', 'aim']);
   TUNEUI.mineM = designMetrics(orig); TUNEUI.tunedM = designMetrics(TUNEUI.tuned);
   TUNEUI.open = true; showTuned('tuned');
   $('tuneBox').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
@@ -2677,15 +2677,17 @@ function renderTune() {
   const box = $('tuneBox'), a = TUNEUI.mine, b = TUNEUI.tuned, ma = TUNEUI.mineM, mb = TUNEUI.tunedM;
   const snapV = (k, v) => { const st = +(($('s_' + k) || {}).step || 0.01); return +(Math.round(v / st) * st).toFixed(4); };
   const rows = TUNEUI.keys.filter(k => Math.abs(b[k] - a[k]) > 1e-6).map(k => `<li><b>${TUNE_LABEL[k] || k}</b> <span class="chg">${FMT[k] ? FMT[k](snapV(k, +a[k])) : a[k]} → ${FMT[k] ? FMT[k](snapV(k, +b[k])) : b[k]}</span><small>${tuneWhy(k, b[k] > a[k])}</small></li>`).join('');
-  const better = mb.d < ma.d - 0.05, thr = ['throwKmh', 'tilt', 'elev', 'aim'].some(k => Math.abs(b[k] - a[k]) > 1e-6);
-  box.innerHTML = `<h2>${rows ? (mb.d < 0.6 ? 'Tuned to come back to your hands' : better ? 'Closer, but not all the way' : 'Closest the shape can get') : 'Your design already suits this throw'}</h2>
-    <p class="cmp"><span><b>${ma.d.toFixed(1)} m</b> from your hands now</span><span>→</span><span><b>${mb.d.toFixed(1)} m</b> tuned</span></p>
+  const thr = ['throwKmh', 'tilt', 'elev', 'aim'].some(k => Math.abs(b[k] - a[k]) > 1e-6), ra = TUNEUI.rateMine, rb = TUNEUI.rateTuned;
+  const tag = r => { const [w, col] = rateWord(r); return `<b style="color:${col}">${w} ${r.toFixed(0)}%</b>`; };
+  box.innerHTML = `<h2>${rows ? (TUNEUI.gain ? 'Better flight rating' : 'No more to gain from tuning') : 'Tuning can’t beat your design'}</h2>
+    <p class="cmp">${rows ? `<span>${tag(ra)} yours</span><span>→</span><span>${tag(rb)} tuned</span>` : `<span>${tag(ra)} flight rating</span>`}</p>
+    ${rows ? `<p class="note" style="margin:4px 0">${thr ? 'With the throw below, it' : 'With your current throw, it'} passes ${mb.d.toFixed(1)} m from your hands (yours: ${ma.d.toFixed(1)} m).</p>` : `<p class="note" style="margin:4px 0">No nearby size, width or angle scored higher, so nothing has changed.${ra < 5 ? ' This shape is hard to get back; a standard shape will do better.' : ''} To improve your throw instead, use Perfect throw.</p>`}
     ${rows ? `<ul class="chglist">${rows}</ul>
     <p class="note" style="margin:6px 0">Circle ${ma.D.toFixed(1)} → ${mb.D.toFixed(1)} m · mass ${ma.mass.toFixed(0)} → ${mb.mass.toFixed(0)} g</p>
     <div class="seg" role="group" aria-label="Compare designs"><button id="tuneMine" aria-pressed="${TUNEUI.mode === 'mine'}">Show mine</button><button id="tuneTuned" aria-pressed="${TUNEUI.mode === 'tuned'}">Show tuned</button></div>
-    <div class="row"><button class="btn go2" id="tuneKeep">Keep tuned</button><button class="btn" id="tuneDiscard">Back to mine</button>${mb.d > 0.3 ? '<button class="btn" id="tuneAgain">Tune again</button>' : ''}</div>` :
+    <div class="row"><button class="btn go2" id="tuneKeep">Keep tuned</button><button class="btn" id="tuneDiscard">Back to mine</button>${TUNEUI.gain ? '<button class="btn" id="tuneAgain">Tune again</button>' : ''}</div>` :
     `<div class="row"><button class="btn" id="tuneDiscard">Close</button></div>`}
-    <p class="note" style="margin:4px 0 0">${thr ? 'The shape changed first; the shape alone couldn’t quite get it back, so your throw has a small nudge too (shown above).' : 'Only the shape changed: thickness, size, arm width and angle (or blade sweep).'} The section, undercut and material are untouched.${mb.d > 0.6 && P.wind > 2.3 ? ' Today’s wind is strong for a boomerang: try a calmer moment.' : ''} It's the simulator's best guess, so test-throw it.</p>`;
+    ${rows ? `<p class="note" style="margin:4px 0 0">The rating counts how many of 81 ordinary throws come back, so it doesn't depend on one lucky throw.${thr ? ' The throw was then set to suit the new shape.' : ''}${P.wind > 2.3 ? ' Today’s wind is strong for a boomerang: try a calmer moment.' : ''} It's the simulator's best guess, so test-throw it.</p>` : ''}`;
   box.hidden = false;
 }
 document.addEventListener('click', e => {
