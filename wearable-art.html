@@ -1411,7 +1411,7 @@ function adopt(d){
   P=Object.assign({},JSON.parse(JSON.stringify(DEFAULTS)),keep,d);
   P.pieces=DEFAULTS.pieces.map(function(q,i){ return Object.assign({},q,ps[i]||{}); });
   delete P.fast; if(!Array.isArray(P.bed)||P.bed.length!==3) P.bed=keep.bed;
-  if(!/^#[0-9a-f]{6}$/i.test(P.colour)) P.colour=DEFAULTS.colour;
+  P.colour=normCol(P.colour,DEFAULTS.colour); P.metal=normCol(P.metal,DEFAULTS.metal);
   P.tiers=clamp(Math.round(P.tiers)||1,1,3); P.sel=clamp(Math.round(P.sel)||0,0,2);
 }
 
@@ -1523,7 +1523,7 @@ function statsPanel(){
 }
 
 /* ================= WEBGL ================= */
-var gl, prog, plateProg, photoProg, shadeProg, quadBuf, TEX={}, buf, nbuf, vcount, plateBuf, lineBuf, tintBuf, lineN=0, lineFor=-1, drawn='', shown=null;
+var hasStencil=false, gl, prog, plateProg, photoProg, shadeProg, quadBuf, TEX={}, buf, nbuf, vcount, plateBuf, lineBuf, tintBuf, lineN=0, lineFor=-1, drawn='', shown=null;
 var cam={yaw:0.35, pitch:0.12, dist:1.55, lift:-0.04};   /* a touch low, clear of the badges */
 var ZMIN=0.3, ZMAX=9;
 function zoom(f){ if(view==='model') mcam.zoom=clamp(mcam.zoom/f,0.5,6); else cam.dist=Math.max(ZMIN,Math.min(ZMAX,cam.dist*f)); }
@@ -1572,13 +1572,14 @@ function initGL(){
     'attribute vec3 aPos;attribute float aTint;uniform mat4 uMVP;uniform vec2 uSw;uniform vec3 uPiv;uniform vec4 uCast;uniform vec2 uJit;uniform vec4 uMap;varying vec2 vU;'+
     'void main(){vec3 p=aPos;if(aTint<1.5){p-=uPiv;p=vec3(uSw.x*p.x-uSw.y*p.y,uSw.y*p.x+uSw.x*p.y,p.z)+uPiv;}'+
     'float t=max(uCast.x-p.y,0.0)*uCast.w+uCast.x*(1.0-uCast.w);p.x+=t*uCast.y+uJit.x;p.z+=t*uCast.z+uJit.y;p.y=uCast.x;'+
-    'vU=vec2((p.x-uMap.x)*uMap.z,(uMap.y-p.z)*uMap.w);gl_Position=uMVP*vec4(p,1.0);}',
+    'vU=vec2((p.x-uMap.x)*uMap.z,(uMap.y-p.z)*uMap.w);gl_Position=uMVP*vec4(p,1.0);gl_Position.z=0.0;}',
     'precision mediump float;varying vec2 vU;uniform sampler2D uTex;uniform vec3 uShade;'+
     'void main(){vec3 c=texture2D(uTex,vU).rgb;float w=smoothstep(0.955,0.995,min(c.r,min(c.g,c.b)));'+
     'if(vU.x<0.0||vU.x>1.0||vU.y<0.0||vU.y>1.0)w=1.0;gl_FragColor=vec4(mix(uShade,vec3(1.0),w),1.0);}'
   );
   quadBuf=gl.createBuffer();
   tintBuf=gl.createBuffer(); lineBuf=gl.createBuffer(); buf=gl.createBuffer(); nbuf=gl.createBuffer(); plateBuf=gl.createBuffer();
+  hasStencil=!!(gl.getContextAttributes()||{}).stencil;
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   bindDrag(cv);
@@ -1590,7 +1591,9 @@ function mk(vs,fs){
   var p=gl.createProgram();
   gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));
   gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));
+  ['aPos','aNrm','aTint','aUV'].forEach(function(n,i){ gl.bindAttribLocation(p,i,n); });   /* the same slots in every program, on every graphics card */
   gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
   return p;
 }
 function upload(m){
@@ -1754,7 +1757,7 @@ function sceneModel(w,h){
     gl.drawArrays(gl.TRIANGLES,0,6);
     gl.disableVertexAttribArray(qu);
     /* shadow */
-    var ear=M.kind==='ear', N=ear?14:12, blur=ear?1.5:0.75, depth=ear?0.62:0.52, per=Math.pow(depth,1/N);
+    var ear=M.kind==='ear', N=ear?26:22, blur=ear?1.5:0.75, depth=ear?0.66:0.56, per=Math.pow(depth,1/N), st=hasStencil&&!window.WEARABLE_NO_STENCIL;
     gl.useProgram(shadeProg);
     var sa=gl.getAttribLocation(shadeProg,'aPos'), stn=gl.getAttribLocation(shadeProg,'aTint');
     gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.enableVertexAttribArray(sa); gl.vertexAttribPointer(sa,3,gl.FLOAT,false,0,0);
@@ -1766,17 +1769,20 @@ function sceneModel(w,h){
     gl.uniform4f(gl.getUniformLocation(shadeProg,'uMap'),x0,z0,1/(x1-x0),1/(z0-z1));
     gl.uniform3f(gl.getUniformLocation(shadeProg,'uShade'),per*1.0,per*0.985,per*0.975);
     gl.uniform1i(gl.getUniformLocation(shadeProg,'uTex'),0);
-    gl.enable(gl.STENCIL_TEST); gl.blendFunc(gl.DST_COLOR,gl.ZERO);
+    /* each pass may darken a pixel once only. A stencil does that; without one, every shadow point sits at one depth and only the first to arrive is kept */
+    gl.blendFunc(gl.DST_COLOR,gl.ZERO);
+    if(st) gl.enable(gl.STENCIL_TEST); else { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); }
     for(i=0;i<N;i++){
       var a=i*2.39996, rr=blur*Math.sqrt((i+0.5)/N);
-      gl.clear(gl.STENCIL_BUFFER_BIT); gl.stencilFunc(gl.NOTEQUAL,1,255); gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);
+      if(st){ gl.clear(gl.STENCIL_BUFFER_BIT); gl.stencilFunc(gl.NOTEQUAL,1,255); gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE); } else gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.uniform2f(gl.getUniformLocation(shadeProg,'uJit'),rr*Math.cos(a),rr*Math.sin(a));
       gl.drawArrays(gl.TRIANGLES,0,vcount);
     }
     gl.disable(gl.STENCIL_TEST); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.disableVertexAttribArray(stn);
-    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.clear(gl.DEPTH_BUFFER_BIT);
   }
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.STENCIL_TEST); gl.colorMask(true,true,true,true);
   gl.useProgram(prog);
   gl.uniformMatrix4fv(gl.getUniformLocation(prog,'uMVP'),false,MVP);
   gl.uniformMatrix4fv(gl.getUniformLocation(prog,'uRot'),false,new Float32Array(Rm));
@@ -1815,7 +1821,17 @@ function thumb(d,w,h,bed,c0){
   cv.width=ow; cv.height=oh; if(keep){ upload(keep); VST=kst; } drawn='';
   return url;
 }
-function hex(h){return [parseInt(h.substr(1,2),16)/255, parseInt(h.substr(3,2),16)/255, parseInt(h.substr(5,2),16)/255];}
+/* a colour picker can hand back #rgb, #rrggbbaa or a colour() value: bring them all home to #rrggbb */
+function normCol(v,fallback){
+  v=String(v||'').trim().toLowerCase();
+  if(/^#[0-9a-f]{6}$/.test(v)) return v;
+  if(/^#[0-9a-f]{8}$/.test(v)) return v.slice(0,7);
+  if(/^#[0-9a-f]{3,4}$/.test(v)) return '#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3];
+  try{ var c=document.createElement('canvas'); c.width=c.height=1; var x=c.getContext('2d'); x.fillStyle='#000'; x.fillStyle=v; x.fillRect(0,0,1,1);
+    var d=x.getImageData(0,0,1,1).data; return '#'+[d[0],d[1],d[2]].map(function(n){ return (n<16?'0':'')+n.toString(16); }).join(''); }catch(e){}
+  return fallback;
+}
+function hex(h){ h=normCol(h,'#e9e4d6'); return [parseInt(h.substr(1,2),16)/255, parseInt(h.substr(3,2),16)/255, parseInt(h.substr(5,2),16)/255]; }
 
 function bindDrag(cv){
   var down=false,lx=0,ly=0,pd=0;
@@ -1990,11 +2006,11 @@ function boot(){
 
   $('swatches').innerHTML=COLS.map(function(c){return '<button class="sw" data-c="'+c+'" style="background:'+c+'" aria-label="Filament colour '+c+'"></button>';}).join('')+
     '<label class="sw custom" id="colWrap" title="Pick any colour"><input type="color" id="colPick" aria-label="Custom filament colour"></label><span class="val" id="colHex"></span>';
-  $('colPick').addEventListener('input',function(){ P.colour=this.value; showOver=false; $('vOver').classList.remove('on'); paint(); });
-  $('colPick').addEventListener('change',function(){ P.colour=this.value; paint(); commit(); });
+  $('colPick').addEventListener('input',function(){ P.colour=normCol(this.value,P.colour); showOver=false; $('vOver').classList.remove('on'); paint(); });
+  $('colPick').addEventListener('change',function(){ P.colour=normCol(this.value,P.colour); paint(); commit(); });
   $('swatch2').innerHTML=METALS.map(function(c,i){return '<button class="sw" data-c="'+c+'" style="background:'+c+'" aria-label="'+['Gold','Silver','Rose gold','Black'][i]+' findings"></button>';}).join('');
-  $('swatches').addEventListener('click',function(e){ var s=e.target.closest('.sw'); if(!s)return; P.colour=s.getAttribute('data-c'); showOver=false; $('vOver').classList.remove('on'); paint(); commit(); });
-  $('swatch2').addEventListener('click',function(e){ var s=e.target.closest('.sw'); if(!s)return; P.metal=s.getAttribute('data-c'); paint(); commit(); });
+  $('swatches').addEventListener('click',function(e){ var s=e.target.closest('.sw[data-c]'); if(!s)return; P.colour=s.getAttribute('data-c'); showOver=false; $('vOver').classList.remove('on'); paint(); commit(); });
+  $('swatch2').addEventListener('click',function(e){ var s=e.target.closest('.sw[data-c]'); if(!s)return; P.metal=s.getAttribute('data-c'); paint(); commit(); });
 
   $('dlStl').addEventListener('click',function(){ rebuild(); if(model&&WT.ok) printFile(P,'stl'); });
   $('dl3mf').addEventListener('click',function(){ rebuild(); if(model&&WT.ok) printFile(P,'3mf'); });
