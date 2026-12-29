@@ -43,7 +43,7 @@ h1 .fly{color:var(--terra);font-style:italic}
 </header>
 
 <style>
-.crafts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.crafts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px}
 @media(max-width:1100px){.crafts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.crafts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .crafts button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;min-height:56px}
@@ -389,6 +389,27 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       plain: { name: 'Plain pipe (test)', p: { D: 92, len: 52, wall: 0.8, rimT: 1, rimLen: 20 } }
     }
   };
+  CRAFTS.critter = {
+    name: 'Creatures and gliders', sub: 'Shaped like the real thing', bedKeys: ['span'],
+    modes: [
+      { k: 'kind', label: 'Which one', def: 0, hide: 1, opts: [[0, 'Swallow'], [1, 'Eagle'], [2, 'Bat'], [3, 'Butterfly'], [4, 'Dragonfly'], [5, 'Hang glider'], [6, 'Lilienthal']] },
+      { k: 'detail', label: 'Raised detail', def: 1, opts: [[1, 'On'], [0, 'Off']] }
+    ],
+    sliders: [
+      S('span', 'Wingspan', 140, 254, 2, 230, 'mm', '', []),
+      S('len', 'Body length', 80, 125, 1, 100, '%', 'Stretches or shortens it nose to tail.', []),
+      S('depth', 'Body depth', 0, 8, 0.5, 4, 'mm', 'How far the sculpted body stands up from the wings. A deeper body puts weight forward.', []),
+      S('sheet', 'Wing thickness', 0.4, 1.2, 0.05, 0.6, 'mm', 'Thinner is lighter and slower.', [[0.95, 1.2]]),
+      S('wingsUp', 'Wings lifted', 0, 40, 1, 14, '°', 'Fold the wings up along the printed lines. Keeps it level.', [[0, 5]]),
+      S('tilt', 'Tail or back edge tilted up', 0, 25, 1, 8, '°', 'The up-trim that holds the nose up. Too much and it climbs, stalls and drops.', [[0, 1], [14, 25]]),
+      S('noseW', 'Added nose weight', 0, 30, 0.1, 0, 'g', 'Blu Tack or a small coin under the head. A 5c coin is 2.8 g.', [])
+    ],
+    styles: {
+      swallow: { name: 'Swallow', p: { kind: 0, tilt: 3 } }, eagle: { name: 'Eagle', p: { kind: 1, span: 250, tilt: 3 } }, bat: { name: 'Bat', p: { kind: 2, span: 240, wingsUp: 10 } },
+      butterfly: { name: 'Butterfly', p: { kind: 3, span: 200, wingsUp: 22, depth: 3 } }, dragonfly: { name: 'Dragonfly', p: { kind: 4, span: 220, depth: 3, wingsUp: 8 } },
+      hang: { name: 'Hang glider', p: { kind: 5, span: 250, wingsUp: 8 } }, lilienthal: { name: 'Lilienthal glider', p: { kind: 6, span: 240, wingsUp: 10, tilt: 6 } }
+    }
+  };
   const GALLERY = [
     { name: 'Backyard classic', craft: 'disc', style: 'classic', line: 'A steady catch disc that prints upside down, no supports.' },
     { name: 'Long glider ring', craft: 'ring', style: 'glide', line: 'Thin blade with a trim lip. Flat, far and fast.' },
@@ -396,13 +417,13 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     { name: 'Swept jet', craft: 'plane', style: 'jet', line: 'Swept wing and a tall fin. Likes a firmer throw.' },
     { name: 'Classic dart', craft: 'paper', style: 'dart', line: 'One printed sheet. Fold on the lines and throw.' },
     { name: 'Stingray', craft: 'paper', style: 'ray', line: 'Wide and slow, for gentle indoor glides.' },
-    { group: 'nature', name: 'Swift wing', craft: 'plane', style: 'swift', line: 'A bird outline: full near the body, raked back at the tips.' },
-    { group: 'nature', name: 'Bat wing', craft: 'plane', style: 'bat', line: 'Scalloped back edge between the fingers, like a bat.' },
-    { group: 'nature', name: 'Eagle', craft: 'plane', style: 'eagle', line: 'Broad wings with feather fingers at the tips.' },
-    { group: 'nature', name: 'Butterfly', craft: 'plane', style: 'butterfly', line: 'Two lobes each side, like a fore and hind wing.' },
-    { group: 'nature', name: 'Dragonfly', craft: 'plane', style: 'dragonfly', line: 'Two pairs of long narrow wings, one behind the other.' },
-    { group: 'nature', name: 'Lilienthal glider', craft: 'plane', style: 'lilienthal', line: 'After Otto Lilienthal\'s fan-shaped glider wings of the 1890s.' },
-    { group: 'nature', name: 'Hang glider', craft: 'plane', style: 'hang', line: 'A swept kite wing with a billowing sail.' },
+    { group: 'nature', name: 'Swallow', craft: 'critter', style: 'swallow', line: 'A whole bird in one print: head, swept wings and forked tail.' },
+    { group: 'nature', name: 'Eagle', craft: 'critter', style: 'eagle', line: 'Broad wings with finger feathers and a fan tail.' },
+    { group: 'nature', name: 'Bat', craft: 'critter', style: 'bat', line: 'Ears, finger bones and a scalloped wing membrane.' },
+    { group: 'nature', name: 'Butterfly', craft: 'critter', style: 'butterfly', line: 'Fore and hind wings with raised veins.' },
+    { group: 'nature', name: 'Dragonfly', craft: 'critter', style: 'dragonfly', line: 'Two pairs of wings on a long segmented body.' },
+    { group: 'nature', name: 'Hang glider', craft: 'critter', style: 'hang', line: 'A kite sail with a pilot hanging underneath.' },
+    { group: 'nature', name: 'Lilienthal glider', craft: 'critter', style: 'lilienthal', line: 'Otto Lilienthal\'s fan wings and tail, with the pilot hanging below.' },
     { group: 'nature', name: 'Leonardo\'s wing', craft: 'plane', style: 'leo', line: 'After Leonardo da Vinci\'s bat-like wing sketches, with raised ribs.' },
     { group: 'new', name: 'Flying tube', craft: 'tube', style: 'classic', line: 'A ring wing thrown like a football.' },
     { group: 'new', name: 'Biplane', craft: 'plane', style: 'biplane', line: 'Two layers of wing: twice the lift on the same span.' },
@@ -1100,7 +1121,178 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     };
   }
 
+  /* =====================================================================================
+     CRAFT 6 — CREATURES AND GLIDERS: one free-form sheet shaped like the real thing, with a sculpted body,
+     raised detail and fold lines. Outlines are drawn as points (x: nose 0 to tail 1, y: centre 0 to wing tip 1).
+     ===================================================================================== */
+  function smoothPath(pts, n) {
+    const o = [], q = i => pts[Math.max(0, Math.min(pts.length - 1, i))];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = q(i - 1), p1 = q(i), p2 = q(i + 1), p3 = q(i + 2);
+      for (let s = 0; s < n; s++) { const u = s / n, u2 = u * u, u3 = u2 * u; o.push([0, 1].map(d => 0.5 * (2 * p1[d] + (p2[d] - p0[d]) * u + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * u2 + (3 * p1[d] - p0[d] - 3 * p2[d] + p3[d]) * u3))); }
+    }
+    o.push(pts[pts.length - 1].slice()); return o;
+  }
+  function polySD(P) {
+    const n = P.length;
+    return (x, y) => {
+      let d = 1e18, ins = false;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const ax = P[j][0], ay = P[j][1], ex = P[i][0] - ax, ey = P[i][1] - ay, wx = x - ax, wy = y - ay, t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey || 1), 0, 1), dx = wx - ex * t, dy = wy - ey * t, q = dx * dx + dy * dy;
+        if (q < d) d = q; if ((ay > y) !== (P[i][1] > y) && x < ax + (y - ay) * ex / ey) ins = !ins;
+      }
+      return (ins ? 1 : -1) * Math.sqrt(d);
+    };
+  }
+  /* a sheet of any outline: walk a grid, keep what is inside the outline, and give every point its own height */
+  function fieldMesh(xs, ys, F, hf) {
+    const nx = xs.length, ny = ys.length, f = new Float32Array(nx * ny), mid = (ny - 1) / 2;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if (j < mid) { f[j * nx + i] = NaN; continue; } const v = F(xs[i], ys[j]); f[j * nx + i] = v === 0 ? 1e-6 : v; }
+    for (let j = 0; j < mid; j++) for (let i = 0; i < nx; i++) f[j * nx + i] = f[(ny - 1 - j) * nx + i];
+    const m = new Mesh(), cache = new Map(), cells = []; let V = 0, Mx = 0, A = 0;
+    const vert = (key, x, y) => { let q = cache.get(key); if (!q) { q = [x, y, Math.max(0.25, hf(x, y))]; cache.set(key, q); } return q; };
+    const corner = (i, j) => vert(j * nx + i, xs[i], ys[j]);
+    const cross = (i, j, dir) => { const a = f[j * nx + i], b = dir ? f[(j + 1) * nx + i] : f[j * nx + i + 1], t = clamp(a / (a - b), 0.04, 0.96); return dir ? vert(nx * ny + (j * nx + i) * 2 + 1, xs[i], ys[j] + t * (ys[j + 1] - ys[j])) : vert(nx * ny + (j * nx + i) * 2, xs[i] + t * (xs[i + 1] - xs[i]), ys[j]); };
+    const T = p => p, B = p => [p[0], p[1], 0];
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const ins = [f[j * nx + i] > 0, f[j * nx + i + 1] > 0, f[(j + 1) * nx + i + 1] > 0, f[(j + 1) * nx + i] > 0]; if (!ins[0] && !ins[1] && !ins[2] && !ins[3]) continue;
+      const cr = [() => corner(i, j), () => corner(i + 1, j), () => corner(i + 1, j + 1), () => corner(i, j + 1)], ed = [() => cross(i, j, 0), () => cross(i + 1, j, 1), () => cross(i, j + 1, 0), () => cross(i, j, 1)], poly = [], isX = [];
+      for (let k = 0; k < 4; k++) { if (ins[k]) { poly.push(cr[k]()); isX.push(0); } if (ins[k] !== ins[(k + 1) % 4]) { poly.push(ed[k]()); isX.push(1); } }
+      const n = poly.length; let ar = 0, hx = 0, hh = 0;
+      for (let q = 1; q < n - 1; q++) { m.tri(T(poly[0]), T(poly[q]), T(poly[q + 1])); m.tri(B(poly[0]), B(poly[q + 1]), B(poly[q])); }
+      for (let q = 0; q < n; q++) { const a = poly[q], b = poly[(q + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; hx += a[0]; hh += a[2]; if (isX[q] && isX[(q + 1) % n]) m.quad(B(a), B(b), T(b), T(a)); }
+      ar = Math.abs(ar) / 2; const v = ar * hh / n; V += v; Mx += v * hx / n; A += ar; cells.push([hx / n, v]);
+    }
+    return { t: orient(m.t), V, A, cx: Mx / V, cells, f, nx, ny };
+  }
+  const CRIT = [
+    { name: 'Swallow', asp: 0.62, cut: 0.69, ac: 0.085, flap: [0.77, 0, 0.24], eye: [0.07, 0.022],
+      out: [[0, 0], [0.03, 0.02], [0.075, 0.045], [0.125, 0.047], [0.165, 0.04], [0.205, 0.075], [0.245, 0.2], [0.285, 0.4], [0.34, 0.6], [0.43, 0.8], [0.55, 0.95], [0.63, 1], [0.655, 0.97], [0.62, 0.82], [0.575, 0.62], [0.545, 0.42], [0.54, 0.24], [0.575, 0.11], [0.66, 0.065], [0.76, 0.075], [0.88, 0.13], [1, 0.19], [0.985, 0.125], [0.92, 0.055], [0.87, 0]],
+      body: [[0, 0.01, 0], [0.06, 0.04, 0.75], [0.12, 0.043, 0.85], [0.17, 0.035, 0.6], [0.3, 0.06, 1], [0.5, 0.055, 0.85], [0.66, 0.045, 0.4], [0.8, 0.03, 0]],
+      lines: [[[0.4, 0.34], [0.535, 0.3]], [[0.43, 0.5], [0.555, 0.47]], [[0.47, 0.66], [0.585, 0.64]], [[0.53, 0.8], [0.615, 0.79]], [[0.8, 0.03], [0.93, 0.05]], [[0.8, 0.065], [0.96, 0.12]]] },
+    { name: 'Eagle', asp: 0.56, cut: 0.67, ac: 0.085, flap: [0.78, 0, 0.22], eye: [0.075, 0.022],
+      out: [[0, 0], [0.035, 0.022], [0.09, 0.045], [0.15, 0.045], [0.19, 0.06], [0.215, 0.18], [0.205, 0.42], [0.195, 0.68], [0.2, 0.83], [0.18, 0.93], [0.2, 1], [0.25, 0.995], [0.27, 0.9], [0.3, 0.985], [0.345, 0.975], [0.35, 0.885], [0.385, 0.96], [0.43, 0.945], [0.425, 0.86], [0.46, 0.915], [0.505, 0.89], [0.495, 0.8], [0.525, 0.66], [0.535, 0.42], [0.53, 0.2], [0.565, 0.085], [0.66, 0.06], [0.75, 0.085], [0.89, 0.17], [0.975, 0.15], [1, 0.07], [1, 0]],
+      body: [[0, 0.01, 0], [0.06, 0.04, 0.85], [0.13, 0.043, 0.9], [0.18, 0.04, 0.7], [0.32, 0.065, 1], [0.5, 0.06, 0.85], [0.66, 0.045, 0.4], [0.8, 0.03, 0]],
+      lines: [[[0.24, 0.86], [0.225, 0.97]], [[0.3, 0.87], [0.322, 0.955]], [[0.36, 0.85], [0.405, 0.93]], [[0.42, 0.8], [0.48, 0.88]], [[0.36, 0.3], [0.52, 0.28]], [[0.36, 0.5], [0.52, 0.48]], [[0.36, 0.68], [0.51, 0.66]], [[0.8, 0.03], [0.97, 0.05]], [[0.8, 0.07], [0.95, 0.13]]] },
+    { name: 'Bat', asp: 0.5, cut: 9, ac: 0.1, flap: [0.7, 0.14, 0.62], eye: [0.065, 0.025],
+      out: [[0.02, 0], [0.02, 0.02], [-0.03, 0.045], [0.035, 0.065], [0.1, 0.06], [0.15, 0.05], [0.175, 0.09], [0.15, 0.25], [0.105, 0.4], [0.06, 0.435], [0.115, 0.47], [0.2, 0.68], [0.33, 0.9], [0.44, 1], [0.475, 0.97], [0.5, 0.88], [0.62, 0.8], [0.655, 0.765], [0.6, 0.63], [0.75, 0.54], [0.785, 0.5], [0.7, 0.36], [0.85, 0.19], [0.885, 0.15], [0.84, 0.075], [0.95, 0.03], [0.975, 0]],
+      body: [[0.02, 0.01, 0], [0.07, 0.045, 0.8], [0.13, 0.045, 0.8], [0.17, 0.045, 0.7], [0.3, 0.075, 1], [0.48, 0.07, 0.9], [0.62, 0.05, 0.5], [0.76, 0.03, 0]],
+      lines: [[[0.2, 0.1], [0.16, 0.26], [0.115, 0.415]], [[0.115, 0.43], [0.24, 0.72], [0.425, 0.965]], [[0.115, 0.43], [0.36, 0.62], [0.625, 0.775]], [[0.115, 0.43], [0.42, 0.5], [0.755, 0.515]], [[0.6, 0.085], [0.74, 0.13], [0.86, 0.16]]] },
+    { name: 'Butterfly', asp: 0.7, cut: 9, ac: 0.07, flap: [0.84, 0.1, 0.62], eye: [0.14, 0.02],
+      out: [[0.11, 0], [0.12, 0.025], [0.16, 0.04], [0.2, 0.045], [0.165, 0.2], [0.11, 0.5], [0.07, 0.8], [0.085, 0.96], [0.16, 1], [0.29, 0.93], [0.4, 0.79], [0.485, 0.63], [0.525, 0.56], [0.59, 0.64], [0.73, 0.66], [0.86, 0.56], [0.95, 0.4], [1, 0.24], [0.96, 0.13], [0.86, 0.085], [0.76, 0.05], [0.84, 0.035], [0.88, 0]],
+      body: [[0.11, 0.01, 0], [0.15, 0.03, 0.7], [0.22, 0.04, 1], [0.4, 0.04, 1], [0.55, 0.035, 0.8], [0.75, 0.03, 0.6], [0.88, 0.015, 0]],
+      lines: [[[0.24, 0.07], [0.13, 0.5], [0.105, 0.76]], [[0.24, 0.07], [0.19, 0.6], [0.2, 0.92]], [[0.24, 0.07], [0.3, 0.55], [0.34, 0.83]], [[0.24, 0.07], [0.38, 0.4], [0.455, 0.62]], [[0.5, 0.07], [0.62, 0.35], [0.7, 0.6]], [[0.5, 0.07], [0.72, 0.3], [0.86, 0.48]], [[0.5, 0.07], [0.76, 0.17], [0.94, 0.27]]], dots: [[0.2, 0.8, 0.035], [0.78, 0.44, 0.03]] },
+    { name: 'Dragonfly', asp: 0.82, cut: 9, ac: 0.075, flap: [0.33, 0.18, 0.99], eye: [0.035, 0.03],
+      out: [[0, 0], [0.012, 0.03], [0.04, 0.052], [0.07, 0.045], [0.095, 0.035], [0.13, 0.055], [0.12, 0.2], [0.1, 0.5], [0.09, 0.8], [0.105, 0.95], [0.15, 1], [0.195, 0.96], [0.215, 0.75], [0.21, 0.4], [0.205, 0.16], [0.225, 0.075], [0.25, 0.16], [0.25, 0.42], [0.26, 0.74], [0.285, 0.92], [0.33, 0.965], [0.38, 0.9], [0.4, 0.62], [0.375, 0.32], [0.335, 0.1], [0.37, 0.042], [0.5, 0.036], [0.7, 0.032], [0.9, 0.036], [0.975, 0.04], [1, 0.022], [1, 0]],
+      body: [[0, 0.012, 0], [0.035, 0.045, 0.9], [0.075, 0.04, 0.8], [0.1, 0.03, 0.6], [0.18, 0.05, 1], [0.3, 0.05, 1], [0.38, 0.035, 0.7], [0.6, 0.03, 0.55], [0.9, 0.032, 0.5], [1, 0.02, 0]],
+      lines: [[[0.165, 0.11], [0.135, 0.5], [0.13, 0.93]], [[0.185, 0.11], [0.185, 0.5], [0.175, 0.9]], [[0.29, 0.11], [0.29, 0.5], [0.305, 0.9]], [[0.32, 0.12], [0.355, 0.5], [0.355, 0.85]], [[0.5, -0.026], [0.5, 0.026]], [[0.6, -0.024], [0.6, 0.024]], [[0.7, -0.024], [0.7, 0.024]], [[0.8, -0.025], [0.8, 0.025]], [[0.9, -0.027], [0.9, 0.027]]] },
+    { name: 'Hang glider', asp: 0.62, cut: 9, ac: 0.045, flap: [0.86, 0.06, 0.46], plate: 'hang',
+      out: [[0, 0], [0.02, 0.03], [0.2, 0.28], [0.44, 0.61], [0.66, 0.92], [0.715, 1], [0.745, 0.985], [0.76, 0.86], [0.795, 0.66], [0.845, 0.46], [0.905, 0.27], [0.965, 0.1], [0.995, 0.03], [1, 0]],
+      body: [], lines: [[[0.045, 0.035], [0.4, 0.525], [0.7, 0.94]], [[0.46, 0.07], [0.46, 0.57]], [[0.24, 0.3], [0.9, 0.25]], [[0.42, 0.55], [0.835, 0.47]], [[0.58, 0.78], [0.775, 0.74]]] },
+    { name: 'Lilienthal glider', asp: 0.6, cut: 0.7, ac: 0.045, flap: [0.84, 0, 0.26], plate: 'lili',
+      out: [[0.06, 0], [0.085, 0.035], [0.06, 0.16], [0.03, 0.38], [0.025, 0.62], [0.075, 0.85], [0.19, 0.975], [0.34, 1], [0.475, 0.93], [0.57, 0.78], [0.61, 0.6], [0.625, 0.4], [0.605, 0.2], [0.625, 0.075], [0.68, 0.04], [0.74, 0.035], [0.79, 0.06], [0.83, 0.16], [0.9, 0.22], [0.985, 0.17], [1, 0.07], [0.995, 0]],
+      body: [], lines: [[[0.27, 0.07], [0.07, 0.37]], [[0.27, 0.07], [0.065, 0.62]], [[0.27, 0.07], [0.12, 0.84]], [[0.27, 0.07], [0.25, 0.95]], [[0.27, 0.07], [0.4, 0.92]], [[0.27, 0.07], [0.525, 0.76]], [[0.27, 0.07], [0.575, 0.55]], [[0.27, 0.07], [0.585, 0.3]], [[0.84, 0.05], [0.96, 0.16]]] }
+  ];
+  function buildCritter(p, mat) {
+    const rho = MATS[mat].rho / 1000, kind = clamp(Math.round(p.kind || 0), 0, CRIT.length - 1), K = CRIT[kind], b = p.span, hb = b / 2, L = K.asp * b * (p.len / 100), t = p.sheet, tf = 2, plateOn = !!K.plate;
+    const half = smoothPath(K.out.map(q => [q[0] * L, q[1] * hb]), 5); half[0][1] = 0; half[half.length - 1][1] = 0;
+    const poly = half.concat(half.slice(1, -1).reverse().map(q => [q[0], -q[1]])), sd = polySD(poly), F = (x, y) => sd(x, Math.abs(y));
+    let xmin = 1e9, xmax = -1e9; for (const q of half) { if (q[0] < xmin) xmin = q[0]; if (q[0] > xmax) xmax = q[0]; }
+    const ac = Math.max(K.ac * hb, plateOn ? tf / 2 + 3 : 6), xcut = K.cut * L, xf = K.flap[0] * L, fa1 = Math.max(K.flap[1] * hb, K.flap[1] > 0 ? ac + 2.5 : 0), fa2 = K.flap[2] * hb, gam = rad(p.wingsUp), du = rad(p.tilt);
+    const inFlap = (x, a) => x > xf && a >= fa1 - 1e-6 && a <= fa2 + 1e-6, inWing = (x, a) => a > ac && x < xcut;
+    const lin = (tab, x, c) => { if (!tab.length || x <= tab[0][0] * L || x >= tab[tab.length - 1][0] * L) return 0; let i = 0; while (tab[i + 1][0] * L < x) i++; const u = (x - tab[i][0] * L) / ((tab[i + 1][0] - tab[i][0]) * L); return lerp(tab[i][c], tab[i + 1][c], u * u * (3 - 2 * u)); };
+    const pad = plateOn ? 0.6 : 0, depth = p.depth;
+    const hAt = (x, y) => {
+      const a = Math.abs(y); let h = t;
+      const w = lin(K.body, x, 1) * hb; if (w > 0 && a < w) h += depth * lin(K.body, x, 2) * Math.pow(1 - (a / w) * (a / w), 0.75);
+      if (pad) h += pad * (1 - clamp((a - tf / 2 - 0.8) / 1.2, 0, 1));
+      if (gam > 0.01 && x < xcut + 2) h = lerp(h, Math.min(h, 0.25), (1 - clamp((Math.abs(a - ac) - 0.6) / 0.8, 0, 1)) * (1 - clamp((x - xcut) / 2, 0, 1)));
+      if (du > 0.01 && a >= fa1 - 2 && a <= fa2 + 2) h = lerp(h, Math.min(h, 0.25), (1 - clamp((Math.abs(x - xf) - 0.6) / 0.8, 0, 1)) * clamp((a - fa1 + 2) / 2, 0, 1) * clamp((fa2 + 2 - a) / 2, 0, 1));
+      return h;
+    };
+    const g = clamp(b / 115, 1.5, 2.2), xs = [], ysH = [0];
+    for (let x = xmin - 2 * g; x <= xmax + 2 * g + 0.01; x += g) xs.push(x); for (let y = g; y <= hb + 2 * g + 0.01; y += g) ysH.push(y);
+    xs.push(xf - 1.4, xf - 0.6, xf + 0.6, xf + 1.4); ysH.push(ac - 1.4, ac - 0.6, ac + 0.6, ac + 1.4);
+    const ux = uniq(xs), uy = uniq(ysH), ys = uy.slice(1).reverse().map(v => -v).concat(uy);
+    const fm = fieldMesh(ux, ys, F, hAt), flat = fm.t;
+    /* folds: tilt the tail or back edge up, then lift the wings */
+    const fold = f => { const cg = Math.cos(gam * f), sg = Math.sin(gam * f), cu = Math.cos(du * f), su = Math.sin(du * f); return (x, y, z) => { const a = Math.abs(y), s = y < 0 ? -1 : 1; let X = x, Z = z; if (du > 0.01 && inFlap(x, a)) { X = xf + (x - xf) * cu - z * su; Z = (x - xf) * su + z * cu; } if (gam > 0.01 && inWing(x, a)) { const d = a - ac; return [X, s * (ac + d * cg - Z * sg), d * sg + Z * cg]; } return [X, y, Z]; }; };
+    /* lifting area and where the lift acts, strip by strip across the span */
+    let S = 0, Wt = 0, Mq = 0, Sf = 0, Mf = 0; const nx = fm.nx, mid = (fm.ny - 1) / 2;
+    for (let j = mid; j < fm.ny - 1; j++) {
+      const dy = ys[j + 1] - ys[j], am = (ys[j] + ys[j + 1]) / 2; let run = -1, k = 0;
+      for (let i = 0; i < nx; i++) {
+        const inside = i < nx - 1 && (fm.f[j * nx + i] > 0 || fm.f[(j + 1) * nx + i] > 0);
+        if (inside && run < 0) run = i; else if (!inside && run >= 0) { const le = ux[run], c = ux[i] - le, w = k === 0 ? 1 : 0.7; S += 2 * c * dy; Wt += 2 * w * c * dy; Mq += 2 * w * c * dy * (le + c / 4); k++; run = -1; }
+        if (inside && inFlap(ux[i], am)) { const dx = ux[i + 1] - ux[i]; Sf += 2 * dx * dy; Mf += 2 * dx * dy * (ux[i] + dx / 2); }
+      }
+    }
+    const cosG = Math.cos(gam), Sp = S * (0.25 + 0.75 * cosG), bp = b * (0.2 + 0.8 * cosG), AR = bp * bp / Sp, a0 = liftSlope(AR), mac = 1.15 * Sp / bp, fac = 0.25, xac = Mq / Wt + (0.22 / (1 + AR * AR / 4)) * mac;
+    /* the hanging pilot (hang glider, Lilienthal): a flat figure the sail slides through */
+    const parts = []; let plateM = 0, plateX = 0, zSail = 0, body = null, zminP = 0;
+    if (plateOn) {
+      const x0 = xmin - (K.plate === 'lili' ? 0.13 * L : 7), x1 = xmax + 7, sh = t + pad + 0.3, kb = sh / 2 + 2.6, hang = K.plate === 'hang';
+      const pl = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 0; i < pts.length - 1; i++) if (x <= pts[i + 1][0]) return lerp(pts[i][1], pts[i + 1][1], (x - pts[i][0]) / Math.max(1e-6, pts[i + 1][0] - pts[i][0])); return pts[pts.length - 1][1]; };
+      const bot = hang ? [[x0, -kb], [0.3 * L - 5, -kb], [0.325 * L, -0.33 * L], [0.325 * L + 6, -0.33 * L], [0.39 * L, -0.27 * L], [0.6 * L, -0.255 * L], [0.88 * L, -0.215 * L], [0.91 * L, -0.215 * L], [0.91 * L + 3, -kb], [x1, -kb]]
+        : [[x0, -kb], [0.22 * L, -kb], [0.24 * L, -0.12 * L], [0.265 * L, -0.46 * L], [0.335 * L, -0.48 * L], [0.35 * L, -0.3 * L], [0.385 * L, -0.46 * L], [0.43 * L, -0.44 * L], [0.44 * L, -0.14 * L], [0.46 * L, -kb], [x1, -kb]];
+      const topP = hang ? [[x0, kb], [0.33 * L, kb], [0.38 * L, kb + 0.11 * L], [0.4 * L, kb + 0.11 * L], [0.45 * L, kb], [x1, kb]] : [[x0, kb], [0.76 * L, kb], [0.86 * L, kb + 0.2 * L], [0.97 * L, kb + 0.2 * L], [x1 - 1, kb], [x1, kb]];
+      const back = hang ? [[0.325 * L + 6, -0.33 * L + 5], [0.42 * L, -0.185 * L], [0.6 * L, -0.185 * L], [0.88 * L, -0.165 * L], [0.91 * L, -0.165 * L]] : null;
+      const sx = []; for (let x = x0; x < x1; x += 1.5) sx.push(x); sx.push(x1); for (const q of bot.concat(topP)) sx.push(q[0]);
+      const nose = x => Math.min(1, 0.35 + 0.65 * Math.sqrt(clamp((x - x0) / 5, 0, 1)), 0.35 + 0.65 * Math.sqrt(clamp((x1 - x) / 5, 0, 1)));
+      const st = uniq(sx).map(x => ({ x, zb: Math.min(-kb * nose(x), pl(bot, x)), zt: Math.max(kb * nose(x), pl(topP, x)) }));
+      const slots = [{ x0: xmin - 0.3, x1: xmax + 0.3, f: () => [-sh / 2, sh / 2] }];
+      if (hang) {
+        const wa0 = 0.325 * L + 9, wa1 = 0.5 * L, wb0 = 0.55 * L, wb1 = 0.9 * L, top = -kb - 0.01;
+        slots.push({ x0: wa0, x1: wa1, f: x => { const lo = pl(back, x) + 0.4; return [Math.min(lo, top - 2.5), top]; } }, { x0: wb0, x1: wb1, f: x => { const lo = pl(back, x) + 0.4; return [Math.min(lo, top - 2.5), top]; } });
+      }
+      body = plate(st, slots, tf); zminP = Math.min.apply(null, body.S.map(s => s.zb)); plateM = body.area * tf * rho; plateX = body.cx; zSail = -sh / 2 + 0.15;
+    }
+    /* raised detail: bones, veins, feather lines, battens. Broken wherever it would cross a fold or run off the sheet */
+    let det = [];
+    if (Math.round(p.detail == null ? 1 : p.detail) === 1) {
+      const items = [], okPt = (x, y) => { const a = Math.abs(y); if (F(x, y) < 1.6) return false; if (gam > 0.01 && x < xcut + 2 && Math.abs(a - ac) < 2) return false; if (du > 0.01 && Math.abs(x - xf) < 2 && a >= fa1 - 2 && a <= fa2 + 2) return false; if (plateOn && a < tf / 2 + 2.4) return false; return true; };
+      for (const sgn of [1, -1]) for (const ln of K.lines || []) {
+        if (sgn < 0 && ln.every(q => Math.abs(q[1]) < 0.05)) continue;
+        const dense = smoothPath(ln.map(q => [q[0] * L, sgn * q[1] * hb]), 8); let cur = [];
+        for (let i = 0; i < dense.length; i++) {
+          const a = dense[i], n2 = i < dense.length - 1 ? Math.max(1, Math.ceil(Math.hypot(dense[i + 1][0] - a[0], dense[i + 1][1] - a[1]) / 1.2)) : 1;
+          for (let k = 0; k < n2; k++) { const u = k / n2, pt = i < dense.length - 1 ? [a[0] + (dense[i + 1][0] - a[0]) * u, a[1] + (dense[i + 1][1] - a[1]) * u] : a; if (okPt(pt[0], pt[1])) cur.push(pt); else { if (cur.length > 2) items.push({ poly: cur, w: 1.3 }); cur = []; } }
+        }
+        if (cur.length > 2) items.push({ poly: cur, w: 1.3 });
+      }
+      const dot = (x, y, r) => { const o = []; for (let i = 0; i < 16; i++) o.push([x + r * Math.cos(i * PI / 8), y + r * Math.sin(i * PI / 8)]); if (okPt(x, y)) items.push({ fill: o, c: [x, y] }); };
+      for (const sgn of [1, -1]) { if (K.eye) dot(K.eye[0] * L, sgn * K.eye[1] * hb, Math.min(Math.max(1.1, 0.011 * b), K.eye[1] * hb - 0.7)); for (const d of K.dots || []) dot(d[0] * L, sgn * d[1] * hb, d[2] * hb); }
+      det = decoTris(items, hAt, -0.2, 0.5);
+    }
+    /* weight, balance and flight numbers */
+    const xn = (plateOn && K.plate === 'lili' ? xmin - 0.13 * L : xmin) + 7, m0 = fm.V * rho + plateM, x0cg = (fm.V * rho * fm.cx + plateM * plateX) / m0, mass = m0 + p.noseW, xcg = (m0 * x0cg + p.noseW * xn) / mass;
+    let Iyy = p.noseW * (xn - xcg) * (xn - xcg) + plateM * ((plateX - xcg) * (plateX - xcg) + L * L / 14); for (const c of fm.cells) Iyy += c[1] * rho * (c[0] - xcg) * (c[0] - xcg);
+    const sm = (xac - xcg) / mac, xT = xac - 0.15 * mac, needNose = clamp(m0 * (x0cg - xT) / (xT - xn), 0, 40), fr = Sf / Math.max(S, 1), xfc = Sf > 0 ? Mf / Sf : xf, tauF = 0.8 * Math.sqrt(fr);
+    const aero = {
+      kind: 'plane', m: mass / 1000, Iyy: Iyy / 1e9, xcg: xcg / 1000, S: Sp / 1e6, mac: mac / 1000, b: bp / 1000, AR,
+      surf: [{ S: Sp / 1e6, a: a0, AR, xle: (xac - fac * mac) / 1000, mac: mac / 1000, inc: 0, fac, clmax: AR < 2.5 ? 0.9 : 0.78, cd0: 0.034, wing: true }],
+      dEps: 0, cd0Body: 0.012 + (plateOn ? 0.03 : 0.008) + 0.002 * depth, elev: { cm: a0 * tauF * du * (xfc - xcg) / mac, dcl: -a0 * tauF * du },
+      xnp: xac / 1000, sm, Vh: 0, Vv: 0, lvb: 0.3, dihEff: p.wingsUp + (plateOn ? 6 : 2)
+    };
+    const up = (x, y, z) => [x, y, z + zSail], toBed = (x, y, z) => [y + hb, xmax - x, z], main = plateOn ? 'Sail' : K.name, viewF = fold(1), vt = moved(flat, viewF);
+    const slide = plateOn ? [0, b * 0.95, 0] : null, anim = t3 => ({ local: f => moved(t3, fold(f)), bed: toBed, fin: plateOn ? up : null, slide, fold: gam > 0.01 || du > 0.01 });
+    parts.push({ name: main, color: [[0.2, 0.3, 0.5], [0.5, 0.36, 0.22], [0.3, 0.26, 0.3], [0.93, 0.55, 0.15], [0.18, 0.55, 0.5], [0.85, 0.3, 0.2], [0.9, 0.84, 0.68]][kind], view: plateOn ? moved(vt, up) : vt, print: moved(flat, toBed), anim: anim(flat) });
+    if (det.length) parts.push({ name: 'Detail', color: [[0.93, 0.9, 0.82], [0.95, 0.9, 0.78], [0.62, 0.5, 0.52], [0.16, 0.13, 0.12], [0.1, 0.2, 0.25], [0.2, 0.2, 0.22], [0.45, 0.3, 0.18]][kind], merge: main, view: plateOn ? moved(moved(det, viewF), up) : moved(det, viewF), print: moved(det, toBed), anim: anim(det) });
+    if (body) { const pb = (x, y, z) => [x, z - zminP, tf / 2 - y]; parts.push({ name: 'Pilot', color: [0.2, 0.2, 0.24], view: body.t, print: moved(body.t, pb), anim: { local: () => body.t, bed: pb } }); }
+    const warn = [];
+    if (sm < 0.02) warn.push('Balance point is too far back: it will flutter or flip. Add weight at the nose (about ' + needNose.toFixed(1) + ' g in total), or deepen the body.');
+    else if (sm > 0.45) warn.push('Very nose-heavy: it will dive. Take some nose weight off or tilt the ' + (K.flap[1] > 0 ? 'back edge' : 'tail') + ' up more.');
+    if (p.tilt < 2 && sm > 0.05) warn.push('With the ' + (K.flap[1] > 0 ? 'back edge' : 'tail') + ' flat nothing holds the nose up, so it dives. Tilt it up a few degrees.');
+    if (p.wingsUp < 4 && !plateOn) warn.push('Flat wings roll off into a turn. Lift them 10° or more.');
+    return {
+      parts, mass, aero, warn, decoNote: '', needNose, marks: { cg: [xcg, 0, (plateOn ? zminP : 0) - 5], np: [xac, 0, (plateOn ? zminP : 0) - 5] },
+      facts: [['Weight', mass.toFixed(1) + ' g'], ['Wing loading', (mass / (Sp / 1e4)).toFixed(1) + ' g per 100 cm²'], ['Wingspan', b.toFixed(0) + ' mm'], ['Safety margin', (100 * sm).toFixed(0) + '%']],
+      note: (plateOn ? 'Two flat parts, no supports. Slide the sail through the pilot, then fold. ' : 'One flat print, sculpted side up, no supports. ') + 'Fold along the thin lines: wings up, then tilt the ' + (K.flap[1] > 0 ? 'back edges' : 'tail') + ' up.'
+    };
+  }
+
   function build(craft, p, mat, deco) {
+    if (craft === 'critter') return buildCritter(p, mat);
     if (craft === 'tube') return buildTube(p, mat);
     return craft === 'disc' ? buildDisc(p, mat, deco) : craft === 'ring' ? buildRing(p, mat, deco) : craft === 'plane' ? buildPlane(p, mat, deco) : buildPaper(p, mat, deco);
   }
@@ -1269,6 +1461,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   const AVG = {
     disc: { V: 14, el: 10, bank: 0, nose: 2, rps: 0, wind: 0, h: 1.4 }, ring: { V: 16, el: 9, bank: 0, nose: 0, rps: 0, wind: 0, h: 1.4 },
     tube: { V: 13, el: 6, bank: 0, nose: 3, rps: 0, wind: 0, h: 1.5 },
+    critter: { V: 8, el: 5, pitch: 0, wind: 0, h: 1.6 },
     plane: { V: 11, el: 5, pitch: 0, wind: 0, h: 1.6 }, paper: { V: 9, el: 8, pitch: 0, wind: 0, h: 1.6 }
   };
   function analyse(craft, model, th) {
@@ -1316,13 +1509,14 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 <script>
 (function () {
   'use strict';
-  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-11', KEY = 'curiosity.ffo.v1';
-  const $ = id => document.getElementById(id), order = ['disc', 'ring', 'plane', 'paper', 'tube'], isSpin = c => c === 'disc' || c === 'ring' || c === 'tube';
+  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-12', KEY = 'curiosity.ffo.v1';
+  const $ = id => document.getElementById(id), order = ['disc', 'ring', 'plane', 'paper', 'tube', 'critter'], hasNose = c => c === 'plane' || c === 'critter', isSpin = c => c === 'disc' || c === 'ring' || c === 'tube';
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const ICON = {
     disc: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="17" cy="17" rx="14" ry="6"/><path d="M3 17v3c0 3.3 6.3 6 14 6s14-2.700 14-6v-3"/></svg>',
     ring: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="17" cy="17" rx="14" ry="7"/><ellipse cx="17" cy="17" rx="9.500" ry="4"/></svg>',
     plane: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M17 3v28M3 15l14-4 14 4-14 1zM11 28l6-2 6 2"/></svg>',
+    critter: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M17 5c1.500 0 2.500 1.500 2.500 3.500 4 .5 9 3 11.500 8-4-1.500-8-1.500-10.500 0L22 27l-5-3-5 3 1.500-10.500c-2.500-1.500-6.500-1.500-10.500 0 2.500-5 7.500-7.500 11.500-8C14.500 6.500 15.500 5 17 5z"/></svg>',
     tube: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="10" cy="17" rx="5" ry="11"/><path d="M10 6h13M10 28h13"/><path d="M23 6c2.8 0 5 4.9 5 11s-2.2 11-5 11"/></svg>',
     paper: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 15 31 5 19 30l-4-10z"/><path d="M15 20 31 5"/></svg>'
   };
@@ -1331,7 +1525,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   function fresh() {
     const st = { v: 1, craft: 'disc', mat: 'pla', bed: 260, hand: 'R', p: {}, th: {}, style: {}, deco: {}, col: {}, safe: true, spin: { disc: 1, ring: 1, tube: 1 } };
     for (const c of order) { const k = Object.keys(C[c].styles)[0]; st.p[c] = DF.styleParams(c, k); st.style[c] = k; st.deco[c] = DF.DECO(); st.th[c] = Object.assign({}, S.AVG[c]); }
-    st.p.plane.noseW = 0; st.p.plane.noseW = +E.build('plane', st.p.plane, 'pla').needNose.toFixed(1);
+    for (const c of ['plane', 'critter']) { st.p[c].noseW = 0; st.p[c].noseW = +E.build(c, st.p[c], 'pla').needNose.toFixed(1); }
     return st;
   }
   function adopt(o) {
@@ -1503,7 +1697,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       const all = model.parts.map(p => ({ tris: p.view, color: p.color })); if (model.marks) all.push(octa(model.marks.cg, 3.2, [0.73, 0.33, 0.18]), octa(model.marks.np, 3.2, [0.17, 0.49, 0.47]));
       SC.box = boxOf(model.parts.map(p => p.view)); SC.list = all.map(m => R3.mesh(m.tris, m.color));
       SC.smoothT = setTimeout(() => { if (view !== 'model') return; R3.clearAll(); SC.list = all.map(m => R3.mesh(m.tris, m.color, smoothNormals(m.tris))); render(); }, 140);
-      if (key !== SC.key) { fly.yaw = st.craft === 'disc' || st.craft === 'ring' ? 0.5 : 0.75; fly.tilt = st.craft === 'paper' ? 0.42 : 0.3; fly.zoom = 1; }
+      if (key !== SC.key) { fly.yaw = st.craft === 'disc' || st.craft === 'ring' ? 0.5 : 0.75; fly.tilt = st.craft === 'paper' ? 0.42 : st.craft === 'critter' ? 0.5 : 0.3; fly.zoom = 1; }
     } else if (view === 'bed') {
       const lay = E.layout(model.parts, st.bed), B = st.bed, ln = [];
       SC.list = model.parts.map((p, i) => R3.mesh(lay.tris[i], p.color));
@@ -1534,7 +1728,8 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     tube: ['Printed standing on its heavy rim', 'Lift it off and tip it on its side', '', '', 'Ready to throw'], paperSolid: ['Printed standing on its back edge, nose up', 'Lift it off and tip it level', '', '', 'Ready to fly: nothing to fold'],
     disc: ['Printed on the bed', 'Lift it off and turn it over', '', '', 'Ready to throw'], ring: ['Printed flat side down', 'Lift it off the bed', '', '', 'Ready to throw'],
     plane: ['Three flat parts on the bed', 'Stand the body up and line up the wing and tail', 'Slide the wing and tail through their slots', 'Fold the wing tips up', 'Ready to fly'],
-    paper: ['One flat sheet on the bed', 'Lift it off and turn it over: the smooth side is the top', '', 'Fold the body, then the wings and back edges', 'Ready to fly']
+    paper: ['One flat sheet on the bed', 'Lift it off and turn it over: the smooth side is the top', '', 'Fold the body, then the wings and back edges', 'Ready to fly'],
+    critter: ['Printed flat, sculpted side up', 'Lift it off the bed', 'Slide the sail through the pilot', 'Lift the wings and tilt the tail or back edges up', 'Ready to fly']
   };
   function render() {
     if (!R3.ok || view === 'flight' || !SC.box) return;
@@ -1678,7 +1873,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const lay = E.layout(model.parts, st.bed);
     $('dlInfo').textContent = model.mass.toFixed(model.mass < 20 ? 1 : 0) + ' g in ' + E.MATS[st.mat].name + ' · ' + (lay.fits ? 'fits' : 'does not fit') + ' a ' + st.bed + ' mm bed';
     $('leg').hidden = !(model.marks && view === 'model'); $('hint').hidden = view === 'flight' || view === 'plan'; $('replay').hidden = view !== 'flight';
-    if (st.craft === 'plane') { $('balRow').hidden = false; $('balNote').textContent = 'Needs about ' + model.needNose.toFixed(1) + ' g on the nose for a safe margin.'; }
+    if (hasNose(st.craft)) { $('balRow').hidden = false; $('balNote').textContent = 'Needs about ' + model.needNose.toFixed(1) + ' g on the nose for a safe margin.'; }
     else if (st.craft === 'paper') { $('balRow').hidden = false; $('balNote').textContent = model.needClip > 0.05 ? 'Needs about ' + model.needClip.toFixed(1) + ' g of clip, or a bigger nose pad.' : 'Balanced by the printed nose pad.'; }
     else $('balRow').hidden = true;
     const isPl = st.craft === 'plane' || st.craft === 'paper'; $('safeRow').hidden = !isPl; $('safeBtn').setAttribute('aria-pressed', st.safe); $('safeBtn').textContent = st.safe ? '✓ Points rounded for safety: on' : '⚠ Safety rounding is off. Tap to turn it back on';
@@ -1702,10 +1897,10 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   function syncSlider(k) { const s = C[st.craft].sliders.find(x => x.k === k), el = $('s-' + k); if (s && el) { el.value = P()[k]; $('s-' + k + '-o').textContent = fmt(s, P()[k]); } }
   function renderCrafts() { $('crafts').innerHTML = order.map(c => '<button data-craft="' + c + '" aria-pressed="' + (c === st.craft) + '">' + ICON[c] + '<span><b>' + esc(C[c].name) + '</b><small>' + esc(C[c].sub) + '</small></span></button>').join(''); }
   function renderStyles() { const ss = C[st.craft].styles; $('styles').innerHTML = Object.keys(ss).filter(k => !ss[k].gal).map(k => '<button class="chip" data-style="' + k + '" aria-pressed="' + (st.style[st.craft] === k) + '">' + esc(ss[k].name) + '</button>').join(''); }
-  const LEAD = { tube: 'A short ring wing with a heavy front rim. Thrown with a spiral, it glides much further than it looks like it should.', disc: 'A disc flies on spin. The rim and where the weight sits decide whether it stays level.', ring: 'A ring is all wing and almost no drag. The small rim lip is what balances it.', plane: 'Three flat prints: body, wing and tail. Weight and balance matter more than looks.', paper: 'A single thin sheet that folds like paper. It is heavier than paper, so it flies faster.' };
+  const LEAD = { tube: 'A short ring wing with a heavy front rim. Thrown with a spiral, it glides much further than it looks like it should.', disc: 'A disc flies on spin. The rim and where the weight sits decide whether it stays level.', ring: 'A ring is all wing and almost no drag. The small rim lip is what balances it.', plane: 'Three flat prints: body, wing and tail. Weight and balance matter more than looks.', paper: 'A single thin sheet that folds like paper. It is heavier than paper, so it flies faster.', critter: 'The whole animal or glider in one flat print: a sculpted body on thin wings that fold up along printed lines. These glide gently, so push them, do not throw them.' };
   function renderSliders() {
     const p = P(); $('shapeLead').textContent = LEAD[st.craft];
-    const modes = (C[st.craft].modes || []).map(m => '<div class="mode"><span>' + esc(m.label) + '</span><div class="seg">' + m.opts.map(q => '<button class="chip" data-mode="' + m.k + '" data-val="' + q[0] + '" aria-pressed="' + (p[m.k] === q[0]) + '">' + esc(q[1]) + '</button>').join('') + '</div></div>').join('');
+    const modes = (C[st.craft].modes || []).filter(m => !m.hide).map(m => '<div class="mode"><span>' + esc(m.label) + '</span><div class="seg">' + m.opts.map(q => '<button class="chip" data-mode="' + m.k + '" data-val="' + q[0] + '" aria-pressed="' + (p[m.k] === q[0]) + '">' + esc(q[1]) + '</button>').join('') + '</div></div>').join('');
     $('sliders').innerHTML = modes + C[st.craft].sliders.filter(s => !s.when || s.when(p)).map(s => { const mx = maxOf(s); if (p[s.k] > mx) p[s.k] = mx; return sliderHTML(s, p[s.k], 's-' + s.k, mx); }).join('');
   }
   /* gallery: each button carries a small picture drawn from the real model */
@@ -1767,6 +1962,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     disc: ['Grip the rim with your thumb on top and fingers curled underneath.', 'Throw backhand, level, and snap the wrist at the end. Spin matters more than power.', 'If it rolls over to one side every time, tilt that edge down a little as you let go.', 'Throw in an open space, away from people, roads and windows. Printed plastic is hard.'],
     ring: ['Hold it like a disc and throw it flat and level, about chest height.', 'Start gently. A balanced ring carries a long way, so give it plenty of open space.', 'Right-handed backhand: if it curves right the lip is too tall, so sand a little off. If it curves left the lip is too short.', 'Never throw it at anyone who is not ready to catch it.'],
     plane: ['Hold the body under the wing, level, nose pointing slightly down.', 'Push it forward smoothly at about walking-to-jogging pace. Do not hurl it.', 'If it swoops up and stalls, add nose weight or throw more gently. If it dives, take weight off.', 'If it turns one way, twist the trailing edge of the opposite wing tip down a touch.'],
+    critter: ['Add the nose weight under the head first. Without it, it flips.', 'Lift the wings and tilt the tail or back edges up to the angles shown.', 'Hold it under the body with finger and thumb. Push it forward gently and level, like a dart in slow motion. Do not throw it hard.', 'Dives: tilt the tail or back edges up more. Climbs, stops and drops: tilt them down a little, or add a touch more nose weight.', 'Turns one way: lift the wing on that side slightly more.'],
     paper: ['Fold the centre line first, then the two wing lines, so it looks like a Y from behind.', 'Tip the back edge of each wing up along its fold line by about the angle shown.', 'Pinch the body fold near the front and throw level, a firm push.', 'Dives: bend the back edges up more. Climbs then drops: bend them down a little.']
   };
   function renderMake() {
@@ -1783,6 +1979,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     disc: [['Layers', '0.2 mm, or 0.12 mm for a smoother top'], ['Walls', '3'], ['Infill', '100%. It is thin, so it is nearly all walls anyway'], ['Supports', 'None when the dome is 0. It prints upside down, top on the bed'], ['Plastic', 'PETG takes knocks better than PLA']],
     ring: [['Layers', '0.12 mm for a clean lip'], ['Walls', '3'], ['Infill', '100%'], ['Supports', 'None. Flat side on the bed'], ['Plastic', 'PLA is stiff and flies true. PETG survives more landings']],
     plane: [['Layers', '0.2 mm, first layer slow'], ['Walls', '2'], ['Infill', '100%. The parts are thin'], ['Supports', 'None. All three parts lie flat'], ['Plastic', 'Light foaming PLA roughly halves the weight and flies much slower']],
+    critter: [['Layers', '0.2 mm, or 0.12 mm for a smoother body'], ['Walls', '2'], ['Infill', '15% in the body. The wings are solid anyway'], ['Supports', 'None. It prints flat with the body on top'], ['First layer', 'Slow and well stuck: the wings are only a few layers thick'], ['Plastic', 'PLA is fine. Lightweight foaming PLA glides slower and further']],
     paper: [['Layers', '0.2 mm. The fold lines are exactly one layer'], ['First layer', 'Slow and well stuck. The whole plane is only two layers'], ['Infill', '100%, lines running along the length'], ['Supports', 'None'], ['Plastic', 'PLA folds once and holds. PETG folds more times before it tires']]
   };
   const BUILDSTEPS = {
@@ -1791,6 +1988,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     disc: ['Peel it off once the bed has cooled so the top stays flat.', 'Rub the rim with fine sandpaper so it is kind to hands.', 'Throw it. If it always rolls the same way, try the next size up in rim depth.'],
     ring: ['Print flat side down. Check the lip is even all the way round.', 'Throw it gently and watch which way it curves.', 'Sand the lip a little at a time to trim it. You can take it off but not put it back.'],
     plane: ['Slide the wing through the front slot until it is centred. The smooth bed side faces down.', 'Slide the tail through the back slot.', 'Fold both wing tips up along the printed lines. Warm the line with a hair dryer first so it bends rather than snaps.', 'Press the nose weight on. Balance the plane on a fingertip under the wing: it should sit level at the terracotta marker.', 'When it glides well, lock the wing and tail with a drop of glue.'],
+    critter: ['Let the bed cool, then peel it off gently so the thin wings stay flat.', 'If it has a pilot, slide the sail through the long slot until it sits in the middle.', 'Fold along the thin lines: lift both wings the same amount, then tilt the tail or back edges up.', 'Press the nose weight under the head: Blu Tack, or a small coin taped on.', 'Balance it on a fingertip under each wing at the marked balance point. It should sit level or slightly nose down.'],
     paper: ['Lay it smooth side down. That side becomes the top of the wings.', 'Fold the centre line so the thick nose pads end up on the outside.', 'Fold each wing out flat along its line, then lift the tips a little so it makes a shallow Y.', 'Tip the back edges up. Add a paper clip to the nose if the tool asks for one.']
   };
   const SRC = '<h3>Where the figures come from</h3><ul><li><a href="https://research.engineering.ucdavis.edu/biosport/?p=87" target="_blank" rel="noopener">Hummel &amp; Hubbard, UC Davis</a>: frisbee flight equations and measured coefficients.</li><li><a href="https://icas.org/ICAS_ARCHIVE/ICAS2000/PAPERS/POSTERS/ICA0212P.PDF" target="_blank" rel="noopener">Potts &amp; Crowther</a>: wind tunnel tests of a spinning disc-wing.</li><li><a href="https://core.ac.uk/download/77595122.pdf" target="_blank" rel="noopener">Kamaruddin, Potts &amp; Crowther</a>: how rim and camber change a disc.</li><li><a href="https://patents.google.com/patent/US4560358" target="_blank" rel="noopener">Alan Adler, gliding ring patent</a>: the rim lip that balances a ring.</li><li><a href="https://web.mit.edu/16.unified/www/SPRING/systems/Lab_Notes/desrules.pdf" target="_blank" rel="noopener">MIT, basic aircraft design rules</a>: stability margin, tail sizes and the spiral rule.</li><li><a href="https://nar.org/?p=2840" target="_blank" rel="noopener">Kevin McKiou, glider trimming tips</a>: hand-launch glider practice.</li><li><a href="https://www.nsf.gov/news/scientists-experiment-paper-planes-study" target="_blank" rel="noopener">Ristroph and colleagues, NYU</a>: why paper planes need their weight forward.</li></ul>';
@@ -1834,12 +2032,12 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     if (!round) { d.wrep = Math.min(2, d.wrep); d.srep = Math.min(2, d.srep); }
     $('dWrep').innerHTML = opt(round ? [[1, 'Once'], [2, 'Twice around'], [3, 'Three times around'], [4, 'Four times around']] : [[1, 'On the right wing'], [2, 'On both wings']], d.wrep);
     $('dSrep').innerHTML = opt(round ? [[1, st.craft === 'disc' ? 'In the middle' : 'Once'], [2, 'Twice around'], [3, 'Three times around'], [4, 'Four times around'], [6, 'Six times around'], [8, 'Eight times around']] : [[1, 'On the left wing'], [2, 'On both wings']], d.srep);
-    decoCard.hidden = st.craft === 'tube';
+    decoCard.hidden = st.craft === 'tube' || st.craft === 'critter';
   }
   function renderAll() { renderCrafts(); renderStyles(); renderSliders(); renderDeco(); renderThrow(); markGallery(); refresh(true); }
 
   /* ---------------- events ---------------- */
-  function applyStyle(c, k) { const keep = { clip: st.p[c].clip }; st.p[c] = DF.styleParams(c, k); if (c === 'paper' && !('clip' in C[c].styles[k].p)) st.p[c].clip = keep.clip; st.style[c] = k; if (c === 'plane') { st.p.plane.noseW = 0; st.p.plane.noseW = Math.min(25, +E.build('plane', st.p.plane, st.mat).needNose.toFixed(1)); } }
+  function applyStyle(c, k) { const keep = { clip: st.p[c].clip }; st.p[c] = DF.styleParams(c, k); if (c === 'paper' && !('clip' in C[c].styles[k].p)) st.p[c].clip = keep.clip; st.style[c] = k; if (hasNose(c)) { st.p[c].noseW = 0; st.p[c].noseW = Math.min(c === 'plane' ? 25 : 30, +E.build(c, st.p[c], st.mat).needNose.toFixed(1)); } }
   $('crafts').addEventListener('click', e => { const b = e.target.closest('[data-craft]'); if (!b) return; st.craft = b.dataset.craft; renderAll(); commit(); });
   $('styles').addEventListener('click', e => { const b = e.target.closest('[data-style]'); if (!b) return; applyStyle(st.craft, b.dataset.style); renderStyles(); renderSliders(); markGallery(); refresh(true); commit(); });
   $('gal').addEventListener('click', e => { const tb = e.target.closest('[data-gtab]'); if (tb) { showGalTab(tb.dataset.gtab); return; } const b = e.target.closest('[data-gal]'); if (!b) return; const g = DF.GALLERY[+b.dataset.gal]; st.craft = g.craft; applyStyle(g.craft, g.style); renderAll(); commit(); });
@@ -1858,7 +2056,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   $('safeKeep').addEventListener('click', () => { $('safeWarn').hidden = true; });
   $('safeOff').addEventListener('click', () => { st.safe = false; $('safeWarn').hidden = true; refresh(); commit(); });
   $('autoBal').addEventListener('click', () => {
-    if (st.craft === 'plane') { P().noseW = Math.min(25, +model.needNose.toFixed(1)); syncSlider('noseW'); }
+    if (hasNose(st.craft)) { P().noseW = Math.min(st.craft === 'plane' ? 25 : 30, +model.needNose.toFixed(1)); syncSlider('noseW'); }
     else { P().clip = Math.min(10, +model.needClip.toFixed(1)); syncSlider('clip'); }
     refresh(); commit();
   });
