@@ -245,6 +245,7 @@ h1 em{color:#e0a94f}
 #dw .hit{fill:transparent;cursor:grab}#dw .dot{fill:#fff;stroke:var(--pine,#2f7360);stroke-width:.035;pointer-events:none}
 #dw .bd rect{fill:var(--terra,#b5462a);stroke:#fff;stroke-width:.015;pointer-events:none}
 #dw .cn.on .dot{fill:var(--pine,#2f7360)}#dw .bd.on rect{fill:#fff;stroke:var(--terra,#b5462a);stroke-width:.03}
+.gcols{display:flex;flex-wrap:wrap;gap:10px 16px;margin:2px 0 10px;font:500 12px Inter,sans-serif;color:var(--ink2)}.gcols label{display:flex;align-items:center;gap:6px}.gcols input{width:44px;height:34px;padding:0;border:1px solid var(--line);border-radius:5px;background:none;cursor:pointer}
 .dwBtns{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .dwBtns button{flex:1 1 44%;min-height:38px;padding:6px 8px;background:#efe5d2;border:1px solid var(--line);border-radius:5px;font:500 12px/1.2 Inter,sans-serif;color:var(--ink2);cursor:pointer}
 .dwBtns button:disabled{opacity:.45;cursor:default}.dwBtns button:hover:not(:disabled){border-color:var(--pine)}
@@ -1133,6 +1134,44 @@ function growPiece(P){
   return {strokes:S, shape:'strokes', W:W, H:H, pat:'solid', rim:line, bar:line, T:clamp(P.gT||2,0.8,12), dome:clamp(P.gRound===undefined?1:P.gRound,0,1), domeR:line/2, focus:0.5,
           smooth:0, edge:clamp(P.gSoft||0,0,1), org:0, twirl:0, rot:0, curl:0};
 }
+/* separate loops of round cord, each its own printed piece. The cord can rise and fall as it travels, so the loop becomes a line through space.
+   Where it lies on the bed its underside is flat, so it sticks; where it lifts off it is fully round. */
+function buildLoops(P,fast){
+  var gp=growPiece(P), r=Math.max(0.5,gp.rim/2), deep=clamp(P.gDeep||0,0,14), M=fast?110:260, sides=fast?8:16, flat=0.7, out=[];
+  gp.strokes.forEach(function(st,k){
+    if(!st.closed) return;
+    var src=st.pts, n=src.length, acc=[0], per=0, i, j, C=[];
+    for(i=0;i<n;i++){ var u=src[i], w=src[(i+1)%n]; per+=Math.hypot(w[0]-u[0],w[1]-u[1]); acc.push(per); }
+    var R=rng32(((Math.round(P.gSeed||1)*977+k*5381+11)|0)), Hs=[], lo=1e9, hi=-1e9, F=[];
+    for(j=1;j<=4;j++) Hs.push([j,(0.5+R())/Math.pow(j,0.7),R()*TAU]);
+    for(i=0;i<M;i++){ var t=i/M*TAU, f=0; Hs.forEach(function(h){ f+=h[1]*Math.cos(h[0]*t+h[2]); }); F.push(f); if(f<lo)lo=f; if(f>hi)hi=f; }
+    for(i=0,j=0;i<M;i++){ var d=per*i/M; while(j<n-1&&acc[j+1]<d) j++; var fr=(d-acc[j])/Math.max(1e-9,acc[j+1]-acc[j]), a0=src[j], b0=src[(j+1)%n];
+      var sg=clamp(((F[i]-lo)/Math.max(1e-9,hi-lo)-0.18)/0.82,0,1); sg=sg*sg*(3-2*sg);
+      C.push([a0[0]+(b0[0]-a0[0])*fr, a0[1]+(b0[1]-a0[1])*fr, flat*r+deep*sg]); }
+    var m=new Mesh(), rings=[], topI=0;
+    for(i=0;i<M;i++){ var pa=C[(i-1+M)%M], pb=C[(i+1)%M], tx=pb[0]-pa[0], ty=pb[1]-pa[1], tz=pb[2]-pa[2], L=Math.hypot(tx,ty,tz)||1; tx/=L; ty/=L; tz/=L;
+      var hx=ty, hy=-tx, hl=Math.hypot(hx,hy)||1; hx/=hl; hy/=hl;                       /* level, across the cord */
+      var ux=-(hy*tz), uy=hx*tz, uz=hx*ty-hy*tx; if(uz<0){ ux=-ux; uy=-uy; uz=-uz; }      /* up, square to the cord */
+      var ring=[]; for(j=0;j<sides;j++){ var an=j/sides*TAU, c=Math.cos(an)*r, sv=Math.max(Math.sin(an),-flat)*r; ring.push(m.pt(C[i][0]+hx*c+ux*sv, C[i][1]+hy*c+uy*sv, Math.max(0,C[i][2]+uz*sv))); }
+      rings.push(ring); if(C[i][1]>C[topI][1]) topI=i; }
+    for(i=0;i<M;i++) for(j=0;j<sides;j++){ var e=(j+1)%sides, i2=(i+1)%M; m.quad(rings[i][j],rings[i][e],rings[i2][e],rings[i2][j]); }
+    orient(m,0);
+    /* a loop on a ring hangs from the point furthest from its middle, with its middle straight below */
+    var gx=0, gy=0, far=0, fi=0; for(i=0;i<M;i++){ gx+=C[i][0]/M; gy+=C[i][1]/M; }
+    for(i=0;i<M;i++){ var dd=Math.hypot(C[i][0]-gx,C[i][1]-gy); if(dd>far){ far=dd; fi=i; } }
+    var ang=Math.atan2(C[fi][0]-gx,C[fi][1]-gy), ca=Math.cos(ang), sa=Math.sin(ang), reach=0;
+    for(i=0;i<M;i++){ var rx=(C[i][0]-C[fi][0])*ca-(C[i][1]-C[fi][1])*sa; if(Math.abs(rx)>reach) reach=Math.abs(rx); }
+    out.push({mesh:m, top:C[fi], ca:ca, sa:sa, reach:reach+r, r:r, lost:0, linked:true, area:1e9, anchors:{}});
+  });
+  return out;
+}
+/* the loops as worn: all threaded on one ring, side by side */
+function hangLoops(m,loops,ox,sx,Rj){
+  var K=loops.length, r=loops[0].r, zc=0, cordZ=zc-0.25*Rj+0.35+r;
+  loops.forEach(function(b,k){ var from=m.t.length, dy=(k-(K-1)/2)*r*1.9;
+    m.add(b.mesh,function(q){ var x=q[0]-b.top[0], y=q[1]-b.top[1]; return [(x*b.ca-y*b.sa)*sx+ox, -(q[2]-b.top[2])+dy, x*b.sa+y*b.ca+cordZ]; },sx<0,0); paint(m,from,k?2+Math.min(k,3):0); });
+  return [ox,0,zc];
+}
 function ringGap(P){
   var rh=(P.hole||1.8)/2, lw=P.loopW||1.2, need=0;
   if(P.loop==='loop') need=2*(rh+lw)+0.7;
@@ -1423,7 +1462,7 @@ function buildStand(P,fast,out){
 }
 
 /* =====================  ASSEMBLY  ======================================== */
-function pieceName(P,i){ return P.style==='flat'?(P.obj==='necklace'?'Link '+(i+1):'Piece '+(i+1)):'Piece'; }
+function pieceName(P,i){ return P.style==='grow'&&P.gKind==='squiggle'&&P.gSep==='sep'?'Loop '+(i+1):P.style==='flat'?(P.obj==='necklace'?'Link '+(i+1):'Piece '+(i+1)):'Piece'; }
 function buildModel(P){
   tube.n=0; if(P.body){ BODY.nx=P.body.nx||58; BODY.nz=P.body.nz||40; BODY.drop=P.body.drop||55; BODY.row=P.body.row===undefined?18:P.body.row; } var model=null, fast=!!P.fast, G=P, out={warn:[], pieces:[], lost:0}, print=new Mesh(), worn=new Mesh(), parts=[], i, k;
   if(P.obj==='stand') return buildStand(P,fast,out);
@@ -1437,6 +1476,8 @@ function buildModel(P){
         if(!cache[key]){ var q=JSON.parse(JSON.stringify(P.pieces[0])); q.W*=sc; q.H*=sc; q.gap*=Math.max(0.6,sc);
           cache[key]=buildFlat(q,G,{sides:true},fast,Math.ceil(N/2)); cache[key].w=q.W; cache[key].h=q.H; }
         built.push(cache[key]); }
+    } else if(P.style==='grow'&&P.gKind==='squiggle'&&P.gSep==='sep'){
+      var loops=buildLoops(P,fast); built=loops; Rj=Math.max(Rj,loops[0].r*(1.3+0.95*loops.length)+0.35);
     } else if(P.style==='grow'){
       var gp=growPiece(P), gb=buildFlat(gp,G,{top:true},fast,1); gb.w=gp.W; gb.h=gp.H; built.push(gb);
     } else {
@@ -1472,7 +1513,7 @@ function buildModel(P){
     placed.forEach(function(pl){
       var it=pl.it, sx=it.flip?-1:1, m=new Mesh();
       m.add(it.b.mesh,function(q){ return [q[0]*sx+pl.ox, q[1]+pl.oy, q[2]]; },it.flip,0);
-      print.add(m,null,false,0);
+      print.add(m,null,false,loops&&it.part?2+Math.min(it.part,3):0);
       if(!parts[it.part]) parts[it.part]={name:pieceName(P,it.part),mesh:new Mesh()};
       parts[it.part].mesh.add(m,null,false,0);
     });
@@ -1485,12 +1526,12 @@ function buildModel(P){
       if(en) [[en[0],-1],[en[1],1]].forEach(function(e){ strand(model,[e[0][0],0,e[0][2]-BODY.row],[e[1]*BODY.nx,0.5,BODY.nz],0.5,2); });
       out.model={mesh:model,pivot:[0,0,0],kind:'bust',swing:false};
     } else {
-      var copies=pair?2:1, maxW=0; built.forEach(function(b){ maxW=Math.max(maxW,b.w); });
+      var copies=pair?2:1, maxW=0; built.forEach(function(b){ maxW=Math.max(maxW,b.reach?2*b.reach:b.w); });
       for(k=0;k<copies;k++){
-        var ox=copies===2?(k?1:-1)*(maxW/2+7):0, first=hangTiers(worn,built,ox,(k&&P.mirror)?-1:1,gap,Rj);
-        if(G.loop!=='none'){ var f0=worn.t.length; if(P.obj==='pendant') bail(worn,first,Rj); else hook(worn,first,Rj); paint(worn,f0,1); }
+        var ox=copies===2?(k?1:-1)*(maxW/2+7):0, first=loops?hangLoops(worn,built,ox,(k&&P.mirror)?-1:1,Rj):hangTiers(worn,built,ox,(k&&P.mirror)?-1:1,gap,Rj);
+        if(G.loop!=='none'||loops){ var f0=worn.t.length; if(P.obj==='pendant') bail(worn,first,Rj); else hook(worn,first,Rj); paint(worn,f0,1); }
       }
-      model=new Mesh(); out.model=onBody(model,hangTiers(model,built,0,1,gap,Rj),P,Rj,G.loop!=='none');
+      model=new Mesh(); out.model=onBody(model,loops?hangLoops(model,built,0,1,Rj):hangTiers(model,built,0,1,gap,Rj),P,Rj,G.loop!=='none'||!!loops);
     }
   } else {
     var body=P.style==='twist'?buildTwist(P,fast):P.style==='helix'?buildHelix(P,fast):buildFrame(P,fast);
@@ -1677,6 +1718,7 @@ var P = {
   stand:'tree', sH:150, sLev:4, sFork:2, sTrunk:0.8, sSpread:46, sLead:0.3, sLen:0.8, sTaper:0.74, sThick:16, sTip:4, sWob:0.3, sCurl:0, sThin:0, sOpen:0, sCork:0, sRepel:0, sBal:0, sSeed:3, sBaseD:110, sBaseH:10, sDish:6,
   pTab:0.4, bW:120, bD:70, bT:7, bShape:'round', bSlot:0, fitC:0.25,
   cKind:'spiral', cSec:'tube', cH:150, cW:110, cA:2, cB:0.2, cThick:7, cBand:16, cTwist:0, cHole:0, cHoleGap:8, cPegs:4, cLift:0,
+  gSep:'one', gDeep:0, gCols:['#f2c230','#2f8f4e','#2b59c3'],
   gKind:'squiggle', gSeed:7, gGrow:1, gN:4, gA:0.6, gB:1, gW:30, gH:36, gRot:0, gLine:2, gTaper:0, gT:2.2, gRound:1, gSoft:0,
   pair:true, mirror:true, link2:false, count:5, grad:0.35, sideH:0.8,
   loop:'loop', hole:1.8, loopW:1.2,
@@ -1877,6 +1919,10 @@ function buildPanel(){
       '<div id="seedRow">'+S('gSeed','Seed number',1,999,1)+'<div class="dwBtns"><button id="gNew">Plant a new seed</button><button id="gShuf">Shuffle its sliders too</button></div></div>'+
       S('gGrow','How far it has grown',0.05,1,0.01)+
       S('gN','N',1,9,1)+S('gA','A',0,1,0.01)+S('gB','B',0,1,0.01)+
+      '<div id="sepBox"><div class="row"><label class="lab">The loops are</label>'+SEG('gSep',[['one','One flat piece'],['sep','Separate, and 3D']])+'</div>'+
+        '<div id="sepMore">'+S('gDeep','Rise and fall mm',0,12,0.5)+
+        '<div class="gcols" id="gColBox"><label>Loop 2 <input type="color" id="gc0"></label><label>Loop 3 <input type="color" id="gc1"></label><label>Loop 4 <input type="color" id="gc2"></label></div>'+
+        '<p class="note">Each loop prints as its own piece, so each can be a different filament: the 3MF file keeps them as separate parts. The first loop takes the main colour. Thread them all on one jump ring. <b>Rise and fall</b> lifts the cord off the bed as it travels, so it wanders through space. Above about 2 mm, turn on supports.</p></div></div>'+
       '<p class="note" id="growNote"></p>'+
       '<p class="sub">Size</p>'+
       two(S('gW','Width mm',8,90,0.5),S('gH','Height mm',8,110,0.5))+S('gRot','Turn',-180,180,1)+
@@ -1977,7 +2023,9 @@ function visibility(){
   show('l2Box',flat&&!neck&&P.tiers>1&&P.loop!=='none'); show('drawBox',c.shape==='custom'); if(c.shape==='custom') drawBoard();
   show('pairBox',P.obj==='earrings'); show('mirBox',P.pair); show('loopBox',P.loop!=='none');
   var grow=!stand&&P.style==='grow', gk=GROWS[P.gKind]||GROWS.squiggle; show('grBox',grow);
-  if(grow){ tune('gN',gk.N); tune('gA',gk.A); tune('gB',gk.B); show('seedRow',!!gk.seed); show('r_gTaper',P.gKind==='strands'||P.gKind==='vine'||P.gKind==='roots'); $('growNote').innerHTML=gk.note; }
+  if(grow){ tune('gN',gk.N); tune('gA',gk.A); tune('gB',gk.B); show('seedRow',!!gk.seed); show('r_gTaper',P.gKind==='strands'||P.gKind==='vine'||P.gKind==='roots'); $('growNote').innerHTML=gk.note;
+    var sq=P.gKind==='squiggle', sep=sq&&P.gSep==='sep'; show('sepBox',sq); show('sepMore',sep); show('r_gT',!sep); show('r_gRound',!sep); show('r_gSoft',!sep);
+    [0,1,2].forEach(function(i){ $('gc'+i).value=normCol(P.gCols[i],DEFAULTS.gCols[i]); $('gc'+i).parentNode.style.display=i+2<=Math.round(P.gB)?'':'none'; }); }
   show('twBox',!stand&&P.style==='twist'); show('hxBox',!stand&&P.style==='helix'); show('frBox',!stand&&P.style==='frame');
   show('r_fBand',P.fRings>=2);
   var sb=$('seg_sel').children; sb[1].textContent=P.tiers===2?'Bottom':'Middle'; sb[2].style.display=P.tiers>2?'':'none';
@@ -2054,6 +2102,7 @@ function adopt(d){
   P.pieces=DEFAULTS.pieces.map(function(q,i){ var o=ps[i]||{}, r=Object.assign({},q,o); if(o.smooth>0&&o.edge===undefined) r.edge=o.smooth; return r; });   /* designs saved before there were two smoothers keep their look */
   delete P.fast; if(!Array.isArray(P.bed)||P.bed.length!==3) P.bed=keep.bed;
   P.colour=normCol(P.colour,DEFAULTS.colour); P.metal=normCol(P.metal,DEFAULTS.metal);
+  P.gCols=Array.isArray(P.gCols)&&P.gCols.length>=3?P.gCols.slice(0,3):DEFAULTS.gCols.slice();
   P.tiers=clamp(Math.round(P.tiers)||1,1,3); P.sel=clamp(Math.round(P.sel)||0,0,2);
 }
 
@@ -2293,6 +2342,8 @@ function statsPanel(){
     if(P.loop!=='none'&&P.loopW<two) msgs.push('<b>The loop wall is under two nozzle widths.</b> Make it '+two.toFixed(1)+' mm or more.');
   } else msgs.push('<b>Print this one standing up, with a brim.</b> Its foot is small. Slow the first layers, and add supports if the overhang badge is red.');
   if(P.obj==='earrings'&&wear>5) msgs.push('<b>'+wear.toFixed(1)+' g is heavy for an earring.</b> Most people find up to about 4 g comfortable. Make it thinner, smaller or more open.');
+  if(P.style==='grow'&&P.gKind==='squiggle'&&P.gSep==='sep'&&P.obj!=='stand'&&!bad){ msgs=msgs.filter(function(t){ return t.indexOf('Print this one standing')<0; });
+    msgs.unshift('<b>'+(R.pieces.length>1?R.pieces.length+' separate loops':'One loop')+', each watertight.</b> '+(P.gDeep>2?'The cord lifts off the bed, so turn on supports.':P.gDeep>0?'The cord lifts a little off the bed. Small rises usually bridge without supports.':'They lie flat on the bed.')+' A jump ring at least '+(Math.ceil((P.gLine*(1.3+0.95*R.pieces.length))*2)/2).toFixed(1)+' mm across inside will hold them all.'); }
   if(!msgs.length) msgs.push('<b>Ready to slice.</b> One joined piece each, watertight, and flat on the bed.');
   a.innerHTML=msgs.join('<br><br>'); a.className='note'+(bad?' alert':'');
   $('dlStl').disabled=$('dl3mf').disabled=!WT.ok||ST.signed<=0;
@@ -2315,19 +2366,19 @@ function initGL(){
     'attribute vec3 aPos;attribute vec3 aNrm;uniform mat4 uMVP;uniform mat4 uRot;uniform vec2 uSw;uniform vec3 uPiv;'+
     'attribute float aTint;varying float vT;varying vec3 vN;varying vec3 vM;'+
     'void main(){vT=aTint;vM=aNrm;vec3 p=aPos;vec3 n=aNrm;'+
-    'if(aTint<1.5){p-=uPiv;p=vec3(uSw.x*p.x-uSw.y*p.y,uSw.y*p.x+uSw.x*p.y,p.z)+uPiv;n=vec3(uSw.x*n.x-uSw.y*n.y,uSw.y*n.x+uSw.x*n.y,n.z);}'+
+    'if(aTint<1.5||aTint>2.5){p-=uPiv;p=vec3(uSw.x*p.x-uSw.y*p.y,uSw.y*p.x+uSw.x*p.y,p.z)+uPiv;n=vec3(uSw.x*n.x-uSw.y*n.y,uSw.y*n.x+uSw.x*n.y,n.z);}'+
     'vN=(uRot*vec4(n,0.0)).xyz;gl_Position=uMVP*vec4(p,1.0);}',
     'precision mediump float;varying vec3 vN;varying vec3 vM;'+
-    'uniform float uOver;uniform float uLim;uniform vec3 uCol;uniform vec3 uCol2;uniform vec3 uAmb;varying float vT;'+
+    'uniform float uOver;uniform float uLim;uniform vec3 uCol;uniform vec3 uCol2;uniform vec3 uP1;uniform vec3 uP2;uniform vec3 uP3;uniform vec3 uAmb;varying float vT;'+
     'void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;'+
-    'vec3 L=normalize(vec3(0.35,0.55,0.75));float metal=step(0.5,vT);'+
+    'vec3 L=normalize(vec3(0.35,0.55,0.75));float metal=step(0.5,vT)*(1.0-step(2.5,vT));'+
     'float d=max(dot(n,L),0.0);'+
     'float d2=max(dot(n,normalize(vec3(-0.6,-0.3,0.2))),0.0)*0.22;'+
     'float sky=n.y*0.5+0.5;'+                                       /* light from above, a little bounced back from below */
     'vec3 H=normalize(L+vec3(0.0,0.0,1.0));float nh=max(dot(n,H),0.0);'+
     'float sp=pow(nh,mix(34.0,70.0,metal))*mix(0.26,0.75,metal)+pow(nh,7.0)*0.06;'+   /* a crisp highlight over a broad soft one, as on silk filament */
     'float rim=pow(1.0-max(n.z,0.0),3.0)*0.16;'+
-    'vec3 base=mix(uCol,uCol2,metal);'+
+    'vec3 base=mix(uCol,uCol2,metal);if(vT>4.5)base=uP3;else if(vT>3.5)base=uP2;else if(vT>2.5)base=uP1;'+
     'if(uOver>0.5){float t=-normalize(vM).z;'+
     ' if(t<uLim*0.72) base=vec3(0.20,0.47,0.39);'+
     ' else if(t<uLim) base=vec3(0.84,0.58,0.18);'+
@@ -2353,7 +2404,7 @@ function initGL(){
   /* the piece, flattened onto the skin and nudged away from the light; drawn several times a little apart, it goes soft */
   shadeProg=mk(
     'attribute vec3 aPos;attribute float aTint;uniform mat4 uMVP;uniform vec2 uSw;uniform vec3 uPiv;uniform vec4 uCast;uniform vec2 uJit;uniform vec4 uMap;varying vec2 vU;'+
-    'void main(){vec3 p=aPos;if(aTint<1.5){p-=uPiv;p=vec3(uSw.x*p.x-uSw.y*p.y,uSw.y*p.x+uSw.x*p.y,p.z)+uPiv;}'+
+    'void main(){vec3 p=aPos;if(aTint<1.5||aTint>2.5){p-=uPiv;p=vec3(uSw.x*p.x-uSw.y*p.y,uSw.y*p.x+uSw.x*p.y,p.z)+uPiv;}'+
     'float t=max(uCast.x-p.y,0.0)*uCast.w+uCast.x*(1.0-uCast.w);p.x+=t*uCast.y+uJit.x;p.z+=t*uCast.z+uJit.y;p.y=uCast.x;'+
     'vU=vec2((p.x-uMap.x)*uMap.z,(uMap.y-p.z)*uMap.w);gl_Position=uMVP*vec4(p,1.0);gl_Position.z=0.0;}',
     'precision mediump float;varying vec2 vU;uniform sampler2D uTex;uniform vec3 uShade;'+
@@ -2480,7 +2531,7 @@ function scene(w,h,c,st,bed,over,wire,clear){
   gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.enableVertexAttribArray(a1); gl.vertexAttribPointer(a1,3,gl.FLOAT,false,0,0);
   gl.bindBuffer(gl.ARRAY_BUFFER,nbuf); gl.enableVertexAttribArray(a2); gl.vertexAttribPointer(a2,3,gl.FLOAT,false,0,0);
   var a3=gl.getAttribLocation(prog,'aTint'), c2=hex(c.metal||P.metal);
-  gl.uniform3f(gl.getUniformLocation(prog,'uCol2'), c2[0],c2[1],c2[2]);
+  gl.uniform3f(gl.getUniformLocation(prog,'uCol2'), c2[0],c2[1],c2[2]); setPal(c);
   gl.bindBuffer(gl.ARRAY_BUFFER,tintBuf); gl.enableVertexAttribArray(a3); gl.vertexAttribPointer(a3,1,gl.UNSIGNED_BYTE,false,0,0);
   gl.drawArrays(gl.TRIANGLES,0,vcount);
   gl.disableVertexAttribArray(a3); gl.vertexAttrib1f(a3,0);
@@ -2579,7 +2630,7 @@ function sceneRoom(w,h){
   gl.uniform2f(gl.getUniformLocation(prog,'uSw'),cs,sn); gl.uniform3f(gl.getUniformLocation(prog,'uPiv'),0,0,0);
   gl.uniform1f(gl.getUniformLocation(prog,'uOver'),0); gl.uniform1f(gl.getUniformLocation(prog,'uLim'),1); gl.uniform3f(gl.getUniformLocation(prog,'uAmb'),ph.amb[0],ph.amb[1],ph.amb[2]);
   var col=hex(P.colour), c2=hex(P.metal);
-  gl.uniform3f(gl.getUniformLocation(prog,'uCol'),col[0],col[1],col[2]); gl.uniform3f(gl.getUniformLocation(prog,'uCol2'),c2[0],c2[1],c2[2]);
+  gl.uniform3f(gl.getUniformLocation(prog,'uCol'),col[0],col[1],col[2]); gl.uniform3f(gl.getUniformLocation(prog,'uCol2'),c2[0],c2[1],c2[2]); setPal(P);
   var a1=gl.getAttribLocation(prog,'aPos'), a2=gl.getAttribLocation(prog,'aNrm'), a3=gl.getAttribLocation(prog,'aTint');
   gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.enableVertexAttribArray(a1); gl.vertexAttribPointer(a1,3,gl.FLOAT,false,0,0);
   gl.bindBuffer(gl.ARRAY_BUFFER,nbuf); gl.enableVertexAttribArray(a2); gl.vertexAttribPointer(a2,3,gl.FLOAT,false,0,0);
@@ -2642,7 +2693,7 @@ function sceneModel(w,h){
   gl.uniform2f(gl.getUniformLocation(prog,'uSw'),cs,sn); gl.uniform3f(gl.getUniformLocation(prog,'uPiv'),M.pivot[0],M.pivot[1],M.pivot[2]);
   gl.uniform1f(gl.getUniformLocation(prog,'uOver'),0); gl.uniform1f(gl.getUniformLocation(prog,'uLim'),1); gl.uniform3f(gl.getUniformLocation(prog,'uAmb'),1,1,1);
   var col=hex(P.colour), c2=hex(P.metal);
-  gl.uniform3f(gl.getUniformLocation(prog,'uCol'),col[0],col[1],col[2]); gl.uniform3f(gl.getUniformLocation(prog,'uCol2'),c2[0],c2[1],c2[2]);
+  gl.uniform3f(gl.getUniformLocation(prog,'uCol'),col[0],col[1],col[2]); gl.uniform3f(gl.getUniformLocation(prog,'uCol2'),c2[0],c2[1],c2[2]); setPal(P);
   var a1=gl.getAttribLocation(prog,'aPos'), a2=gl.getAttribLocation(prog,'aNrm'), a3=gl.getAttribLocation(prog,'aTint');
   gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.enableVertexAttribArray(a1); gl.vertexAttribPointer(a1,3,gl.FLOAT,false,0,0);
   gl.bindBuffer(gl.ARRAY_BUFFER,nbuf); gl.enableVertexAttribArray(a2); gl.vertexAttribPointer(a2,3,gl.FLOAT,false,0,0);
@@ -2686,6 +2737,7 @@ function normCol(v,fallback){
 }
 function hex(h){ h=normCol(h,'#e9e4d6'); return [parseInt(h.substr(1,2),16)/255, parseInt(h.substr(3,2),16)/255, parseInt(h.substr(5,2),16)/255]; }
 
+function setPal(c){ var g=(c&&c.gCols)||P.gCols||DEFAULTS.gCols; ['uP1','uP2','uP3'].forEach(function(u,i){ var h=hex(normCol(g[i],DEFAULTS.gCols[i])); gl.uniform3f(gl.getUniformLocation(prog,u),h[0],h[1],h[2]); }); }
 function bindDrag(cv){
   var down=false,lx=0,ly=0,pd=0;
   cv.addEventListener('pointerdown',function(e){down=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
@@ -2743,7 +2795,7 @@ function printFile(Q,kind,done){
   var r=make(Q,false);
   if(!E.watertight(r.mesh).ok){ done&&done(); return; }
   if(kind==='stl'){ save(new Blob([E.toSTL(r.mesh,Q.obj)],{type:'model/stl'}),stamp(Q,'stl')); done&&done(); return; }
-  var parts=r.parts.map(function(q){ return {name:q.name,mesh:q.mesh,colour:Q.colour}; });
+  var parts=r.parts.map(function(q,i){ var sepL=Q.style==='grow'&&Q.gKind==='squiggle'&&Q.gSep==='sep'&&Q.obj!=='stand'&&i>0; return {name:q.name,mesh:q.mesh,colour:sepL?normCol((Q.gCols||DEFAULTS.gCols)[Math.min(i,3)-1],Q.colour):Q.colour}; });
   var files=E.to3MF(parts,'Wearable Art '+(Q.file||Q.obj)), enc=new TextEncoder();
   Promise.all(files.map(function(f){
     var raw=enc.encode(f[1]);
@@ -2830,6 +2882,7 @@ function boot(){
   $('crPre').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; Object.assign(P,CURVESETS[+b.getAttribute('data-i')].set); fit=true; writeUI(); commit(); rebuild(); });
   $('pnPre').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var pn=PANELS[+b.getAttribute('data-i')]; P.pieces[3]=piece(JSON.parse(JSON.stringify(pn.pc))); Object.assign(P,pn.set); fit=true; writeUI(); commit(); rebuild(); });
   bindDraw();
+  [0,1,2].forEach(function(i){ var el=$('gc'+i); el.addEventListener('input',function(){ P.gCols[i]=this.value; drawn=''; }); el.addEventListener('change',function(){ P.gCols[i]=this.value; drawn=''; commit(); }); });
   [['gNew',function(){ newSeed(false); }],['gShuf',function(){ newSeed(true); }],['shOutline',shuffleOutline],['shPattern',shufflePattern],['shTree',function(){ P.sSeed=1+Math.round(Math.random()*59); }]].forEach(function(q){
     var el=$(q[0]); if(el) el.addEventListener('click',function(){ q[1](); fit=q[0]==='shTree'; writeUI(); commit(); rebuild(); }); });
   ['pair','mirror','link2'].forEach(function(id){ $(id).addEventListener('change',function(){ P[id]=this.checked; fit=true; visibility(); commit(); rebuild(); }); });
@@ -2928,6 +2981,8 @@ var GALLERY=[
   d:{obj:'earrings',style:'flat',tiers:2,link2:true,colour:'#8a8f98',pieces:[{shape:'poly',n:3,a:0,b:0.1,W:20,H:17,rot:0,pat:'echo',num:1,focus:1,num2:0,rim:1.6,bar:1.1,T:2,dome:0.4},{shape:'custom',pts:[[-0.95,0.95,0],[-0.5,1,-1.7],[0.5,1,0],[0.95,0.95,0.3],[0.85,-0.05,0.3],[0.08,-1,0.3],[-0.85,-0.05,0.3]],W:27,H:33,pat:'dots',gap:4.2,rim:2.2,bar:1,T:2,dome:0.4}]}},
  {name:'Squiggle loops',text:'Two wandering loops of round cord laid over each other, grown from a seed. Plant a new seed and you get a different tangle.',meta:'Earrings · grown from a seed · round cord',
   d:{obj:'earrings',style:'grow',colour:'#e8641b',gKind:'squiggle',gSeed:7,gGrow:1,gN:4,gA:0.6,gB:2,gW:34,gH:40,gRot:0,gLine:2.2,gTaper:0,gT:2.2,gRound:1,gSoft:0}},
+ {name:'Rainbow tangle',text:'Three separate loops of cord that rise and fall as they wander, threaded on one ring. Each prints as its own piece, so each can be its own colour.',meta:'Earrings · 3 separate loops · 3D cord',
+  d:{obj:'earrings',style:'grow',colour:'#d8342a',gCols:['#f2c230','#2f8f4e','#2b59c3'],gKind:'squiggle',gSep:'sep',gDeep:5,gSeed:21,gGrow:1,gN:4,gA:0.6,gB:3,gW:38,gH:44,gRot:0,gLine:2.4,gTaper:0,gT:2.2,gRound:1,gSoft:0}},
  {name:'Fern tendrils',text:'A swaying stem whose tendrils unroll as they age. Slide the growth back to watch it shrink to a shoot.',meta:'Earrings · grown from a seed · tapered cord',
   d:{obj:'earrings',style:'grow',colour:'#2f7360',gKind:'vine',gSeed:12,gGrow:1,gN:7,gA:0.6,gB:0.7,gW:24,gH:50,gRot:0,gLine:2.2,gTaper:0.6,gT:2.2,gRound:1,gSoft:0}},
  {name:'Brain coral',text:'An edge that keeps growing but may never cross itself, so it folds and folds.',meta:'Pendant · grown from a seed · 40 mm',
