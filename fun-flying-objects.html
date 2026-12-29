@@ -8,7 +8,7 @@
 <meta name="description" content="Design 3D printable discs, flying rings, slot-together gliders and fold-up planes. Live 3D, real flight maths, an honest will-it-fly estimate, and watertight STL files.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Fredoka:wght@700&family=Bangers&family=Pacifico&family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
 :root{--paper:#f1e9d8;--panel:#f9f3e6;--line:#d8c9ad;--ink:#23201a;--mute:#6b6252;--terra:#b9532f;--teal:#2c7c77;--pine:#2f5d45;--rust:#96381c;--brass:#b3862a;--stage:#e8dec7}
 *{box-sizing:border-box;min-width:0}
@@ -74,12 +74,13 @@ body.bigview{overflow:hidden}
 .leg{position:absolute;left:10px;bottom:7px;font-size:12px;color:var(--mute);z-index:2;pointer-events:none}
 .leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 8px}
 .cbtn{position:absolute;right:8px;top:52px;z-index:3;font:600 13px Inter,sans-serif;min-height:34px;padding:0 12px 0 30px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel) conic-gradient(#b9532f,#e8a02c,#2f7d4a,#2c7c77,#2b6cb0,#6b4ca8,#b9532f) no-repeat 8px center/16px 16px;cursor:pointer}
-.cpanel{position:absolute;right:8px;top:92px;z-index:4;background:var(--panel);border:1.5px solid var(--ink);border-radius:12px;padding:8px 10px;max-width:min(290px,calc(100% - 16px));box-shadow:0 6px 18px #0004}
-.cpanel b{display:block;font:600 12.5px Inter,sans-serif;margin:4px 0 3px}
+.cpanel{position:absolute;right:8px;top:92px;z-index:4;background:var(--panel);border:1.5px solid var(--ink);border-radius:12px;padding:8px 10px;max-width:min(290px,calc(100% - 16px));max-height:calc(100% - 100px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;box-shadow:0 6px 18px #0004}
+.cpanel b{display:block;font:600 12.5px Inter,sans-serif;margin:5px 0 3px}
+.cpanel b:first-child{margin-top:0}
 .cpanel .sw{display:flex;flex-wrap:wrap;gap:5px}
-.cpanel .sw button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0004;cursor:pointer;padding:0}
+.cpanel .sw button{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0004;cursor:pointer;padding:0}
 .cpanel .sw button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--ink)}
-.cpanel .rs{margin-top:8px;font:600 12.5px Inter,sans-serif;background:none;border:0;color:var(--teal);text-decoration:underline;cursor:pointer;padding:4px 0}
+.cpanel .rs{margin-top:6px;position:sticky;bottom:-8px;background:var(--panel);display:block;width:100%;text-align:left;padding:6px 0 8px!important;font:600 12.5px Inter,sans-serif;background:none;border:0;color:var(--teal);text-decoration:underline;cursor:pointer;padding:4px 0}
 .mode{margin:6px 0 10px}.mode span{display:block;font-weight:600;font-size:15px;margin-bottom:4px}.mode .seg{display:flex;flex-wrap:wrap;gap:6px}.mode .chip{border-radius:10px;min-height:40px}
 .hint,.leg{background:rgba(249,243,230,.82);padding:2px 8px;border-radius:999px;color:var(--ink)}
 .stage.v-model{background-color:#b9a384;background-size:cover;background-position:center 82%}
@@ -179,12 +180,16 @@ input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:var
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin-top:-8px;border-radius:50%;background:var(--ink);border:3px solid var(--panel);box-shadow:0 1px 4px #0005}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:3px solid var(--panel)}
 .key{font-size:12.5px;color:var(--mute);margin:6px 0 0}
+.safe{margin:10px 0}.safe .btn{border-radius:10px;min-height:44px;text-align:left;padding:6px 12px;line-height:1.25}
+.safe .btn[aria-pressed=true]{border-color:var(--pine);color:var(--pine)}.safe .btn[aria-pressed=false]{border-color:var(--rust);background:#f6dccf;color:var(--rust)}
+.swarn{margin-top:8px;border:2px solid var(--rust);border-radius:12px;padding:10px 12px;background:#fbeee6}.swarn b{font-size:15.5px}.swarn p{margin:4px 0 6px;font-size:14.5px}
 .key i{display:inline-block;width:22px;height:8px;border-radius:4px;background:#d98a63;margin-right:6px;vertical-align:middle}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .row label{font-weight:600;font-size:15px}
 select,input[type=number]{font:16px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);min-height:44px}
 input[type=number]{width:6em}
-input[type=text]{font:16px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);min-height:44px;flex:1;text-transform:uppercase}
+input[type=text]{font:16px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);min-height:44px;flex:1}
+input[type=text].caps{text-transform:uppercase}
 .btn.go{background:var(--terra);border-color:var(--terra);color:#fff}
 .btn:disabled{opacity:.4;cursor:default}
 .proj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -221,12 +226,14 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   <div id="tab-design">
     <div class="card"><h2>Start from a shape</h2><div class="styles" id="styles"></div></div>
     <div class="card"><h2>Shape it</h2><p id="shapeLead"></p><div id="sliders"></div>
+      <div class="safe" id="safeRow" hidden><button class="btn" id="safeBtn" aria-pressed="true"></button>
+        <div class="swarn" id="safeWarn" hidden><b>Turn off the safety rounding?</b><p>Without it the nose, wing tips and fin come to hard plastic points. Thrown, they can injure an eye or cut skin. Only turn it off for display models or supervised adult use, never for children.</p><div class="row"><button class="btn go" id="safeKeep">Keep it rounded</button><button class="btn" id="safeOff">Turn off anyway</button></div></div></div>
       <div class="row" id="balRow" hidden><button class="btn go" id="autoBal">Balance it for me</button><span class="key" id="balNote" style="margin:0"></span></div>
       <p class="key"><i></i>Slider zones that are less likely to fly</p></div>
-    <div class="card"><h2>Words and shapes</h2><p>Add a name, a number or a simple shape. Capital letters, numbers and - . ! ' ? + / all work.</p>
+    <div class="card"><h2>Words and shapes</h2><p>Add a name, a number or a simple shape, and pick a lettering style.</p>
       <div class="row"><label for="dText">Words</label><input type="text" id="dText" maxlength="28" placeholder="YOUR NAME" autocomplete="off" autocapitalize="characters"></div>
       <div id="dSl"></div>
-      <div class="row"><label for="dWrep">Words go</label><select id="dWrep"></select></div>
+      <div class="row"><label for="dFont">Lettering</label><select id="dFont"></select><label for="dWrep">goes</label><select id="dWrep"></select></div>
       <div class="row"><label for="dShape">Shape</label><select id="dShape"></select><label for="dSrep">goes</label><select id="dSrep"></select></div>
       <div id="dSl2"></div><p class="key" id="decoNote"></p></div>
     <div class="card"><h2>Project</h2><div class="proj"><button class="btn" id="undo">Undo</button><button class="btn" id="redo">Redo</button><button class="btn" id="save">Save</button><label class="btn filebtn">Open<input type="file" id="open" accept=".json,application/json"></label></div><p class="key" id="projNote">Saved in this browser as you go.</p></div>
@@ -395,9 +402,12 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   ];
   /* a starting shape, with any slider it does not mention set back to its default */
   function styleParams(c, k) { const p = {}; for (const s of CRAFTS[c].sliders) p[s.k] = s.def; for (const m of CRAFTS[c].modes || []) p[m.k] = m.def; return Object.assign(p, CRAFTS[c].styles[k].p); }
-  const DECO = () => ({ text: '', size: 14, pos: 58, shape: 'none', ssize: 36, wrep: 1, srep: 1 });
+  const DECO = () => ({ text: '', font: 'stroke', size: 14, pos: 58, shape: 'none', ssize: 36, wrep: 1, srep: 1 });
+  /* lettering styles: the first is the built-in line alphabet; the rest are real typefaces drawn by the browser */
+  const FONTS = [['stroke', 'Workshop lines', ''], ['round', 'Rounded', '700 80px "Fredoka", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif'], ['sans', 'Clean', '600 80px "Inter", system-ui, sans-serif'], ['serif', 'Serif', '800 80px "Fraunces", Georgia, serif'],
+    ['comic', 'Comic', '400 80px "Bangers", Impact, fantasy'], ['script', 'Script', '400 80px "Pacifico", "Brush Script MT", cursive'], ['stencil', 'Stencil', '400 80px "Black Ops One", Impact, fantasy'], ['mono', 'Typewriter', '700 80px "JetBrains Mono", ui-monospace, monospace']];
   const SHAPES = [['none', 'None'], ['star', 'Star'], ['heart', 'Heart'], ['dot', 'Dot'], ['burst', 'Burst'], ['ring', 'Ring'], ['spiral', 'Spiral']];
-  const api = { CRAFTS, GALLERY, styleParams, DECO, SHAPES };
+  const api = { CRAFTS, GALLERY, styleParams, DECO, SHAPES, FONTS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FlyDefs = api;
 })(typeof self !== 'undefined' ? self : this);
 
@@ -513,7 +523,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       S.splice(k + 1, 0, s); return s;
     };
     for (const sl of slots) { sl.x0 = at(sl.x0).x; sl.x1 = at(sl.x1).x; }
-    const lohi = (sl, x) => { const u = (x - sl.x0) / (sl.x1 - sl.x0); return [lerp(sl.lo0, sl.lo1, u), lerp(sl.hi0, sl.hi1, u)]; };
+    const lohi = (sl, x) => { if (sl.f) return sl.f(clamp(x, sl.x0, sl.x1)); const u = (x - sl.x0) / (sl.x1 - sl.x0); return [lerp(sl.lo0, sl.lo1, u), lerp(sl.hi0, sl.hi1, u)]; };
     for (const s of S) { s.pts = [s.zb, s.zt]; for (const sl of slots) if (s.x >= sl.x0 - 1e-9 && s.x <= sl.x1 + 1e-9) s.pts.push.apply(s.pts, lohi(sl, s.x)); s.pts.sort((a, b) => a - b); }
     const m = new Mesh(); let area = 0, mx = 0;
     const cap = (a, b, c) => { m.tri([a[0], -h, a[1]], [b[0], -h, b[1]], [c[0], -h, c[1]]); m.tri([a[0], h, a[1]], [c[0], h, c[1]], [b[0], h, b[1]]); const ar = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2; area += ar; mx += ar * (a[0] + b[0] + c[0]) / 3; };
@@ -622,24 +632,42 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     m.quad(Lb[0], Rb[0], Rt[0], Lt[0]); m.quad(Lb[n - 1], Lt[n - 1], Rt[n - 1], Rb[n - 1]);
     orient(m.t); for (let i = 0; i < m.t.length; i++) T.push(m.t[i]);
   }
-  const hasDeco = d => !!d && ((glyphs(d.text).join('').trim().length > 0) || (d.shape && d.shape !== 'none'));
+  /* words can also arrive as a small black-and-white picture of real lettering (drawn by the page in a chosen font) */
+  const hasText = d => !!d && (d.bmp ? d.bmp.ink > 0 : glyphs(d.text).join('').trim().length > 0);
+  const hasDeco = d => !!d && (hasText(d) || (d.shape && d.shape !== 'none'));
+  function bmpMesh(bmp, th, map, zs, lo, hi, T) {
+    const W = bmp.w, H = bmp.h, s = th / bmp.cap, u0 = -W * s / 2, D = Uint8Array.from(bmp.data), at = (i, j) => i >= 0 && j >= 0 && i < W && j < H && D[j * W + i] === 1;
+    for (let pass = 0; pass < 40; pass++) { let ch = 0; for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) { const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1); if (a && d && !b && !c) { D[j * W + i + 1] = 1; ch++; } else if (b && c && !a && !d) { D[j * W + i] = 1; ch++; } } if (!ch) break; }   /* no cells touching only at a corner */
+    const cache = new Map(), P = (i, j, top) => { const k = j * (W + 1) + i; let q = cache.get(k); if (!q) { const xy = map(u0 + i * s, (bmp.base - j) * s); q = [xy[0], xy[1], zs(xy[0], xy[1])]; cache.set(k, q); } return [q[0], q[1], q[2] + (top ? hi : lo)]; };
+    const m = new Mesh();
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      if (!at(i, j)) continue;
+      const A = [i, j + 1], B = [i + 1, j + 1], C = [i + 1, j], Dd = [i, j], q = (c, t) => P(c[0], c[1], t);
+      m.quad(q(A, 1), q(B, 1), q(C, 1), q(Dd, 1)); m.quad(q(A, 0), q(Dd, 0), q(C, 0), q(B, 0));
+      if (!at(i, j + 1)) m.quad(q(A, 0), q(B, 0), q(B, 1), q(A, 1));
+      if (!at(i + 1, j)) m.quad(q(B, 0), q(C, 0), q(C, 1), q(B, 1));
+      if (!at(i, j - 1)) m.quad(q(C, 0), q(Dd, 0), q(Dd, 1), q(C, 1));
+      if (!at(i - 1, j)) m.quad(q(Dd, 0), q(A, 0), q(A, 1), q(Dd, 1));
+    }
+    orient(m.t); for (let i = 0; i < m.t.length; i++) T.push(m.t[i]);
+  }
   /* o: { tmap(u,v) -> [x,y] for the words, th: letter height, smaps: [fn] one per shape copy, sr: shape radius } */
   function decoItems(d, o) {
     const items = [];
     const sub = (pl, map, w) => { const q = [map(pl[0][0], pl[0][1])]; for (let i = 1; i < pl.length; i++) { const a = pl[i - 1], b = pl[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.5)); for (let k = 1; k <= n; k++) q.push(map(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)); } items.push({ poly: q, w }); };
-    if (d && o.tmap && o.th >= 4 && glyphs(d.text).join('').trim()) for (const s of textStrokes(d.text, o.th)) sub(s, o.tmap, Math.max(0.9, 0.14 * o.th));
+    if (d && o.tmap && o.th >= 4 && hasText(d)) { if (d.bmp) items.push({ bmp: d.bmp, th: o.th, map: o.tmap }); else for (const s of textStrokes(d.text, o.th)) sub(s, o.tmap, Math.max(0.9, 0.14 * o.th)); }
     if (d && d.shape && d.shape !== 'none' && o.sr >= 3) for (const m of o.smaps) { const g = shapeGeo(d.shape, o.sr); if (g.fill) items.push({ fill: g.fill.map(p => m(p[0], p[1])), c: m(0, 0) }); else for (const s of g.strokes) sub(s, m, Math.max(0.9, 0.13 * o.sr)); }
     return items;
   }
-  function decoTris(items, zs, lo, hi) { const T = []; for (const it of items) { if (it.fill) fanPrism(it.fill, it.c, zs, lo, hi, T); else ribbon(it.poly, it.w, zs, lo, hi, T); } return T; }
+  function decoTris(items, zs, lo, hi) { const T = []; for (const it of items) { if (it.bmp) bmpMesh(it.bmp, it.th, it.map, zs, lo, hi, T); else if (it.fill) fanPrism(it.fill, it.c, zs, lo, hi, T); else ribbon(it.poly, it.w, zs, lo, hi, T); } return T; }
   /* words and shapes set out around a circle: wn copies of the words on radius rr, sn shapes on radius rsh (0 = one in the middle) */
   function aroundItems(deco, rr, th, wn, rsh, sr, sn, phase) {
     let items = [];
-    for (let i = 0; i < wn; i++) { const a0 = PI / 2 - 2 * PI * i / wn; items = items.concat(decoItems({ text: deco.text, shape: 'none' }, { th, sr: 0, tmap: (u, v) => { const a = a0 - u / rr, r = rr + v - th / 2; return [r * Math.cos(a), r * Math.sin(a)]; }, smaps: [] })); }
+    for (let i = 0; i < wn; i++) { const a0 = PI / 2 - 2 * PI * i / wn; items = items.concat(decoItems({ text: deco.text, bmp: deco.bmp, shape: 'none' }, { th, sr: 0, tmap: (u, v) => { const a = a0 - u / rr, r = rr + v - th / 2; return [r * Math.cos(a), r * Math.sin(a)]; }, smaps: [] })); }
     const maps = []; if (rsh <= 0) maps.push((u, v) => [u, v]); else for (let j = 0; j < sn; j++) { const a = PI / 2 - 2 * PI * (j + phase) / sn, cx = Math.cos(a), sy = Math.sin(a); maps.push((u, v) => [rsh * cx + u * sy + v * cx, rsh * sy - u * cx + v * sy]); }
     return items.concat(decoItems({ text: '', shape: deco.shape }, { th: 0, sr, tmap: null, smaps: maps }));
   }
-  const fitText = (d, size, room) => { const w1 = textWidth(d && d.text, 1); return w1 > 0 ? Math.min(size, room / w1) : 0; };
+  const fitText = (d, size, room) => { const w1 = d && d.bmp ? d.bmp.w / d.bmp.cap : textWidth(d && d.text, 1); return w1 > 0 ? Math.min(size, room / w1) : 0; };
   const CREAM = [0.97, 0.94, 0.86];
   const addWords = (parts, w) => { if (w.print.length && w.view.length) parts.push(w); };
 
@@ -691,7 +719,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const parts = [{ name: 'Disc', color: [0.73, 0.33, 0.18], print, view, anim: { local: () => view, bed: discBed } }]; let decoNote = '';
     if (hasDeco(deco)) {
       const nrd = Math.round(p.ridges || 0), band = nrd ? pr.rs - 4 - nrd * 3.2 - 2 : pr.rs - 3, rr = clamp(deco.pos / 100 * pr.rs, 14, band - 4);
-      const wn = clamp(Math.round(deco.wrep || 1), 1, 4), sn = clamp(Math.round(deco.srep || 1), 1, 8), hasT = glyphs(deco.text).join('').trim().length > 0;
+      const wn = clamp(Math.round(deco.wrep || 1), 1, 4), sn = clamp(Math.round(deco.srep || 1), 1, 8), hasT = hasText(deco);
       const th = Math.min(fitText(deco, deco.size, 0.86 * 2 * PI * rr / wn), band - rr, 40), rin = hasT ? rr - th / 2 - 3 : band;
       const rsh = sn > 1 ? (hasT ? 0.52 * rin : rr) : 0, sr = sn > 1 ? Math.min(deco.ssize / 2, rsh * Math.sin(PI / sn) * 0.85, hasT ? 0.42 * rin : band - rsh) : Math.min(deco.ssize / 2, rin);
       const items = aroundItems(deco, rr, th, wn, sn > 1 ? rsh : 0, sr, sn, sn > 1 && wn === sn ? 0.5 : 0);
@@ -788,10 +816,11 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const chord = s => { const c = o.root * (1 - (1 - o.taper) * s), r = s > 0.9 ? Math.sqrt(1 - 0.72 * Math.pow((s - 0.9) / 0.1, 2)) : 1; return [c, c * r]; };
     const edges = a => {
       const s = Math.min(1, a / hb);
-      if (shp === 1) { const c = o.root * Math.max(0.1, Math.pow(1 - Math.pow(s, 2.2), 0.62)), le = (o.root - c) * clamp(0.25 + 0.5 * o.sweep + 0.45 * s * s, 0, 1); return { le, te: le + c }; }                    /* bird: full, curved, tips raked back */
+      const safe = o.safe !== false, blunt = q => { if (!safe || s <= 0.9) return q; const r = Math.sqrt(1 - 0.72 * Math.pow((s - 0.9) / 0.1, 2)), sh = (q.te - q.le) * (1 - r); return { le: q.le + sh * 0.4, te: q.te - sh * 0.6 }; };
+      if (shp === 1) { const c = o.root * Math.max(safe ? 0.24 : 0.1, Math.pow(1 - Math.pow(s, 2.2), 0.62)), le = (o.root - c) * clamp(0.25 + 0.5 * o.sweep + 0.45 * s * s, 0, 1); return blunt({ le, te: le + c }); }                    /* bird: full, curved, tips raked back */
       if (shp >= 2) {                                                                                                                                                                                      /* bat and Leonardo: scalloped back edge between the fingers */
         const lam = 0.12 + 0.3 * o.taper, c0 = o.root * (1 - (1 - lam) * s), le = (o.root - c0) * (0.3 + 0.5 * o.sweep) + (shp === 3 ? 0.07 * o.root * (1 - lam) * Math.sin(PI * s) : 0);
-        return { le, te: Math.max(le + 4, le + c0 - 0.17 * o.root * (1 - 0.45 * s) * Math.pow(Math.abs(Math.sin(PI * nf * s)), 0.75)) };
+        return blunt({ le, te: Math.max(le + 4, le + c0 - 0.17 * o.root * (1 - 0.45 * s) * Math.pow(Math.abs(Math.sin(PI * nf * s)), safe ? 2 : 0.75)) });
       }
       const cc = chord(s), le0 = o.sweep * (o.root - cc[0]), sh = cc[0] - cc[1]; return { le: le0 + sh * 0.35, te: le0 + cc[0] - sh * 0.65 };
     };
@@ -819,9 +848,9 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
      ===================================================================================== */
   function buildPlane(p, mat, deco) {
     const rho = MATS[mat].rho / 1000, tf = p.bodyT, b = p.span, cr = p.chord, tw = p.wingT, inc = rad(p.inc);
-    const nw = clamp(Math.round(p.wings || 1), 1, 3), shp = Math.round(p.shape || 0), foil = clamp((p.foil || 0) / 100, 0, 0.14), infill = clamp((p.infill || 15) / 100, 0.05, 1);
+    const safe = p.safe !== 0, nw = clamp(Math.round(p.wings || 1), 1, 3), shp = Math.round(p.shape || 0), foil = clamp((p.foil || 0) / 100, 0, 0.14), infill = clamp((p.infill || 15) / 100, 0.05, 1);
     const nrib = Math.round(p.ribs || 0), decoH = Math.max(nrib ? 0.5 : 0, hasDeco(deco) ? 0.4 : 0);
-    const W = wingGrid({ span: b, root: cr, taper: p.taper, sweep: p.sweep / 100, t: tw, fold: p.tipUp > 0.5, foldAt: 0.62, ribs: nrib, ribH: 0.5, pad: { half: tf / 2 + 0.8, h: decoH }, shape: shp, foil });
+    const W = wingGrid({ span: b, root: cr, taper: p.taper, sweep: p.sweep / 100, t: tw, fold: p.tipUp > 0.5, foldAt: 0.62, ribs: nrib, ribH: 0.5, pad: { half: tf / 2 + 0.8, h: decoH }, shape: shp, foil, safe });
     const pw = planform(W.st), Sw = pw.S, ARw = b * b / Sw;
     const St = p.tail / 100 * Sw, bt = Math.sqrt(3.2 * St), ctr = (St / bt) * 2 / 1.65;
     const Tl = wingGrid({ span: bt, root: ctr, taper: 0.65, sweep: 1, t: tw, fold: false });
@@ -830,21 +859,26 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const rootT = Math.max(tw + decoH, foil * cr + (hasDeco(deco) ? 0.4 : 0)), gap = nw > 1 ? clamp(0.8 * cr, 24, 56) + rootT : 0;
     const zs = 1, slotH = rootT + 0.3, slotT = tw + 0.3, x0 = xw - 0.2, x1 = xw + cr + 0.2, rise = (cr / 2 + 0.2) * Math.tan(inc);
     const needT = zs + (nw - 1) * gap + slotH / 2 + rise + 2.6, needB = zs - slotH / 2 - rise - 2.6, needTail = slotT / 2 + 2.6;
-    const nL = 0.07 * L, xpe = Math.min(L * 0.78, x1 + 0.14 * L), xf0 = L - 1.35 * hf;
+    const nL = (safe ? 0.1 : 0.07) * L, finR = safe ? Math.min(9, 0.45 * hf) : 0, xpe = Math.min(L * 0.78, x1 + 0.14 * L), xf0 = L - 1.35 * hf;
     const prof = x => {
-      const u = Math.min(1, x / nL), nr = Math.max(0.2, Math.sqrt(1 - (1 - u) * (1 - u))), pod = 1 - sstep(xpe - 0.24 * L, xpe, x);
+      const u = Math.min(1, x / nL), nr = Math.max(safe ? 0.1 : 0.2, Math.sqrt(1 - (1 - u) * (1 - u))), pod = 1 - sstep(xpe - 0.24 * L, xpe, x);
       let zt = nr * (db / 2 + (dn - db) * 0.38 * pod), zb = -nr * (db / 2 + (dn - db) * 0.62 * pod);
       const lead = nw > 1 ? Math.min(x0 - 3, 0.45 * (nw - 1) * gap) : 9, hw = sstep(x0 - lead, x0 - 2, x) * (1 - sstep(x1 + 2, x1 + (nw > 1 ? 0.6 * (nw - 1) * gap : 9), x)), ht = sstep(xt - 9.2, xt - 2.2, x);
       zt += hw * Math.max(0, needT - zt); zb -= hw * Math.max(0, zb - needB);
       zt += ht * Math.max(0, needTail - zt); zb -= ht * Math.max(0, zb + needTail);
-      zt += hf * Math.pow(sstep(xf0, xf0 + 0.8 * hf, x), 0.85);
+      zt += hf * Math.pow(sstep(xf0, xf0 + 0.8 * hf, x), 0.85) * (finR && x > L - finR ? Math.sqrt(Math.max(0, 1 - Math.pow((x - (L - finR)) / finR, 2))) : 1);
       return { x, zb, zt };
     };
     const xs = []; for (let x = 0; x < nL; x += nL / 10) xs.push(x); for (let x = nL; x < L; x += 2) xs.push(x); xs.push(L);
+    for (const f of BASEF) { if (f > 0 && f < 1) xs.push(xw + f * cr, xt + f * ctr); }
+    if (finR) for (const q of [0.04, 0.12, 0.25, 0.42, 0.62, 0.82]) xs.push(L - finR * q);
+    /* each slot is cut to the outline of the part that slides through it: the tallest section anywhere along the span, plus a little clearance */
+    const envelope = (G, xl) => { let h = 0.45; for (const s of G.st) if (xl >= s.le - 1e-6 && xl <= s.te + 1e-6) h = Math.max(h, G.surf(xl, s.a)); return h; };
+    const wingTop = xl => envelope(W, clamp(xl, 0, cr)) + (foil > 0 && hasDeco(deco) ? 0.4 : 0) + 0.3, tailTop = xl => envelope(Tl, clamp(xl, 0, ctr)) + 0.3;
     const lo = (x, k) => zs + k * gap + ((x0 + x1) / 2 - x) * Math.tan(inc) - slotH / 2;
-    const slots = [{ x0: xt - 0.2, x1: xt + ctr + 0.2, lo0: -slotT / 2, hi0: slotT / 2, lo1: -slotT / 2, hi1: slotT / 2 }];
+    const slots = [{ x0: xt - 0.2, x1: xt + ctr + 0.2, f: x => [-slotT / 2, -slotT / 2 + tailTop(x - xt)] }];
     for (let k = 0; k < nw; k++) {
-      slots.push({ x0, x1, lo0: lo(x0, k), hi0: lo(x0, k) + slotH, lo1: lo(x1, k), hi1: lo(x1, k) + slotH });
+      slots.push({ x0, x1, f: x => [lo(x, k), lo(x, k) + wingTop(x - xw)] });
       if (k < nw - 1 && gap - slotH - 2 * rise > 14 && cr > 30) { const wl = zs + k * gap + slotH / 2 + rise + 4.5, wh = zs + (k + 1) * gap - slotH / 2 - rise - 4.5; slots.push({ x0: x0 + 7, x1: x1 - 7, lo0: wl, hi0: wh, lo1: wl, hi1: wh }); }   /* window between wings saves weight */
     }
     const body = plate(uniq(xs).map(prof), slots, tf);
@@ -892,14 +926,14 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     parts.push({ name: 'Tail', color: [0.85, 0.66, 0.26], view: sheetMesh(Tl.grid, tailPlace), print: moved(sheetMesh(Tl.grid), tailBed), anim: { local: () => sheetMesh(Tl.grid), bed: tailBed, fin: tailPlace, slide: [0, -bt * 1.3, 0] } });
     let decoNote = '';
     if (hasDeco(deco)) {
-      const far = p.tipUp > 0.5 ? W.yc - 4 : W.hb * 0.86, near = tf / 2 + 10, span = far - near, wr = deco.wrep > 1, sr2 = deco.srep > 1, hasT = glyphs(deco.text).join('').trim().length > 0, hasS = deco.shape && deco.shape !== 'none';
+      const far = p.tipUp > 0.5 ? W.yc - 4 : W.hb * 0.86, near = tf / 2 + 10, span = far - near, wr = deco.wrep > 1, sr2 = deco.srep > 1, hasT = hasText(deco), hasS = deco.shape && deco.shape !== 'none';
       const chAt = y => { const e = W.edges(y); return e.te - e.le; }, xAt = y => { const e = W.edges(y); return e.le + 0.56 * (e.te - e.le); };
       const both = side => (side > 0 ? hasT : hasT && wr) && (side > 0 ? hasS && sr2 : hasS);            /* does this wing carry both? */
       const tRoom = Math.min(both(1) ? span * 0.6 : span, both(-1) ? span * 0.6 : span), tC = s => near + (both(s) ? span * 0.3 : span / 2), sC = s => near + (both(s) ? span * 0.82 : span / 2);
       const th = Math.min(fitText(deco, deco.size, tRoom), 0.45 * Math.min(chAt(tC(1) + tRoom / 2), chAt(tC(-1) + tRoom / 2)));
       const sr = Math.min(deco.ssize / 2, 0.3 * chAt(sC(1) + 4), 0.3 * chAt(sC(-1) + 4), (both(1) || both(-1) ? span * 0.16 : span / 2));
       const tm = s => (u, v) => [xAt(tC(s)) - (v - th / 2), s * tC(s) + u], sm2 = s => (u, v) => [xAt(sC(s)) - v, s * sC(s) + u];
-      const one = (maps, isText) => decoItems(isText ? { text: deco.text, shape: 'none' } : { text: '', shape: deco.shape }, { th, sr, tmap: maps[0], smaps: maps });
+      const one = (maps, isText) => decoItems(isText ? { text: deco.text, bmp: deco.bmp, shape: 'none' } : { text: '', shape: deco.shape }, { th, sr, tmap: maps[0], smaps: maps });
       let items = [];
       if (hasT) { items = items.concat(one([tm(1)], true)); if (wr) items = items.concat(one([tm(-1)], true)); }
       if (hasS) items = items.concat(one(sr2 ? [sm2(-1), sm2(1)] : [sm2(-1)], false));
@@ -927,14 +961,17 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
      ===================================================================================== */
   function buildPaper(p, mat, deco) {
     const rho = MATS[mat].rho / 1000, L = p.len, hw = p.width / 2, k = clamp(p.keel, 7, hw - 15), solid = Math.round(p.solid || 0) === 1, t = solid ? Math.max(p.sheet, 0.45) : p.sheet, tc = 0.2;
-    const ct = clamp(p.tip / 100 * L, 3, L - 5), te = p.notch / 100 * L, pw_ = p.curve, d = p.flap, cw = 1.0, cr = 0.6;
-    const TE = a => L - te * (1 - a / hw), LE = a => Math.min((L - ct) * Math.pow(a / hw, pw_), TE(a) - 3);
+    const safe = p.safe !== 0, ct = clamp(Math.max(p.tip / 100 * L, safe ? 10 : 0), 3, L - 5), te = p.notch / 100 * L, pw_ = p.curve, d = p.flap, cw = 1.0, cr = 0.6;
+    const rt = safe ? Math.min(8, ct / 2) : 0, a0n = 10, TE0 = a => L - te * (1 - a / hw), LE0 = a => (L - ct) * Math.pow(a / hw, pw_), dnose = safe ? Math.min(14, LE0(a0n) / 2) : 0;
+    const tipR = a => rt && a > hw - rt ? rt * (1 - Math.sqrt(Math.max(0, 1 - Math.pow((a - (hw - rt)) / rt, 2)))) : 0;            /* quarter-round corners at the wing tips */
+    const TE = a => TE0(a) - tipR(a), LE = a => Math.min(LE0(a) + (dnose && a < a0n ? dnose * Math.pow(1 - a / a0n, 2) : 0) + tipR(a), TE(a) - 3);   /* and a rounded nose in place of the point */
     const tn = t + p.noseT, xn = p.noseLen / 100 * L, ya = 2.5, yb = k - 2.5;
     const ys = []; for (let i = 0; i <= 22; i++) ys.push(hw * i / 22);
+    if (safe) { ys.push(1.6, 3.2, 5, 7, a0n); for (const q of [1, 0.7, 0.45, 0.25, 0.1, 0.03]) ys.push(hw - rt * q); }
     ys.push(cw / 2, cw / 2 + cr, ya - 1, ya, yb, yb + 1, k - cw / 2 - cr, k - cw / 2, k + cw / 2, k + cw / 2 + cr, k + 4, k + 5.5);
     const nrib = Math.round(p.ribs || 0), ribA = []; for (let i = 1; i <= nrib; i++) { const c = k + (hw - k) * i / (nrib + 1.4); if (c > k + 9) { ribA.push(c); ys.push(c - 1.8, c - 1, c + 1, c + 1.8); } }
     const half = uniq(ys.filter(v => v >= 0 && v <= hw)), all = half.slice(1).reverse().map(v => -v).concat(half);
-    const flapOn = a => p.flapUp > 0.5 && a >= k + 5.5 - 1e-6 && (TE(a) - LE(a)) > 2.4 * d;
+    const flapOn = a => p.flapUp > 0.5 && a >= k + 5.5 - 1e-6 && a <= hw - rt - 0.4 && (TE(a) - LE(a)) > 2.4 * d;
     const crease = (v, c) => 1 - clamp((Math.abs(v - c) - cw / 2) / cr, 0, 1);
     const grid = all.map(y => {
       const a = Math.abs(y), le = LE(a), tE = TE(a), c = tE - le, fl = flapOn(a);
@@ -986,13 +1023,13 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       : [{ name: 'Sheet', color: [0.18, 0.5, 0.48], view: viewT, print: moved(flat, (x, y, z) => [hw - y, x, z]), anim: { local: f => sheetMesh(grid, foldAt(f)), bed: sheetBed, fold: true } }];
     let decoNote = '';
     if (hasDeco(deco)) {
-      const wsp = hw - k, wr = deco.wrep > 1, sr2 = deco.srep > 1, hasT = glyphs(deco.text).join('').trim().length > 0, hasS = deco.shape && deco.shape !== 'none';
+      const wsp = hw - k, wr = deco.wrep > 1, sr2 = deco.srep > 1, hasT = hasText(deco), hasS = deco.shape && deco.shape !== 'none';
       const both = side => (side > 0 ? hasT : hasT && wr) && (side > 0 ? hasS && sr2 : hasS), ab = both(1) || both(-1);
       const yv = (ab ? 0.1 : 0.22) * wsp, th0 = Math.min(deco.size, (ab ? 0.2 : 0.3) * wsp), ao = k + yv + th0, xs = LE(ao) + 5, xe = TE(ao) - (p.flapUp > 0.5 ? d + 5 : 5), th = Math.min(fitText(deco, th0, Math.max(0, xe - xs)), th0), xc = (xs + xe) / 2;
       const ysh = (ab ? 0.56 : 0.42) * wsp, xsh = Math.min(L - d - 8, Math.max(LE(k + ysh) + 8, L * (ab ? 0.8 : 0.72))), sr = Math.max(0, Math.min(deco.ssize / 2, (ab ? 0.2 : 0.3) * wsp, (TE(k + ysh) - d - 4 - LE(k + ysh * 1.6)) / 2.2));
       /* side +1 is the right wing seen from above, which is the -y half of the sheet */
       const tm = sd => (u, v) => sd > 0 ? [xc + u, -(k + yv + v)] : [xc + u, k + yv + th - v], sm2 = sd => (u, v) => sd > 0 ? [xsh - sr * 0.2 + u, -(k + ysh + v)] : [xsh - sr * 0.2 + u, k + ysh - v];
-      const one = (maps, isText) => decoItems(isText ? { text: deco.text, shape: 'none' } : { text: '', shape: deco.shape }, { th, sr, tmap: maps[0], smaps: maps });
+      const one = (maps, isText) => decoItems(isText ? { text: deco.text, bmp: deco.bmp, shape: 'none' } : { text: '', shape: deco.shape }, { th, sr, tmap: maps[0], smaps: maps });
       let items = []; if (hasT) { items = items.concat(one([tm(1)], true)); if (wr) items = items.concat(one([tm(-1)], true)); } if (hasS) items = items.concat(one(sr2 ? [sm2(-1), sm2(1)] : [sm2(-1)], false));
       if (solid) { const tv = moved(decoTris(items, () => 0, -0.35, 0.15), foldF); addWords(parts, { name: 'Words', color: CREAM, merge: 'Sheet', view: tv, print: moved(tv, stand), anim: { local: () => tv, bed: stand } }); }
       else addWords(parts, { name: 'Words', color: CREAM, inlay: 'Sheet', view: moved(decoTris(items, () => 0, -0.08, 0.2), foldF), print: moved(decoTris(items, () => 0, 0, 0.2), (x, y, z) => [hw - y, x, z]), anim: { local: f => moved(decoTris(items, () => 0, -0.08, 0.2), foldAt(f)), bed: sheetBed, fold: true } });
@@ -1247,7 +1284,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 <script>
 (function () {
   'use strict';
-  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-06', KEY = 'curiosity.ffo.v1';
+  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-10', KEY = 'curiosity.ffo.v1';
   const $ = id => document.getElementById(id), order = ['disc', 'ring', 'plane', 'paper', 'tube'], isSpin = c => c === 'disc' || c === 'ring' || c === 'tube';
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const ICON = {
@@ -1260,20 +1297,20 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 
   /* ---------------- state ---------------- */
   function fresh() {
-    const st = { v: 1, craft: 'disc', mat: 'pla', bed: 260, hand: 'R', p: {}, th: {}, style: {}, deco: {}, col: {}, spin: { disc: 1, ring: 1, tube: 1 } };
+    const st = { v: 1, craft: 'disc', mat: 'pla', bed: 260, hand: 'R', p: {}, th: {}, style: {}, deco: {}, col: {}, safe: true, spin: { disc: 1, ring: 1, tube: 1 } };
     for (const c of order) { const k = Object.keys(C[c].styles)[0]; st.p[c] = DF.styleParams(c, k); st.style[c] = k; st.deco[c] = DF.DECO(); st.th[c] = Object.assign({}, S.AVG[c]); }
     st.p.plane.noseW = 0; st.p.plane.noseW = +E.build('plane', st.p.plane, 'pla').needNose.toFixed(1);
     return st;
   }
   function adopt(o) {
     const st = fresh(); if (!o || typeof o !== 'object') return st;
-    if (order.includes(o.craft)) st.craft = o.craft; if (E.MATS[o.mat]) st.mat = o.mat; if (o.bed >= 150 && o.bed <= 400) st.bed = +o.bed; if (o.hand === 'L') st.hand = 'L';
+    if (order.includes(o.craft)) st.craft = o.craft; if (E.MATS[o.mat]) st.mat = o.mat; if (o.bed >= 150 && o.bed <= 400) st.bed = +o.bed; if (o.hand === 'L') st.hand = 'L'; if (o.safe === false) st.safe = false;
     for (const c of order) {
       for (const s of C[c].sliders) { const v = o.p && o.p[c] && +o.p[c][s.k]; if (o.p && o.p[c] && o.p[c][s.k] != null && isFinite(v)) st.p[c][s.k] = Math.min(s.max, Math.max(s.min, v)); }
       for (const m of C[c].modes || []) { const v = o.p && o.p[c] && +o.p[c][m.k]; if (m.opts.some(q => q[0] === v)) st.p[c][m.k] = v; }
       const oc = o.col && o.col[c]; if (oc && typeof oc === 'object') { st.col[c] = {}; for (const k in oc) if (/^#[0-9a-f]{6}$/i.test(oc[k]) && k.length < 12) st.col[c][k] = oc[k]; }
       for (const k in st.th[c]) { const v = o.th && o.th[c] && +o.th[c][k]; if (isFinite(v)) st.th[c][k] = v; }
-      const d = o.deco && o.deco[c]; if (d && typeof d === 'object') { st.deco[c].text = String(d.text || '').slice(0, 28); for (const k of ['size', 'pos', 'ssize', 'wrep', 'srep']) if (isFinite(+d[k])) st.deco[c][k] = +d[k]; if (DF.SHAPES.some(s => s[0] === d.shape)) st.deco[c].shape = d.shape; }
+      const d = o.deco && o.deco[c]; if (d && typeof d === 'object') { st.deco[c].text = String(d.text || '').slice(0, 28); for (const k of ['size', 'pos', 'ssize', 'wrep', 'srep']) if (isFinite(+d[k])) st.deco[c][k] = +d[k]; if (DF.SHAPES.some(s => s[0] === d.shape)) st.deco[c].shape = d.shape; if (DF.FONTS.some(f => f[0] === d.font)) st.deco[c].font = d.font; }
       if (o.style && C[c].styles[o.style[c]]) st.style[c] = o.style[c]; else if (o.style && o.style[c] === '') st.style[c] = '';
     }
     for (const c of ['disc', 'ring', 'tube']) { const v = o.spin && +o.spin[c]; if (v >= 0.5 && v <= 1.6) st.spin[c] = v; }
@@ -1574,8 +1611,25 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 
   /* ---------------- build + analyse + show ---------------- */
   const lr = s => st.hand === 'L' ? s.replace(/\b(left|right)\b/g, m => m === 'left' ? 'right' : 'left').replace('right-handed', 'left-handed') : s;
+  /* lettering in a real typeface: draw the words on a hidden canvas and hand the engine the black-and-white picture */
+  const bmpCache = new Map(), fontAsked = {};
+  function textBitmap(text, font) {
+    const F = DF.FONTS.find(f => f[0] === font); text = String(text || '').slice(0, 28).trim(); if (!F || !F[2] || !text) return null;
+    const key = font + '|' + text; if (bmpCache.has(key)) return bmpCache.get(key);
+    if (!fontAsked[font] && document.fonts && document.fonts.load) { fontAsked[font] = 1; document.fonts.load(F[2], text).then(() => { for (const k of Array.from(bmpCache.keys())) if (k.indexOf(font + '|') === 0) bmpCache.delete(k); if (st.deco[st.craft].font === font) refresh(); }, () => { }); }
+    let out = null;
+    try {
+      const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true }); g.font = F[2];
+      const m = g.measureText(text), cap = Math.max(20, Math.round(g.measureText('H').actualBoundingBoxAscent || 56)), asc = Math.ceil((m.actualBoundingBoxAscent || 60) + 3), desc = Math.ceil((m.actualBoundingBoxDescent || 0) + 3), left = Math.ceil((m.actualBoundingBoxLeft || 0) + 3), W = Math.min(2600, Math.ceil(left + (m.actualBoundingBoxRight || m.width) + 4)), H = asc + desc;
+      cv.width = W; cv.height = H; g.font = F[2]; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; g.fillText(text, left, asc);
+      const px = g.getImageData(0, 0, W, H).data, st2 = 2, w2 = Math.floor(W / st2), h2 = Math.floor(H / st2), data = new Uint8Array(w2 * h2); let ink = 0;      /* half resolution keeps the mesh light */
+      for (let j = 0; j < h2; j++) for (let i = 0; i < w2; i++) { let a = 0; for (let y = 0; y < st2; y++) for (let x = 0; x < st2; x++) a += px[((j * st2 + y) * W + i * st2 + x) * 4]; if (a > 255 * st2 * st2 * 0.45) { data[j * w2 + i] = 1; ink++; } }
+      out = { w: w2, h: h2, cap: cap / st2, base: asc / st2, data, ink };
+    } catch (e) { out = null; }
+    bmpCache.set(key, out); if (bmpCache.size > 40) bmpCache.delete(bmpCache.keys().next().value); return out;
+  }
   function compute() {
-    const c = st.craft; model = E.build(c, P(), st.mat, st.deco[c]);
+    const c = st.craft, dd0 = st.deco[c], bm = textBitmap(dd0.text, dd0.font); model = E.build(c, Object.assign({}, P(), { safe: st.safe ? 1 : 0 }), st.mat, bm ? Object.assign({}, dd0, { bmp: bm }) : dd0);
     if (model.fix) { Object.assign(P(), model.fix); for (const k in model.fix) syncSlider(k); }
     const th = Object.assign({}, TH()); if (c === 'tube') th.rps = 12 * st.spin[c]; else if (isSpin(c)) th.rps = S.autoSpin(th.V, model.aero.D) * st.spin[c];
     for (const p of model.parts) { const hx = st.col[c] && st.col[c][p.name]; if (hx) p.color = [parseInt(hx.slice(1, 3), 16) / 255, parseInt(hx.slice(3, 5), 16) / 255, parseInt(hx.slice(5, 7), 16) / 255]; }
@@ -1595,7 +1649,9 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     if (st.craft === 'plane') { $('balRow').hidden = false; $('balNote').textContent = 'Needs about ' + model.needNose.toFixed(1) + ' g on the nose for a safe margin.'; }
     else if (st.craft === 'paper') { $('balRow').hidden = false; $('balNote').textContent = model.needClip > 0.05 ? 'Needs about ' + model.needClip.toFixed(1) + ' g of clip, or a bigger nose pad.' : 'Balanced by the printed nose pad.'; }
     else $('balRow').hidden = true;
-    const dd = st.deco[st.craft], want = E.hasDeco(dd), got = model.parts.some(p => p.name === 'Words');
+    const isPl = st.craft === 'plane' || st.craft === 'paper'; $('safeRow').hidden = !isPl; $('safeBtn').setAttribute('aria-pressed', st.safe); $('safeBtn').textContent = st.safe ? '✓ Points rounded for safety: on' : '⚠ Safety rounding is off. Tap to turn it back on';
+    if (isPl && !st.safe) $('rNotes').insertAdjacentHTML('afterbegin', '<li class="w"><b>Safety rounding is off.</b> This design has hard, sharp points and is not suitable for children.</li>');
+    const dd = st.deco[st.craft], want = E.hasDeco(dd) || (dd.font !== 'stroke' && String(dd.text || '').trim().length > 0), got = model.parts.some(p => p.name === 'Words');
     $('decoNote').textContent = want && !got ? 'That does not fit at a printable size here. Try fewer letters or a bigger design.' : got ? model.decoNote : 'Words and shapes do not change the flight estimate.';
     $('dlw').hidden = !model.parts.some(p => p.inlay);
   }
@@ -1737,7 +1793,8 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     ssize: { k: 'ssize', label: 'Shape size', min: 8, max: 90, step: 1, unit: 'mm', help: '', risk: [] }
   };
   function renderDeco() {
-    const d = st.deco[st.craft]; $('dText').value = d.text;
+    const d = st.deco[st.craft]; $('dText').value = d.text; $('dText').classList.toggle('caps', d.font === 'stroke');
+    $('dFont').innerHTML = DF.FONTS.map(f => '<option value="' + f[0] + '"' + (f[0] === d.font ? ' selected' : '') + '>' + f[1] + '</option>').join('');
     $('dSl').innerHTML = sliderHTML(DS.size, d.size, 'd-size', DS.size.max) + (st.craft === 'disc' ? sliderHTML(DS.pos, d.pos, 'd-pos', DS.pos.max) : '');
     $('dShape').innerHTML = DF.SHAPES.map(s => '<option value="' + s[0] + '"' + (s[0] === d.shape ? ' selected' : '') + '>' + s[1] + '</option>').join('');
     $('dSl2').innerHTML = sliderHTML(DS.ssize, d.ssize, 'd-ssize', DS.ssize.max);
@@ -1760,11 +1817,14 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 
   decoCard.addEventListener('input', e => {
     const d = st.deco[st.craft], id = e.target.id;
-    if (id === 'dText') d.text = e.target.value.slice(0, 28); else if (id === 'dShape') d.shape = e.target.value; else if (id === 'dWrep') d.wrep = +e.target.value; else if (id === 'dSrep') d.srep = +e.target.value;
+    if (id === 'dText') d.text = e.target.value.slice(0, 28); else if (id === 'dShape') d.shape = e.target.value; else if (id === 'dWrep') d.wrep = +e.target.value; else if (id === 'dFont') { d.font = e.target.value; $('dText').classList.toggle('caps', d.font === 'stroke'); } else if (id === 'dSrep') d.srep = +e.target.value;
     else if (id.slice(0, 2) === 'd-' && DS[id.slice(2)]) { const k = id.slice(2); d[k] = +e.target.value; $(id + '-o').textContent = fmt(DS[k], d[k]); } else return;
     refresh();
   });
   decoCard.addEventListener('change', commit);
+  $('safeBtn').addEventListener('click', () => { if (st.safe) { $('safeWarn').hidden = !$('safeWarn').hidden; return; } st.safe = true; refresh(); commit(); });
+  $('safeKeep').addEventListener('click', () => { $('safeWarn').hidden = true; });
+  $('safeOff').addEventListener('click', () => { st.safe = false; $('safeWarn').hidden = true; refresh(); commit(); });
   $('autoBal').addEventListener('click', () => {
     if (st.craft === 'plane') { P().noseW = Math.min(25, +model.needNose.toFixed(1)); syncSlider('noseW'); }
     else { P().clip = Math.min(10, +model.needClip.toFixed(1)); syncSlider('clip'); }
