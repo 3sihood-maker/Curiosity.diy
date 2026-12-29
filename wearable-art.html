@@ -1064,12 +1064,13 @@ function buildTree(P,fast){
   var maxLean=Math.cos((90-clamp(P.limit||45,30,70)+8)*Math.PI/180), sides=fast?6:12, steps=fast?5:9, B, count, rnd;
   function norm(v){ var l=Math.hypot(v[0],v[1],v[2])||1; return [v[0]/l,v[1]/l,v[2]/l]; }
   var thin=clamp(P.sThin||0,0,1), repel=clamp(P.sRepel||0,0,1), bal=clamp(P.sBal||0,0,1), OTH=null, reach=0.14*H, turn=Math.abs(curl)*2*TAU;
-  function grow(p,d,len,r0,level,az,S,anc){
+  function grow(p,d,len,r0,level,az,S,anc,pi){
     if(count++>420) return;
     var id=count, r1=Math.max(tip,r0*taper), last=level>=lev, path=[[p[0],p[1],p[2]]], i, q=p, wa=rnd()*TAU, wb=rnd()*TAU;
     var ns=last&&curl?steps+Math.ceil(Math.abs(curl)*(fast?12:30)):steps, wsum=0;
     if(last) r1=Math.max(0.6,r1*(1-0.8*thin));                 /* twigs can thin out towards the tip */
-    for(i=1;i<=ns;i++) wsum+=0.4+1.6*i/ns;
+    var open=clamp(P.sOpen||0,0,1), cork=clamp(P.sCork||0,0,1);
+    for(i=1;i<=ns;i++) wsum+=(0.4+1.6*i/ns)*(1-open)+(2-1.6*i/ns)*open;
     var ax0=-d[1], ay0=d[0], al0=Math.hypot(ax0,ay0); if(al0<1e-4){ ax0=Math.cos(az); ay0=Math.sin(az); al0=1; } ax0/=al0; ay0/=al0;   /* the curl keeps one axis all the way, so it rolls into a true spiral */
     var Rr=len*S*0.95;
     for(i=1;i<=ns;i++){ var t=i/ns;
@@ -1081,19 +1082,16 @@ function buildTree(P,fast){
       d=norm([d[0]+ux*w1+vx*w2, d[1]+uy*w1+vy*w2, d[2]+vz*w2+0.02+0.05*(level===0?1:0)]);
       var stepK=1;
       if(last&&curl){                              /* roll the twig up and over, tighter as it goes, like a fern */
-        var an=(curl<0?-1:1)*turn*(0.4+1.6*t)/wsum, cA=Math.cos(an), sA=Math.sin(an), kx=ay0, ky=-ax0, dot=kx*d[0]+ky*d[1];   /* up to two full turns */
+        var an=(curl<0?-1:1)*turn*((0.4+1.6*t)*(1-open)+(2-1.6*t)*open)/wsum, cA=Math.cos(an), sA=Math.sin(an), kx=ay0, ky=-ax0, dot=kx*d[0]+ky*d[1];   /* up to two full turns */
         d=[d[0]*cA+(ky*d[2])*sA+kx*dot*(1-cA), d[1]*cA+(-kx*d[2])*sA+ky*dot*(1-cA), d[2]*cA+(kx*d[1]-ky*d[0])*sA];
-        stepK=(1-0.72*t)*steps/ns*(1+Math.abs(curl)*1.4);
-      }
-      if(repel>0&&level>0&&!(last&&curl&&t>0.3)){   /* move apart: every branch leans away from the middle of the tree, so the crown opens out evenly */
-        var ox=q[0], oy=q[1], ol=Math.hypot(ox,oy);
-        if(ol<Rr*0.25){ ox=d[0]; oy=d[1]; ol=Math.hypot(ox,oy); }
-        if(ol>1e-4){ var kk=repel*1.5*steps/ns/steps; d=[d[0]+ox/ol*kk, d[1]+oy/ol*kk, d[2]-kk*0.25]; }
+        stepK=((1-0.72*t)*(1-open)+(0.28+0.72*t)*open)*steps/ns*(1+Math.abs(curl)*1.4);   /* winding in, or opening out */
       }
       d=norm(d); if(d[2]<maxLean&&!(last&&curl)){ var hl=Math.hypot(d[0],d[1])||1, sh=Math.sqrt(1-maxLean*maxLean)/hl; d=[d[0]*sh,d[1]*sh,maxLean]; }
-      q=[q[0]+d[0]*len/steps*S*stepK, q[1]+d[1]*len/steps*S*stepK, q[2]+d[2]*len/steps*S*stepK]; path.push(q); }
-    B.push({path:path,r0:r0,r1:r1,root:level===0,id:id,lv:level});
-    var anc2=anc.concat([id]);
+      q=[q[0]+d[0]*len/steps*S*stepK, q[1]+d[1]*len/steps*S*stepK, q[2]+d[2]*len/steps*S*stepK];
+      if(last&&curl&&cork>0){ var ck=cork*len*S/ns*1.5*(curl<0?-1:1); q[0]+=ay0*ck; q[1]-=ax0*ck; }   /* a corkscrew: the coil is drawn out sideways, along the line it turns about */
+      path.push(q); }
+    B.push({path:path,r0:r0,r1:r1,root:level===0,id:id,lv:level,par:pi});
+    var anc2=anc.concat([id]), me=B.length-1;
     if(last) return;
     var n=fork-(level>1&&rnd()<0.3&&fork>2?1:0), ux2=-d[1], uy2=d[0], l2=Math.hypot(ux2,uy2); if(l2<1e-4){ ux2=1; uy2=0; l2=1; } ux2/=l2; uy2/=l2;
     var vx2=-d[2]*uy2, vy2=d[2]*ux2, vz2=d[0]*uy2-d[1]*ux2;
@@ -1101,13 +1099,42 @@ function buildTree(P,fast){
       var leader=k===0&&lead>0, tilt=leader?spread*(1-lead):spread*(0.85+0.3*rnd()), a=az+(leader?0:(k-(lead>0?1:0))*TAU/(lead>0?Math.max(1,n-1):n))+(rnd()-0.5)*0.5;
       var ca=Math.cos(a)*Math.sin(tilt), sa=Math.sin(a)*Math.sin(tilt), ct=Math.cos(tilt);
       var nd=norm([d[0]*ct+ux2*ca+vx2*sa, d[1]*ct+uy2*ca+vy2*sa, d[2]*ct+vz2*sa]);
-      grow(q,nd,(level===0?1:len)*lenK*(leader?1.08:0.9+0.2*rnd()),r1,level+1,az+GOLD+k,S,anc2);
+      grow(q,nd,(level===0?1:len)*lenK*(leader?1.08:0.9+0.2*rnd()),r1,level+1,az+GOLD+k,S,anc2,me);
     }
   }
-  function run(S){ B=[]; count=0; rnd=rng32((P.sSeed||1)*7919); var lean=wob*0.12; grow([0,0,fl-0.4],norm([lean*Math.cos(P.sSeed||1),lean*Math.sin(P.sSeed||1),1]),clamp(P.sTrunk===undefined?0.8:P.sTrunk,0.3,1.6),P.sThick/2,0,(P.sSeed||1)*1.7,S,[]); }
+  function run(S){ B=[]; count=0; rnd=rng32((P.sSeed||1)*7919); var lean=wob*0.12; grow([0,0,fl-0.4],norm([lean*Math.cos(P.sSeed||1),lean*Math.sin(P.sSeed||1),1]),clamp(P.sTrunk===undefined?0.8:P.sTrunk,0.3,1.6),P.sThick/2,0,(P.sSeed||1)*1.7,S,[],-1); }
   function topOf(){ var t=0; B.forEach(function(b){ b.path.forEach(function(q){ if(q[2]>t) t=q[2]; }); }); return t; }
   run(30); var S2=30*(H-fl)/Math.max(1,topOf()-fl);
   run(S2);
+  /* move apart: every branch and twig is pushed by its neighbours and swings away from them, carrying whatever grows from it.
+     Repeated, the pushes even out, and the whole crown ends up evenly spaced. */
+  function rot3(ax,an){ var c=Math.cos(an), s=Math.sin(an), t=1-c, x=ax[0], y=ax[1], z=ax[2];
+    return [t*x*x+c,t*x*y-s*z,t*x*z+s*y, t*x*y+s*z,t*y*y+c,t*y*z-s*x, t*x*z-s*y,t*y*z+s*x,t*z*z+c]; }
+  function mm3(a,b){ var o=[]; for(var r=0;r<3;r++) for(var c=0;c<3;c++) o.push(a[r*3]*b[c]+a[r*3+1]*b[3+c]+a[r*3+2]*b[6+c]); return o; }
+  function mv3(a,v){ return [a[0]*v[0]+a[1]*v[1]+a[2]*v[2], a[3]*v[0]+a[4]*v[1]+a[5]*v[2], a[6]*v[0]+a[7]*v[1]+a[8]*v[2]]; }
+  if(repel>0&&B.length>2){
+    var iters=Math.round(repel*(fast?10:30)), Rr2=(0.1+0.1*repel)*(H-fl), minUp=0.3, I3=[1,0,0,0,1,0,0,0,1], nb=B.length;
+    for(var it=0;it<iters;it++){
+      var SP=[], F=[], bi, a, c;
+      for(bi=0;bi<nb;bi++){ F.push([0,0,0]); if(B[bi].lv===0) continue; var Lp=B[bi].path.length-1; SP.push([bi,B[bi].path[Math.round(Lp*0.55)]],[bi,B[bi].path[Lp]]); }
+      for(a=1;a<SP.length;a++) for(c=0;c<a;c++){ var A=SP[a], C=SP[c]; if(A[0]===C[0]||B[A[0]].par===C[0]||B[C[0]].par===A[0]) continue;
+        var ex=A[1][0]-C[1][0], ey=A[1][1]-C[1][1], ez=A[1][2]-C[1][2], dd=Math.sqrt(ex*ex+ey*ey+ez*ez); if(dd>Rr2||dd<1e-6) continue;
+        var w=(1-dd/Rr2)*(1-dd/Rr2)/dd; F[A[0]][0]+=ex*w; F[A[0]][1]+=ey*w; F[A[0]][2]+=ez*w; F[C[0]][0]-=ex*w; F[C[0]][1]-=ey*w; F[C[0]][2]-=ez*w; }
+      var Racc=[], ends=[], NP=[];
+      for(bi=0;bi<nb;bi++){ var br=B[bi], pp=br.path, s0=pp[0], e0=pp[pp.length-1], Rp=br.par>=0?Racc[br.par]:I3, ns0=br.par>=0?ends[br.par]:s0, Rb=Rp;
+        if(br.lv>0){ var r=[e0[0]-s0[0],e0[1]-s0[1],e0[2]-s0[2]], rl=Math.hypot(r[0],r[1],r[2])||1, f=F[bi], al=(f[0]*r[0]+f[1]*r[1]+f[2]*r[2])/(rl*rl);
+          var fp=[f[0]-al*r[0],f[1]-al*r[1],f[2]-al*r[2]], fm=Math.hypot(fp[0],fp[1],fp[2]);
+          if(fm>1e-6){ var axv=[r[1]*fp[2]-r[2]*fp[1],r[2]*fp[0]-r[0]*fp[2],r[0]*fp[1]-r[1]*fp[0]], axl=Math.hypot(axv[0],axv[1],axv[2])||1;
+            Rb=mm3(rot3([axv[0]/axl,axv[1]/axl,axv[2]/axl],Math.min(0.04,0.03*fm)),Rp); }
+          /* no branch may sag: if a push, or the branch it grows from, tips it too far over, it is lifted back */
+          var nr=mv3(Rb,r), up=nr[2]/rl;
+          if(up<minUp){ var hx2=-nr[1], hy2=nr[0], hl2=Math.hypot(hx2,hy2); if(hl2>1e-6) Rb=mm3(rot3([hx2/hl2,hy2/hl2,0],-(Math.asin(minUp)-Math.asin(Math.max(-1,up)))),Rb); }
+        }
+        Racc.push(Rb); var np=pp.map(function(q){ var v=mv3(Rb,[q[0]-s0[0],q[1]-s0[1],q[2]-s0[2]]); return [ns0[0]+v[0],ns0[1]+v[1],ns0[2]+v[2]]; });
+        NP.push(np); ends.push(np[np.length-1]); }
+      for(bi=0;bi<nb;bi++) B[bi].path=NP[bi];
+    }
+  }
   /* back to the asked height, then lean the whole tree until its weight sits over the middle of the dish */
   var zb=fl-0.4, sc=(H-zb)/Math.max(1,topOf()-zb), cx=0, cy=0, cz=0, cw=0;
   B.forEach(function(b){ b.path.forEach(function(q,i){ q[0]*=sc; q[1]*=sc; q[2]=zb+(q[2]-zb)*sc;
@@ -1236,7 +1263,7 @@ function buildStand(P,fast,out){
 /* =====================  ASSEMBLY  ======================================== */
 function pieceName(P,i){ return P.style==='flat'?(P.obj==='necklace'?'Link '+(i+1):'Piece '+(i+1)):'Piece'; }
 function buildModel(P){
-  tube.n=0; if(P.body){ BODY.nx=P.body.nx||58; BODY.nz=P.body.nz||40; } var model=null, fast=!!P.fast, G=P, out={warn:[], pieces:[], lost:0}, print=new Mesh(), worn=new Mesh(), parts=[], i, k;
+  tube.n=0; if(P.body){ BODY.nx=P.body.nx||58; BODY.nz=P.body.nz||40; BODY.drop=P.body.drop||55; BODY.row=P.body.row===undefined?18:P.body.row; } var model=null, fast=!!P.fast, G=P, out={warn:[], pieces:[], lost:0}, print=new Mesh(), worn=new Mesh(), parts=[], i, k;
   if(P.obj==='stand') return buildStand(P,fast,out);
   var gap=2.6+G.hole*0.4, Rj=gap/2+0.35, pair=P.obj==='earrings'&&P.pair, items=[];     /* items: {mesh, w, h, d, part, flip} to lay on the bed */
 
@@ -1474,7 +1501,7 @@ var P = {
   obj:'earrings', style:'flat', tiers:1, sel:0,
   pieces:[piece(), piece({shape:'kite',W:16,H:22,a:0.5,b:0,pat:'veins',ang:50,gap:3,bend:0}), piece({shape:'petal',W:12,H:18,a:1.1,b:0.5,pat:'open'}),
           piece({shape:'poly',n:6,a:0,b:0.1,rot:30,W:120,H:150,pat:'hex',gap:22,ang:0,bar:3,rim:4,T:3.5})],   /* the fourth is a stand's panel */
-  stand:'tree', sH:150, sLev:4, sFork:2, sTrunk:0.8, sSpread:46, sLead:0.3, sLen:0.8, sTaper:0.74, sThick:16, sTip:4, sWob:0.3, sCurl:0, sThin:0, sRepel:0, sBal:0, sSeed:3, sBaseD:110, sBaseH:10, sDish:6,
+  stand:'tree', sH:150, sLev:4, sFork:2, sTrunk:0.8, sSpread:46, sLead:0.3, sLen:0.8, sTaper:0.74, sThick:16, sTip:4, sWob:0.3, sCurl:0, sThin:0, sOpen:0, sCork:0, sRepel:0, sBal:0, sSeed:3, sBaseD:110, sBaseH:10, sDish:6,
   pTab:0.4, bW:120, bD:70, bT:7, bShape:'round', bSlot:0, fitC:0.25,
   cKind:'spiral', cSec:'tube', cH:150, cW:110, cA:2, cB:0.2, cThick:7, cBand:16, cTwist:0, cHole:0, cHoleGap:8, cPegs:4, cLift:0,
   pair:true, mirror:true, count:5, grad:0.35, sideH:0.8,
@@ -1554,7 +1581,7 @@ var NOTES={
   flat:'<b>Flat cut-work.</b> An outline with a pattern cut through it. It prints lying flat, with no supports. This is the easiest style to print well.',
   twist:'<b>Twisted.</b> A solid shape that turns as it rises. Print it standing up, with a brim to hold the small foot.',
   helix:'<b>Helix.</b> One or more strands winding upwards. Two strands with rungs make a DNA ladder. Print it standing up, with a brim, and use supports if the strands lie flatter than your overhang limit.',
-  tree:'<b>A tree, coral or branch.</b> A fractal: each branch forks into smaller copies of itself. It prints standing on its own dish, in one piece. Branches are kept steeper than your overhang limit, so most need no supports.',
+  tree:'<b>A tree, coral or branch.</b> Each branch forks into smaller copies of itself, which is what makes it a fractal. It prints standing on its own dish, in one piece. Branches are kept steeper than your overhang limit, so most need no supports.',
   curve:'<b>A curve from mathematics.</b> A tube or a ribbon follows a spiral, a knot, a woven cage or the Lorenz butterfly from chaos theory, and stands on a dish. A ribbon can carry a row of holes for stud earrings. Most of these need supports to print.',
   panel:'<b>A slot-in panel.</b> A flat piece of cut-work that stands in a base. Both parts print lying flat. Earring hooks hang through the openings.',
   frame:'<b>Wire frame.</b> The edges of a gem shape, as thin bars. Print it standing up with a brim. The level bars bridge from corner to corner.'
@@ -1574,7 +1601,7 @@ var CURVESETS=[
   {name:'Lorenz butterfly',set:{cKind:'lorenz',cSec:'tube',cA:12,cB:28,cH:120,cW:140,cThick:4,cPegs:0,cLift:22,cHole:0,cTwist:0}},
   {name:'Twisted ribbon',set:{cKind:'spiral',cSec:'ribbon',cA:1.6,cB:0.22,cH:160,cW:110,cThick:3.5,cBand:20,cHole:0,cPegs:5,cLift:0,cTwist:2}}
 ];
-var DEG={p_ang:1,p_rot:1,tTw:1,fTw:1,p_twirl:1,sSpread:1}, PCT={sLead:1,sWob:1,sThin:1,sRepel:1,sBal:1,pTab:1,grad:1,sideH:1,p_dome:1,fC:1,fBand:1,tA:1,p_smooth:1,p_edge:1,p_org:1,p_twreach:1};
+var DEG={p_ang:1,p_rot:1,tTw:1,fTw:1,p_twirl:1,sSpread:1}, PCT={sLead:1,sWob:1,sThin:1,sOpen:1,sCork:1,sRepel:1,sBal:1,pTab:1,grad:1,sideH:1,p_dome:1,fC:1,fBand:1,tA:1,p_smooth:1,p_edge:1,p_org:1,p_twreach:1};
 
 /* ---------------- the panel is drawn from this list ---------------- */
 function S(id,label,min,max,step){ return '<div class="row" id="r_'+id+'"><label class="lab"><span id="l_'+id+'">'+label+'</span> <span class="val" id="v_'+id+'"></span></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" aria-labelledby="l_'+id+'"></div>'; }
@@ -1622,8 +1649,9 @@ function buildPanel(){
       '<div class="row">'+SEG('fRings',[[1,'One ring'],[2,'Two rings'] ])+'</div>'+two(S('fBand','Gap between rings',0.05,0.6,0.01),S('fTw','Twist',0,60,1))+S('fBar','Bar mm',1,3,0.1)+'</div>'+
     '<div id="trBox">'+
       two(S('sH','Height mm',60,240,1),S('sThick','Trunk thickness mm',8,30,0.5))+S('sTrunk','Trunk length',0.3,1.6,0.05)+
-      '<p class="sub">The fractal</p>'+
-      two(S('sLev','Fractal depth',1,7,1),S('sFork','Branches at each fork',2,4,1))+
+      '<p class="sub">Branching</p>'+
+      two(S('sLev','Times it branches',1,7,1),S('sFork','Branches at each fork',2,4,1))+
+      '<p class="note" id="levNote"></p>'+
       two(S('sSpread','Spread',10,60,1),S('sLead','Even fork to main stem',0,1,0.01))+
       two(S('sLen','Each branch, shorter by',0.5,0.95,0.01),S('sTaper','Each branch, thinner by',0.5,0.95,0.01))+
       S('sTip','Twig tip mm',2.5,10,0.1)+
@@ -1631,6 +1659,7 @@ function buildPanel(){
       two(S('sWob','Chaos',0,1,0.01),S('sSeed','Shuffle',1,60,1))+
       '<p class="sub">Twigs</p>'+
       two(S('sCurl','Curl the twigs',-1,1,0.0125),S('sThin','Twigs thin out',0,1,0.01))+
+      two(S('sOpen','Curl: winds in, or opens out',0,1,0.01),S('sCork','Curl: flat coil, or corkscrew',0,1,0.01))+
       '<p class="sub">The whole tree</p>'+
       two(S('sRepel','Branches move apart',0,1,0.01),S('sBal','Balance over the middle',0,1,0.01))+
       '</div>'+
@@ -1680,6 +1709,7 @@ function setK(k,v){ if(k.charAt(1)==='_'&&k.charAt(0)==='p') cur()[k.slice(2)]=v
 function sliders(){ return Array.prototype.slice.call(document.querySelectorAll('.panel input[type=range]:not([data-own])')); }
 function fmt(k,v){
   if(k==='sCurl') return Math.round(v*720)+'\u00b0';
+  if(k==='sLev') return v+' time'+(v===1?'':'s');
   if(DEG[k]) return v+'\u00b0';
   if(PCT[k]) return Math.round(v*100)+'%';
   var st=+$(k).step; return st>=1?String(v):(+v).toFixed(st>=0.1?1:2);
@@ -1711,7 +1741,8 @@ function visibility(){
   ['num','num2','gap','ang','bend','focus','seed'].forEach(function(k){ var sp=pt[k]; if(sp&&panel&&k==='gap') sp=[sp[0],6,40,0.5]; tune('p_'+k,sp); });
   show('r_p_oseed',c.org>0); show('r_p_twreach',Math.abs(c.twirl)>0); show('r_p_bar',c.pat!=='solid'&&c.pat!=='open'); show('r_p_rim',c.pat!=='solid'); show('r_p_domeR',c.dome>0);
   $('styleNote').innerHTML=NOTES[stand?P.stand:P.style];
-  $('formNote').innerHTML=stand?(panel?'':P.stand==='curve'?'A <b>ribbon</b> is drawn flat, pierced, then bent along the curve, so its stud holes stay round. Give it <b>half-twists</b> to turn it as it travels: one half-twist on a closed curve makes a M\u00f6bius band.':'<b>Fractal depth</b> is how many times the branches fork. <b>Chaos</b> makes every branch wander, and <b>Shuffle</b> grows a different tree from the same rules. <b>Branches move apart</b> makes each branch lean away from its neighbours. <b>Balance</b> leans the whole tree until its weight sits over the middle of the dish.'):P.style==='twist'?'Set both ends to blunt for a twisted bar, or point them for a spindle. Two lobes with a deep lobe make a ribbon.':
+  if($('levNote')){ var tw=Math.pow(Math.round(P.sFork),Math.round(P.sLev)); $('levNote').innerHTML='The trunk splits, each branch splits again, and so on. Branching <b>'+Math.round(P.sLev)+' time'+(P.sLev==1?'':'s')+'</b> with <b>'+Math.round(P.sFork)+'</b> at each fork gives about <b>'+Math.min(420,tw)+' twigs</b>'+(tw>420?' (the tool stops at 420 branches)':'')+'.'; }
+  $('formNote').innerHTML=stand?(panel?'':P.stand==='curve'?'A <b>ribbon</b> is drawn flat, pierced, then bent along the curve, so its stud holes stay round. Give it <b>half-twists</b> to turn it as it travels: one half-twist on a closed curve makes a M\u00f6bius band.':'<b>Chaos</b> makes every branch wander, and <b>Shuffle</b> grows a different tree from the same rules. <b>Branches move apart</b> makes every branch and twig swing away from its neighbours until the whole crown is evenly spaced. <b>Balance</b> leans the whole tree until its weight sits over the middle of the dish.'):P.style==='twist'?'Set both ends to blunt for a twisted bar, or point them for a spindle. Two lobes with a deep lobe make a ribbon.':
     P.style==='helix'?'Open ends give a straight spring or ladder. Pointed ends draw the strands together into a spindle.':
     'One ring makes a kite or diamond. Two rings, turned against each other, make a cut-gem shape.';
   $('linkNote').innerHTML=P.loop==='none'?'No links. Glue on a stud post or a flat bail.':
@@ -1730,7 +1761,7 @@ function segs(){
   [['vWorn','worn'],['vModel','model'],['vBed','bed']].forEach(function(q){ $(q[0]).classList.toggle('on',view===q[1]); $(q[0]).setAttribute('aria-pressed',view===q[1]); });
   show('vTone',view==='model'); show('vOver',view!=='model'); show('vWire',view!=='model');
   document.querySelector('.stage').classList.toggle('light',view==='model');
-  $('hint').innerHTML=view==='model'?(R&&R.model.kind==='none'?'drag to turn':R&&R.model.swing?'drag to swing':'drag to move')+'<br>pinch or scroll to zoom':'drag to turn<br>double-click to zoom';
+  $('hint').innerHTML=view==='model'?(R&&R.model.kind==='none'?'drag to turn':R&&R.model.kind==='bust'?'drag up or down to move it'+(R.model.swing?', sideways to swing':''):R&&R.model.swing?'drag to swing':'drag to move')+'<br>pinch or scroll to zoom':'drag to turn<br>double-click to zoom';
 }
 function writeUI(){
   visibility();
@@ -1833,7 +1864,8 @@ function rebuild(){
   clearTimeout(timer); timer=0; if(frame){cancelAnimationFrame(frame);frame=0;}
   build(false);
 }
-function make(Q,fast){ var q=JSON.parse(JSON.stringify(Q)), ph=PHOTOS.bust[tone]; q.fast=fast; q.body={nx:ph.nx,nz:ph.nz}; return E.buildModel(q); }
+var hang={drop:55,row:18};   /* how far down the chest a pendant or a row of links sits, in the model picture */
+function make(Q,fast){ var q=JSON.parse(JSON.stringify(Q)), ph=PHOTOS.bust[tone]; q.fast=fast; q.body={nx:ph.nx,nz:ph.nz,drop:hang.drop,row:hang.row}; return E.buildModel(q); }
 function build(fast){
   var t0=performance.now(), r;
   try{ r=make(P,fast); }
@@ -2288,6 +2320,10 @@ function bindDrag(cv){
     if(!down)return;
     if(view==='model'&&R&&R.model.kind==='none'){ rcam.yaw+=(e.clientX-lx)*0.01; lx=e.clientX; ly=e.clientY; return; }
     if(view==='model'&&R){ var k=mcam.hv/mcam.zoom/Math.max(1,cv.clientHeight);
+      if(R.model.kind==='bust'){                 /* on the chest, dragging up or down slides the piece along the body and the chain follows */
+        var dy=(e.clientY-ly)*k; if(P.obj==='necklace') hang.row=clamp(hang.row+dy,-5,75); else hang.drop=clamp(hang.drop+dy,18,120);
+        if(R.model.swing) mcam.swing=clamp(mcam.swing+(e.clientX-lx)*0.01,-1.2,1.2);
+        lx=e.clientX; ly=e.clientY; try{ localStorage.setItem('wearableart.hang',JSON.stringify(hang)); }catch(er){} live(); return; }
       if(R.model.swing) mcam.swing=clamp(mcam.swing+(e.clientX-lx)*0.01,-1.2,1.2); else mcam.cx-=(e.clientX-lx)*k;
       mcam.cz+=(e.clientY-ly)*k; lx=e.clientX;ly=e.clientY; return; }
     cam.yaw += (e.clientX-lx)*0.008;
@@ -2496,6 +2532,7 @@ function boot(){
   $('gal').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; commit(); start(DESIGNS[+b.getAttribute('data-g')].d); });
 
   if(!initGL()) return;
+  try{ var hg=JSON.parse(localStorage.getItem('wearableart.hang')); if(hg&&isFinite(hg.drop)&&isFinite(hg.row)){ hang.drop=clamp(hg.drop,18,120); hang.row=clamp(hg.row,-5,75); } }catch(e){}
   try{ room=clamp(parseInt(localStorage.getItem('wearableart.room'),10)||0,0,PHOTOS.room.length-1); tone=localStorage.getItem('wearableart.model')==='1'?1:0; var sv=localStorage.getItem('wearableart.view'); if(sv==='model'||sv==='bed'||sv==='worn') view=sv; }catch(e){}
   try{ var pr=JSON.parse(localStorage.getItem('wearableart.printer')); if(pr&&pr.bed&&pr.bed.length===3){P.bed=pr.bed;P.nozzle=pr.nozzle||0.4;} }catch(e){}
   var old=null; try{ old=JSON.parse(localStorage.getItem('wearableart.design')); }catch(e){}
