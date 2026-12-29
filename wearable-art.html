@@ -1005,6 +1005,13 @@ function strand(m,a,b,r,c){                       /* a chain or cord lying on th
   for(i=0;i<=28;i++){ var t=i/28, bow=Math.sin(Math.PI*t)*L*0.045; path.push([a[0]+dx*t+s*dz/L*bow, a[1]+(b[1]-a[1])*t, a[2]+dz*t-s*dx/L*bow]); }
   tube(m,path,r,6); paint(m,from,c);
 }
+/* how far apart the two holes of a joint sit, so that neither the loops nor the pieces overlap; also the inside width the jump ring needs */
+function ringGap(P){
+  var rh=(P.hole||1.8)/2, lw=P.loopW||1.2, need=0;
+  if(P.loop==='loop') need=2*(rh+lw)+0.7;
+  else if(P.loop==='hole'){ var rim=0, T=clamp(Math.round(P.tiers||1),1,3); for(var i=0;i<T;i++) rim=Math.max(rim,(P.pieces[i]&&P.pieces[i].pat!=='solid'&&P.pieces[i].rim)||0); need=2*(rh+Math.max(lw,rim))+0.7; }
+  return Math.max(2.6+(P.hole||1.8)*0.4,need);
+}
 function hangTiers(m,built,ox,sx,gap,Rj){
   var zc=0, first=null;
   built.forEach(function(b,i){
@@ -1293,7 +1300,7 @@ function pieceName(P,i){ return P.style==='flat'?(P.obj==='necklace'?'Link '+(i+
 function buildModel(P){
   tube.n=0; if(P.body){ BODY.nx=P.body.nx||58; BODY.nz=P.body.nz||40; BODY.drop=P.body.drop||55; BODY.row=P.body.row===undefined?18:P.body.row; } var model=null, fast=!!P.fast, G=P, out={warn:[], pieces:[], lost:0}, print=new Mesh(), worn=new Mesh(), parts=[], i, k;
   if(P.obj==='stand') return buildStand(P,fast,out);
-  var gap=2.6+G.hole*0.4, Rj=gap/2+0.35, pair=P.obj==='earrings'&&P.pair, items=[];     /* items: {mesh, w, h, d, part, flip} to lay on the bed */
+  var gap=ringGap(P), Rj=gap/2+0.35, pair=P.obj==='earrings'&&P.pair, items=[];     /* items: {mesh, w, h, d, part, flip} to lay on the bed */
 
   if(P.style==='flat'){
     var neck=P.obj==='necklace', built=[];
@@ -1307,7 +1314,11 @@ function buildModel(P){
       var T=clamp(Math.round(P.tiers),1,3);
       if(P.link2&&T>1&&G.loop!=='none'){            /* two rings at each joint: build from the bottom up, so each piece knows how far apart the shoulders below it are */
         var halfBelow=0;
-        for(i=T-1;i>=0;i--){ var b=buildFlat(P.pieces[i],G,{top:i===0,top2:i>0,bottom2:i<T-1?halfBelow:0},fast,T); b.w=P.pieces[i].W; b.h=P.pieces[i].H; built[i]=b;
+        var oneBelow=false, minSep=G.hole+2*G.loopW+0.5;        /* two loops side by side need room: a piece with narrow shoulders hangs from one ring instead */
+        for(i=T-1;i>=0;i--){ var low=i<T-1, role={top:i===0,top2:i>0,bottom:low&&oneBelow,bottom2:low&&!oneBelow?halfBelow:0}, b=buildFlat(P.pieces[i],G,role,fast,T);
+          oneBelow=i>0&&(!b.anchors.topL||b.anchors.topR[0]-b.anchors.topL[0]<minSep);
+          if(oneBelow){ role.top=true; role.top2=false; b=buildFlat(P.pieces[i],G,role,fast,T); }
+          b.w=P.pieces[i].W; b.h=P.pieces[i].H; built[i]=b;
           halfBelow=b.anchors.topL?(b.anchors.topR[0]-b.anchors.topL[0])/2:P.pieces[i].W*0.3; }
       } else
       for(i=0;i<T;i++){ var b=buildFlat(P.pieces[i],G,{top:true,bottom:i<T-1},fast,T); b.w=P.pieces[i].W; b.h=P.pieces[i].H; built.push(b); }
@@ -1514,7 +1525,7 @@ function zip(files){
   return out.concat(cd,[rec([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[sz,4],[off,4],[0,2]])]);
 }
 
-var API={weld:weld,to3MF:to3MF,zip:zip,buildModel:buildModel,stats:stats,watertight:watertight,toSTL:toSTL,Mesh:Mesh,outline:outline};
+var API={weld:weld,to3MF:to3MF,zip:zip,buildModel:buildModel,ringGap:ringGap,stats:stats,watertight:watertight,toSTL:toSTL,Mesh:Mesh,outline:outline};
 if(typeof module!=='undefined' && module.exports) module.exports=API;
 return API;
 })();
@@ -1806,7 +1817,7 @@ function visibility(){
     'One ring makes a kite or diamond. Two rings, turned against each other, make a cut-gem shape.';
   $('linkNote').innerHTML=P.loop==='none'?'No links. Glue on a stud post or a flat bail.':
     neck?'Each link gets a loop on both sides. Join them with jump rings, or thread them on a cord.':
-    (P.link2&&P.tiers>1?'<b>Two rings</b> at each joint keep the pieces facing forward, and leave an open window between them. ':'')+'<b>Hinged pieces</b> are joined with jump rings, so each one swings freely. A '+P.hole.toFixed(1)+' mm hole takes wire up to about '+Math.max(0.6,P.hole-0.6).toFixed(1)+' mm.';
+    (P.link2&&P.tiers>1?'<b>Two rings</b> at each joint keep the pieces facing forward, and leave an open window between them. ':'')+'<b>Hinged pieces</b> are joined with jump rings, so each one swings freely. A '+P.hole.toFixed(1)+' mm hole takes wire up to about '+Math.max(0.6,P.hole-0.6).toFixed(1)+' mm.'+(P.tiers>1&&P.style==='flat'?' The jump rings between pieces need to be at least <b>'+(Math.ceil(E.ringGap(P)*2)/2).toFixed(1)+' mm</b> across on the inside, so the loops hang clear of each other.':'');
   var n=0; document.querySelectorAll('.panel section').forEach(function(s){ if(s.style.display!=='none') s.querySelector('.n').textContent=++n; });
   segs(); labels();
 }

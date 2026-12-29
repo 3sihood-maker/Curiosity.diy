@@ -61,7 +61,7 @@ h1 .fly{color:var(--terra);font-style:italic}
 .grid{display:grid;gap:14px}
 .left{display:contents}
 .stage{position:sticky;top:0;z-index:20;height:clamp(230px,36vh,340px);background:var(--stage);border:1.5px solid var(--ink);border-radius:14px;overflow:hidden;touch-action:none;box-shadow:0 6px 18px #23201a22}
-@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}.left{display:block;position:sticky;top:10px}.stage{position:relative;height:clamp(340px,calc(100vh - 330px),760px)}}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}.left{display:block;position:sticky;top:10px;max-height:calc(100vh - 86px);overflow-y:auto;scrollbar-width:thin;padding-right:2px}.stage{position:relative;height:clamp(340px,calc(100vh - 330px),760px)}}
 .stage.big{position:fixed;inset:0;z-index:1000;height:100dvh;border:0;border-radius:0}
 body.bigview{overflow:hidden}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -123,8 +123,8 @@ body.bigview{overflow:hidden}
 .galbox summary::after{content:"+";font:500 24px "JetBrains Mono",monospace;color:var(--terra);line-height:1}
 .galbox[open] summary::after{content:"–"}
 .gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 12px 12px}
-@media(min-width:900px){.gal{grid-template-columns:repeat(6,minmax(0,1fr))}.left .stage{height:clamp(300px,calc(100vh - 545px),700px)}.left:has(.galbox:not([open])) .stage{height:clamp(320px,calc(100vh - 385px),760px)}}
-.galbox h3{font:500 11px "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:2px 14px 6px}
+@media(min-width:900px){.gal{grid-template-columns:repeat(6,minmax(0,1fr))}.left .stage{height:clamp(300px,calc(100vh - 590px),700px)}.left:has(.galbox:not([open])) .stage{height:clamp(320px,calc(100vh - 385px),760px)}}
+.gtab{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}.gtab .chip{min-height:36px;font-size:13.5px;border-radius:10px}
 .gal button{text-align:left;padding:6px 8px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);cursor:pointer;display:block}
 .gal button[aria-pressed=true]{border-color:var(--terra);box-shadow:inset 0 0 0 1.5px var(--terra)}
 .gal canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:8px;background:var(--stage);margin-bottom:5px}
@@ -1247,7 +1247,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 <script>
 (function () {
   'use strict';
-  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-05', KEY = 'curiosity.ffo.v1';
+  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-06', KEY = 'curiosity.ffo.v1';
   const $ = id => document.getElementById(id), order = ['disc', 'ring', 'plane', 'paper', 'tube'], isSpin = c => c === 'disc' || c === 'ring' || c === 'tube';
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const ICON = {
@@ -1644,10 +1644,13 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   }
   function galleryModel(g) { return E.build(g.craft, DF.styleParams(g.craft, g.style), 'pla'); }
   function markGallery() { document.querySelectorAll('[data-gal]').forEach((b, i) => { const g = DF.GALLERY[i]; b.setAttribute('aria-pressed', g.craft === st.craft && st.style[g.craft] === g.style); }); }
+  let galTab = ''; try { const g0 = localStorage.getItem(KEY + '.galtab'); if (g0 === 'nature' || g0 === 'new') galTab = g0; } catch (e) { }
+  function showGalTab(t) { galTab = t; document.querySelectorAll('[data-gtab]').forEach(b => { const on = b.dataset.gtab === t; b.setAttribute('aria-selected', on); b.setAttribute('aria-pressed', on); }); document.querySelectorAll('[data-grp]').forEach(d => { d.hidden = d.dataset.grp !== t; }); try { localStorage.setItem(KEY + '.galtab', t); } catch (e) { } if (view !== 'flight') render(); }
   let rsT = 0; function renderSlidersSoon() { clearTimeout(rsT); rsT = setTimeout(() => { if (document.activeElement && document.activeElement.type === 'range') return renderSlidersSoon(); renderSliders(); }, 400); }
   function renderGallery() {
     const card = (g, i) => '<button data-gal="' + i + '" title="' + esc(g.line) + '"><canvas width="224" height="168" role="img" aria-label="Picture of ' + esc(g.name) + '"></canvas><em>' + esc(C[g.craft].name) + '</em><b>' + esc(g.name) + '</b></button>';
-    $('gal').innerHTML = [['', 'Ready to print'], ['nature', 'From nature and history'], ['new', 'Innovative flying · experimental']].map(gr => '<h3>' + gr[1] + '</h3><div class="gal">' + DF.GALLERY.map((g, i) => (g.group || '') === gr[0] ? card(g, i) : '').join('') + '</div>').join('');
+    const GR = [['', 'Ready to print'], ['nature', 'Nature and history'], ['new', 'Innovative flying']];
+    $('gal').innerHTML = '<div class="gtab" role="tablist">' + GR.map(gr => '<button class="chip" role="tab" data-gtab="' + gr[0] + '" aria-selected="' + (gr[0] === galTab) + '" aria-pressed="' + (gr[0] === galTab) + '">' + gr[1] + '</button>').join('') + '</div>' + GR.map(gr => '<div class="gal" data-grp="' + gr[0] + '"' + (gr[0] === galTab ? '' : ' hidden') + '>' + DF.GALLERY.map((g, i) => (g.group || '') === gr[0] ? card(g, i) : '').join('') + '</div>').join('');
     const cvs = $('gal').querySelectorAll('canvas');
     DF.GALLERY.forEach((g, i) => setTimeout(() => { try { thumb(cvs[i], galleryModel(g).parts, g.craft === 'disc' || g.craft === 'ring'); } catch (e) { } }, 60 + i * 40));
   }
@@ -1750,7 +1753,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   function applyStyle(c, k) { const keep = { clip: st.p[c].clip }; st.p[c] = DF.styleParams(c, k); if (c === 'paper' && !('clip' in C[c].styles[k].p)) st.p[c].clip = keep.clip; st.style[c] = k; if (c === 'plane') { st.p.plane.noseW = 0; st.p.plane.noseW = Math.min(25, +E.build('plane', st.p.plane, st.mat).needNose.toFixed(1)); } }
   $('crafts').addEventListener('click', e => { const b = e.target.closest('[data-craft]'); if (!b) return; st.craft = b.dataset.craft; renderAll(); commit(); });
   $('styles').addEventListener('click', e => { const b = e.target.closest('[data-style]'); if (!b) return; applyStyle(st.craft, b.dataset.style); renderStyles(); renderSliders(); markGallery(); refresh(true); commit(); });
-  $('gal').addEventListener('click', e => { const b = e.target.closest('[data-gal]'); if (!b) return; const g = DF.GALLERY[+b.dataset.gal]; st.craft = g.craft; applyStyle(g.craft, g.style); renderAll(); commit(); });
+  $('gal').addEventListener('click', e => { const tb = e.target.closest('[data-gtab]'); if (tb) { showGalTab(tb.dataset.gtab); return; } const b = e.target.closest('[data-gal]'); if (!b) return; const g = DF.GALLERY[+b.dataset.gal]; st.craft = g.craft; applyStyle(g.craft, g.style); renderAll(); commit(); });
   $('sliders').addEventListener('input', e => { const k = e.target.id.slice(2), s = C[st.craft].sliders.find(x => x.k === k); if (!s) return; P()[k] = +e.target.value; $('s-' + k + '-o').textContent = fmt(s, P()[k]); if (st.style[st.craft]) { st.style[st.craft] = ''; renderStyles(); markGallery(); } if (k === 'foil') renderSlidersSoon(); refresh(); });
   $('sliders').addEventListener('change', commit);
   $('sliders').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; P()[b.dataset.mode] = +b.dataset.val; st.style[st.craft] = ''; renderStyles(); renderSliders(); markGallery(); refresh(true); commit(); });
