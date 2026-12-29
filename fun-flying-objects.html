@@ -89,6 +89,23 @@ body.bigview{overflow:hidden}
   </div>
 
 <style>
+.card.galbox{margin:12px 0 0;padding:0}
+.galbox summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:10px;padding:10px 14px;font-size:21px;font-weight:600;min-height:46px}
+.galbox summary::-webkit-details-marker{display:none}
+.galbox summary small{font:400 13.5px Inter,sans-serif;color:var(--mute);flex:1}
+.galbox summary::after{content:"+";font:500 24px "JetBrains Mono",monospace;color:var(--terra);line-height:1}
+.galbox[open] summary::after{content:"–"}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 12px 12px}
+@media(min-width:900px){.gal{grid-template-columns:repeat(6,minmax(0,1fr))}.left .stage{height:clamp(300px,calc(100vh - 545px),700px)}.left:has(.galbox:not([open])) .stage{height:clamp(320px,calc(100vh - 385px),760px)}}
+.gal button{text-align:left;padding:6px 8px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);cursor:pointer;display:block}
+.gal button[aria-pressed=true]{border-color:var(--terra);box-shadow:inset 0 0 0 1.5px var(--terra)}
+.gal canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:8px;background:var(--stage);margin-bottom:5px}
+.gal b{display:block;font:600 14.5px/1.15 Fraunces,Georgia,serif}
+.gal em{display:block;font-style:normal;font:500 9.5px/1.3 "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--terra)}
+</style>
+  <details class="card galbox" id="galBox" open><summary>Gallery <small>ready-made designs to print or change</small></summary><div class="gal" id="gal"></div></details>
+
+<style>
 .read{margin-top:12px;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
 .rtop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
 .big{font-weight:700;font-size:clamp(38px,8vw,58px);line-height:1;color:var(--terra);white-space:nowrap}
@@ -145,11 +162,6 @@ input[type=number]{width:6em}
 .proj .btn{border-radius:10px;padding:0 4px}
 .filebtn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .filebtn input{position:absolute;width:1px;height:1px;opacity:0}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.gal button{text-align:left;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);cursor:pointer}
-.gal b{display:block;font:600 16px Fraunces,Georgia,serif}
-.gal em{font-style:normal;font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--terra)}
-.gal span{display:block;font-size:13px;color:var(--mute);line-height:1.3;margin-top:2px}
 .chk{list-style:none;margin:6px 0;padding:0}
 .chk li{padding:5px 0;border-bottom:1px dashed var(--line);font-size:15px;display:flex;justify-content:space-between;gap:10px}
 .chk li b{font-family:"JetBrains Mono",monospace;font-size:14px;text-align:right}
@@ -182,7 +194,6 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       <div class="row" id="balRow" hidden><button class="btn go" id="autoBal">Balance it for me</button><span class="key" id="balNote" style="margin:0"></span></div>
       <p class="key"><i></i>Slider zones that are less likely to fly</p></div>
     <div class="card"><h2>Project</h2><div class="proj"><button class="btn" id="undo">Undo</button><button class="btn" id="redo">Redo</button><button class="btn" id="save">Save</button><label class="btn filebtn">Open<input type="file" id="open" accept=".json,application/json"></label></div><p class="key" id="projNote">Saved in this browser as you go.</p></div>
-    <div class="card"><h2>Gallery</h2><p>Six ready-made designs to print as they are or change.</p><div class="gal" id="gal"></div></div>
   </div>
   <div id="tab-make" hidden></div>
   <div id="tab-throw" hidden></div>
@@ -921,7 +932,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 <script>
 (function () {
   'use strict';
-  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-01', KEY = 'curiosity.ffo.v1';
+  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-02', KEY = 'curiosity.ffo.v1';
   const $ = id => document.getElementById(id), order = ['disc', 'ring', 'plane', 'paper'];
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const ICON = {
@@ -1131,7 +1142,35 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const p = P(); $('shapeLead').textContent = LEAD[st.craft];
     $('sliders').innerHTML = C[st.craft].sliders.map(s => { const mx = maxOf(s); if (p[s.k] > mx) p[s.k] = mx; return sliderHTML(s, p[s.k], 's-' + s.k, mx); }).join('');
   }
-  function renderGallery() { $('gal').innerHTML = DF.GALLERY.map((g, i) => '<button data-gal="' + i + '"><em>' + esc(C[g.craft].name) + '</em><b>' + esc(g.name) + '</b><span>' + esc(g.line) + '</span></button>').join(''); }
+  /* gallery: each button carries a small picture drawn from the real model */
+  function thumb(cv, parts, spin) {
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, yaw = spin ? -1.1 : -2.25, pitch = spin ? 0.62 : 0.5, cp = Math.cos(pitch);
+    const dx = cp * Math.cos(yaw), dy = cp * Math.sin(yaw), dz = Math.sin(pitch), fx = -dx, fy = -dy, fz = -dz, sl = Math.hypot(fx, fy), sx = fy / sl, sy = -fx / sl, ux = sy * fz, uy = -sx * fz, uz = sx * fy - sy * fx;
+    const L1 = [0.343, -0.441, 0.804], L2 = [-0.838, 0.698, 0.349].map(v => v * 0.716), T = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of parts) {
+      const t = p.view, c = p.color;
+      for (let i = 0; i < t.length; i += 9) {
+        const ax = t[i + 3] - t[i], ay = t[i + 4] - t[i + 1], az = t[i + 5] - t[i + 2], bx = t[i + 6] - t[i], by = t[i + 7] - t[i + 1], bz = t[i + 8] - t[i + 2];
+        let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz); if (!l) continue; nx /= l; ny /= l; nz /= l;
+        if (nx * dx + ny * dy + nz * dz <= 0) continue;
+        const o = [0, 0, 0, 0, 0, 0, 0, 0]; let dp = 0;
+        for (let k = 0; k < 3; k++) { const px = t[i + k * 3], py = t[i + k * 3 + 1], pz = t[i + k * 3 + 2], X = px * sx + py * sy, Y = px * ux + py * uy + pz * uz; o[k * 2] = X; o[k * 2 + 1] = Y; dp += px * dx + py * dy + pz * dz; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+        const sh = Math.max(0, nx * L1[0] + ny * L1[1] + nz * L1[2]) * 0.6 + Math.max(0, nx * L2[0] + ny * L2[1] + nz * L2[2]) * 0.2 + 0.4;
+        o[6] = dp; o[7] = 'rgb(' + Math.round(255 * c[0] * sh) + ',' + Math.round(255 * c[1] * sh) + ',' + Math.round(255 * c[2] * sh) + ')'; T.push(o);
+      }
+    }
+    T.sort((a, b) => a[6] - b[6]);
+    const k = Math.min((W - 14) / (x1 - x0), (H - 14) / (y1 - y0)), ox = W / 2 - k * (x0 + x1) / 2, oy = H / 2 + k * (y0 + y1) / 2;
+    g.clearRect(0, 0, W, H); g.lineWidth = 0.7; g.lineJoin = 'round';
+    for (const o of T) { g.fillStyle = g.strokeStyle = o[7]; g.beginPath(); g.moveTo(ox + k * o[0], oy - k * o[1]); g.lineTo(ox + k * o[2], oy - k * o[3]); g.lineTo(ox + k * o[4], oy - k * o[5]); g.closePath(); g.fill(); g.stroke(); }
+  }
+  function galleryModel(g) { const p = Object.assign({}, C[g.craft].styles[g.style].p); if (g.craft === 'plane') { p.noseW = 0; } return E.build(g.craft, p, 'pla'); }
+  function markGallery() { document.querySelectorAll('[data-gal]').forEach((b, i) => { const g = DF.GALLERY[i]; b.setAttribute('aria-pressed', g.craft === st.craft && st.style[g.craft] === g.style); }); }
+  function renderGallery() {
+    $('gal').innerHTML = DF.GALLERY.map((g, i) => '<button data-gal="' + i + '" title="' + esc(g.line) + '"><canvas width="224" height="168" role="img" aria-label="Picture of ' + esc(g.name) + '"></canvas><em>' + esc(C[g.craft].name) + '</em><b>' + esc(g.name) + '</b></button>').join('');
+    const cvs = $('gal').querySelectorAll('canvas');
+    DF.GALLERY.forEach((g, i) => setTimeout(() => { try { thumb(cvs[i], galleryModel(g).parts, g.craft === 'disc' || g.craft === 'ring'); } catch (e) { } }, 60 + i * 40));
+  }
   const TS = {
     V: { k: 'V', label: 'Throw speed', min: 4, max: 30, step: 0.5, unit: '', help: 'An easy lob is about 30 km/h, a firm throw 50, a hard one 70 or more.', risk: [] },
     el: { k: 'el', label: 'Aimed upward', min: -5, max: 35, step: 1, unit: '°', help: '', risk: [] },
@@ -1199,14 +1238,14 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     h += '<h3>How far to trust it</h3><table class="t"><tr><th>' + TRUST[c][0] + '</th><td>' + TRUST[c][1] + '</td></tr><tr><th>Rating</th><td>27 ordinary throws around the one you set: slower and faster, higher and lower, tilted each way. A design scores well only if most of them fly.</td></tr></table>' + SRC + '</div>';
     $('tab-maths').innerHTML = h;
   }
-  function renderAll() { renderCrafts(); renderStyles(); renderSliders(); renderThrow(); refresh(true); }
+  function renderAll() { renderCrafts(); renderStyles(); renderSliders(); renderThrow(); markGallery(); refresh(true); }
 
   /* ---------------- events ---------------- */
   function applyStyle(c, k) { Object.assign(st.p[c], C[c].styles[k].p); st.style[c] = k; if (c === 'plane') { st.p.plane.noseW = 0; st.p.plane.noseW = Math.min(25, +E.build('plane', st.p.plane, st.mat).needNose.toFixed(1)); } }
   $('crafts').addEventListener('click', e => { const b = e.target.closest('[data-craft]'); if (!b) return; st.craft = b.dataset.craft; renderAll(); commit(); });
-  $('styles').addEventListener('click', e => { const b = e.target.closest('[data-style]'); if (!b) return; applyStyle(st.craft, b.dataset.style); renderStyles(); renderSliders(); refresh(true); commit(); });
-  $('gal').addEventListener('click', e => { const b = e.target.closest('[data-gal]'); if (!b) return; const g = DF.GALLERY[+b.dataset.gal]; st.craft = g.craft; applyStyle(g.craft, g.style); renderAll(); commit(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  $('sliders').addEventListener('input', e => { const k = e.target.id.slice(2), s = C[st.craft].sliders.find(x => x.k === k); if (!s) return; P()[k] = +e.target.value; $('s-' + k + '-o').textContent = fmt(s, P()[k]); if (st.style[st.craft]) { st.style[st.craft] = ''; renderStyles(); } refresh(); });
+  $('styles').addEventListener('click', e => { const b = e.target.closest('[data-style]'); if (!b) return; applyStyle(st.craft, b.dataset.style); renderStyles(); renderSliders(); markGallery(); refresh(true); commit(); });
+  $('gal').addEventListener('click', e => { const b = e.target.closest('[data-gal]'); if (!b) return; const g = DF.GALLERY[+b.dataset.gal]; st.craft = g.craft; applyStyle(g.craft, g.style); renderAll(); commit(); });
+  $('sliders').addEventListener('input', e => { const k = e.target.id.slice(2), s = C[st.craft].sliders.find(x => x.k === k); if (!s) return; P()[k] = +e.target.value; $('s-' + k + '-o').textContent = fmt(s, P()[k]); if (st.style[st.craft]) { st.style[st.craft] = ''; renderStyles(); markGallery(); } refresh(); });
   $('sliders').addEventListener('change', commit);
   $('autoBal').addEventListener('click', () => {
     if (st.craft === 'plane') { P().noseW = Math.min(25, +model.needNose.toFixed(1)); syncSlider('noseW'); }
@@ -1249,6 +1288,9 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   });
   $('save').addEventListener('click', async () => { const r = await saveFile(fileName('json'), JSON.stringify(st, null, 1), 'application/json'); $('projNote').textContent = r === 'saved' ? 'Project file saved.' : 'Could not save a file from this view.'; });
   $('open').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { st = adopt(JSON.parse(t)); renderAll(); commit(); $('projNote').textContent = 'Opened ' + f.name + '.'; } catch (x) { $('projNote').textContent = 'That file is not a Fun Flying Objects project.'; } }); e.target.value = ''; });
+
+  try { if (localStorage.getItem(KEY + '.gal') === 'closed') $('galBox').open = false; } catch (e) { }
+  $('galBox').addEventListener('toggle', () => { scene(); try { localStorage.setItem(KEY + '.gal', $('galBox').open ? 'open' : 'closed'); } catch (e) { } });
 
   /* ---------------- start ---------------- */
   function start(saved) {
