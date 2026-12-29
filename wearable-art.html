@@ -229,6 +229,9 @@ footer p{margin:12px 0 0}
 .two .row{margin-bottom:13px}
 .chk{min-height:34px}
 h1 em{color:#e0a94f}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{font:500 12px Inter,sans-serif;padding:8px 12px;min-height:36px;background:#efe5d2;border:1px solid var(--line);border-radius:18px;color:var(--ink2);cursor:pointer}
+.chip:hover,.chip:focus-visible{border-color:var(--pine);outline:2px solid var(--pine)}
 .els{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 4px}
 .els button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;background:#efe5d2;border:1px solid var(--line);border-radius:5px;cursor:pointer;color:var(--ink2);min-height:58px}
 .els button:hover,.els button:focus-visible{border-color:var(--pine);outline:2px solid var(--pine)}
@@ -261,7 +264,7 @@ h1 em{color:#e0a94f}
   </a>
   <p class="brand">Bench 03 &middot; 3D printing</p>
   <h1>The Beautiful <em>Wearable Art</em> Designer</h1>
-  <p class="tagline">Earrings, pendants and necklace pieces, drawn with mathematics and printed in real millimetres.</p>
+  <p class="tagline">Earrings, pendants, necklace pieces and the stands to keep them on, drawn with mathematics and printed in real millimetres.</p>
 </header>
 
 <div class="grid">
@@ -296,7 +299,7 @@ h1 em{color:#e0a94f}
     <section id="s_proj">
       <button class="shead" data-t="s_proj" aria-expanded="true"><span class="n">1</span><h2>Project</h2><span class="chev">▾</span></button>
       <div class="sbody">
-        <div class="row"><button class="gy-open" id="gyOpen"><span><span style="display:block">Gallery</span><small>Six finished pieces to print or make your own</small></span></button></div>
+        <div class="row"><button class="gy-open" id="gyOpen"><span><span style="display:block">Gallery</span><small>Ten finished designs to print or make your own</small></span></button></div>
         <div class="btns" style="margin-bottom:14px">
           <button class="btn" id="wow">Surprise me</button>
           <button class="btn ghost" id="undo" disabled>Undo</button>
@@ -308,9 +311,21 @@ h1 em{color:#e0a94f}
             <button data-v="earrings">Earrings</button>
             <button data-v="pendant">Pendant</button>
             <button data-v="necklace">Necklace links</button>
+            <button data-v="stand">A stand</button>
           </div>
         </div>
-        <div class="row">
+        <div class="row" id="r_stand">
+          <label class="lab">What kind of stand?</label>
+          <div class="seg" id="seg_stand" data-k="stand">
+            <button data-v="tree">Tree, coral or branch</button>
+            <button data-v="curve">A curve</button>
+            <button data-v="panel">Slot-in panel</button>
+          </div>
+          <div class="chips" id="crPre" style="margin:10px 0 0"></div>
+          <div class="chips" id="trPre" style="margin:10px 0 0"></div>
+          <div class="chips" id="pnPre" style="margin:10px 0 0"></div>
+        </div>
+        <div class="row" id="r_style">
           <label class="lab">Style</label>
           <div class="seg" id="seg_style" data-k="style">
             <button data-v="flat">Flat cut-work</button>
@@ -346,7 +361,7 @@ h1 em{color:#e0a94f}
     </section>
 
     <section id="s_form">
-      <button class="shead" data-t="s_form" aria-expanded="true"><span class="n">3</span><h2>Form</h2><span class="chev">▾</span></button>
+      <button class="shead" data-t="s_form" aria-expanded="true"><span class="n">3</span><h2 id="formT">Form</h2><span class="chev">▾</span></button>
       <div class="sbody" id="b_form"></div>
     </section>
 
@@ -413,7 +428,7 @@ h1 em{color:#e0a94f}
 
   </div>
 </div>
-<div class="gy" id="gy" role="dialog" aria-modal="true" aria-labelledby="gyT"><div class="gy-bar"><h2 id="gyT">Gallery</h2><button class="gy-x" id="gyX">Close</button></div><div class="gy-in"><p class="gy-lead">Six finished pieces, ready to print. Download one as it is, or start with it and make it your own.</p><div class="gy-grid" id="gyG"></div></div></div>
+<div class="gy" id="gy" role="dialog" aria-modal="true" aria-labelledby="gyT"><div class="gy-bar"><h2 id="gyT">Gallery</h2><button class="gy-x" id="gyX">Close</button></div><div class="gy-in"><p class="gy-lead">Ten finished designs, ready to print. Download one as it is, or start with it and make it your own.</p><div class="gy-grid" id="gyG"></div></div></div>
 <footer>
   <a class="homeBig" href="https://curiosity.diy">&#8592; Back to the workshop at curiosity.diy</a>
   <p>Free, forever. STL is unitless &mdash; every slicer reads these as millimetres.</p>
@@ -627,6 +642,16 @@ function makePattern(p,cx){
       var kr=clamp(Math.round(r/dR),1,L); m=Math.max(m,hb-Math.abs(r-kr*dR));
       return m;
     }; }
+  if(kind==='row') return function(x,y){ return Math.hypot(x,wrap(y,gap))-(gap-p.bar)/2; };
+  if(kind==='nautilus'){ var nb=0.09+0.22*clamp(p.bend,0,1), a0=R*Math.exp(-nb*TAU*2.6), dl=TAU/Math.max(3,n), sw=clamp(p.ang||0,-80,80)/80*1.6;
+    /* a spiral that grows by the same factor every turn, and the chamber walls that cross it */
+    return function(x,y){
+      var dx=x-F[0], dy=y-F[1], r=Math.hypot(dx,dy); if(r<a0*0.6) return p.bar*1.1-r;
+      var th=Math.atan2(dy,dx), u=(Math.log(r/a0)/nb-th)/TAU, k=Math.floor(u), w=u-k, du=w<0.5?w:w-1;
+      var m=hb-Math.abs(r*(1-Math.exp(-nb*TAU*du)))/Math.sqrt(1+nb*nb);
+      var tt=th+TAU*k+sw*w*dl*2.2, d=hb-Math.abs(wrap(tt,dl))*r*(1-0.35*w); if(d>m) m=d;
+      return Math.max(m,p.bar*1.1-r);
+    }; }
   if(kind==='voronoi'){ var jit=clamp(p.bend,0,1);
     return function(x,y){
       var gx=Math.floor(x/gap), gy=Math.floor(y/gap), d1=1e9, d2=1e9, x1=0,y1=0,x2=0,y2=0;
@@ -663,63 +688,121 @@ function makePattern(p,cx){
    role: {top,bottom,sides} says which links this piece carries. */
 function buildFlat(p,G,role,fast,share){
   var rh=G.hole/2, lw=G.loopW, ro=rh+lw, ext=G.loop==='loop', none=G.loop==='none';
-  var pad=(none?0:2*ro)+1.2, W=p.W, H=p.H;
+  var W=p.W, H=p.H, pad=Math.max((none?0:2*ro)+1.2, role.tab?role.tab.d+1.5:0)+clamp(p.org||0,0,1)*0.19*Math.min(W,H);   /* room for the drawing to drift */
   var target=(fast?7000:(G.detail>1.5?120000:(G.detail<0.6?16000:48000)))/Math.sqrt(share||1);
-  var h=Math.sqrt((W+2*pad)*(H+2*pad)/target), fine=Math.min(p.rim,p.pat==='solid'?9:p.bar);
-  h=clamp(h,0.07,0.6); h=Math.min(h,Math.max(0.09,fine/(fast?1.7:2.8)),fast?9:lw/2.5);
-  var g={h:h, x0:-W/2-pad, y0:-H/2-pad}; g.nx=Math.ceil((W+2*pad)/h)+1; g.ny=Math.ceil((H+2*pad)/h)+1;
-  var nx=g.nx, ny=g.ny, pts=outline(p), D0=sdfGrid(pts,g), i, j, o;
-  /* smoother: round the outline's corners. organic: let the whole drawing drift, like something grown */
-  var sm=clamp(p.smooth||0,0,1), org=clamp(p.org||0,0,1), kf=sm*1.6;
-  if(sm>0) blurGrid(D0,nx,ny,Math.round(sm*0.09*Math.min(W,H)/h));
-  var Dat0=sampler(D0,g), D=D0, WX=null, WY=null;
-  if(org>0){
-    var amp=org*0.13*Math.min(W,H), lam=Math.max(W,H)/2.3, os=(p.oseed||1)*7.31;
-    D=new Float32Array(nx*ny); WX=new Float32Array(nx*ny); WY=new Float32Array(nx*ny);
-    for(j=0;j<ny;j++) for(i=0;i<nx;i++){ var gx=g.x0+i*h, gy=g.y0+j*h;
-      var wx=gx+amp*(2*vnoise(gx/lam,gy/lam,os)+0.7*vnoise(gx/lam*2.1+5,gy/lam*2.1,os+3)), wy=gy+amp*(2*vnoise(gx/lam+31,gy/lam+17,os+1)+0.7*vnoise(gx/lam*2.1,gy/lam*2.1+9,os+5));
-      o=j*nx+i; WX[o]=wx; WY[o]=wy; var dv=Dat0(wx,wy); D[o]=dv<-900?D0[o]:dv; }
-  }
-  var Dat=sampler(D,g);
-
-  /* where the outline starts, coming in from outside */
-  function scan(x,y,dx,dy,len){ var st=h/2, prev=Dat(x,y);
-    for(var s=st;s<=len;s+=st){ var d=Dat(x+dx*s,y+dy*s); if(d>0){ var f=prev<0&&prev>-900?prev/(prev-d):1; var q=s-st+st*f; return [x+dx*q,y+dy*q]; } prev=d; }
+  var h=Math.sqrt((W+2*pad)*(H+2*pad)/target), fine=Math.min(p.rim>0.3?p.rim:9,p.pat==='solid'?9:p.bar);
+  h=clamp(h,0.07,fast?1.8:(role.maxH||0.8)); h=Math.min(h,Math.max(0.09,fine/(fast?1.7:2.8)),fast||none?9:lw/2.5);
+  var g0={h:h, x0:-W/2-pad, y0:-H/2-pad}; g0.nx=Math.ceil((W+2*pad)/h)+1; g0.ny=Math.ceil((H+2*pad)/h)+1;
+  var pts=outline(p), D0=sdfGrid(pts,g0), i, j, o;
+  /* smooth the shape: round the outline's corners. smooth the edges: fillet the joins and round the corners of every opening.
+     organic: let the whole drawing drift, like something grown. twirl: roll the tail up, like a fern */
+  var sm=clamp(p.smooth||0,0,1), eg=clamp(p.edge||0,0,1), org=clamp(p.org||0,0,1), kf=eg*1.6;
+  if(sm>0) blurGrid(D0,g0.nx,g0.ny,Math.round(sm*0.09*Math.min(W,H)/h));
+  var Dat0=sampler(D0,g0);
+  function scanOn(S,x,y,dx,dy,len){ var st=h/2, prev=S(x,y);
+    for(var s=st;s<=len;s+=st){ var d=S(x+dx*s,y+dy*s); if(d>0){ var f=prev<0&&prev>-900?prev/(prev-d):1; var q=s-st+st*f; return [x+dx*q,y+dy*q]; } prev=d; }
     return null; }
-  var top=scan(0,H/2+pad-h,0,-1,H+2*pad), bot=scan(0,-H/2-pad+h,0,1,H+2*pad);
-  if(!top||!bot){                                  /* nothing on the centre line: use the highest and lowest points */
+  /* the straight shape's top and bottom: the pattern is drawn in these terms */
+  var top0=scanOn(Dat0,0,H/2+pad-h,0,-1,H+2*pad), bot0=scanOn(Dat0,0,-H/2-pad+h,0,1,H+2*pad);
+  if(!top0||!bot0){                                /* nothing on the centre line: use the highest and lowest points */
     var hi=null, lo=null;
     for(i=0;i<pts.length;i++){ if(!hi||pts[i][1]>hi[1]) hi=pts[i]; if(!lo||pts[i][1]<lo[1]) lo=pts[i]; }
-    top=scan(hi[0],H/2+pad-h,0,-1,H+2*pad)||[hi[0],hi[1]]; bot=scan(lo[0],-H/2-pad+h,0,1,H+2*pad)||[lo[0],lo[1]];
+    top0=scanOn(Dat0,hi[0],H/2+pad-h,0,-1,H+2*pad)||[hi[0],hi[1]]; bot0=scanOn(Dat0,lo[0],-H/2-pad+h,0,1,H+2*pad)||[lo[0],lo[1]];
   }
-  var reach=0, fy=bot[1]+clamp(p.focus,0,1)*(top[1]-bot[1]), fx=bot[0]+clamp(p.focus,0,1)*(top[0]-bot[0]);
+  var reach=0, fy=bot0[1]+clamp(p.focus,0,1)*(top0[1]-bot0[1]), fx=bot0[0]+clamp(p.focus,0,1)*(top0[0]-bot0[0]);
   for(i=0;i<pts.length;i++) reach=Math.max(reach,Math.hypot(pts[i][0]-fx,pts[i][1]-fy));
-  var pat=p.pat==='solid'?null:makePattern(p,{D:Dat0,focus:[fx,fy],reach:reach,W:W,H:H,xb:bot[0],yb:bot[1],yt:top[1]});
+  var pat=p.pat==='solid'?null:makePattern(p,{D:Dat0,focus:[fx,fy],reach:reach,W:W,H:H,xb:bot0[0],yb:bot0[1],yt:top0[1]});
+
+  /* twirl: the shape's centre line is bent, gently at first and tighter towards the tail, so the tail rolls into a spiral.
+     Every point of the finished drawing looks up where it came from on the straight shape. */
+  var tw=(p.twirl||0)*Math.PI/180, g=g0, AX=null, AY=null, AS=null, An=0;
+  if(Math.abs(tw)>0.02){
+    var ext=pad+W*0.6, s0=H*(1-clamp(p.twreach===undefined?0.7:p.twreach,0.1,1)), nSeg=fast?110:240, Ltot=H+2*ext, ds=Ltot/nSeg, ax=0, ay=H/2+ext;
+    An=nSeg+1; AX=new Float64Array(An); AY=new Float64Array(An); AS=new Float64Array(An);
+    for(i=0;i<An;i++){ var sv=-ext+i*ds; AX[i]=ax; AY[i]=ay; AS[i]=sv;
+      var sm2=sv+ds/2, bend=sm2<=s0?0:tw*Math.pow(Math.min(1,(sm2-s0)/(H-s0)),2); ax+=Math.sin(bend)*ds; ay-=Math.cos(bend)*ds; }
+    var fwd=function(x,y){ var f=clamp((H/2-y+ext)/ds,0,nSeg-1e-6), k=f|0, u=f-k, dx=AX[k+1]-AX[k], dy=AY[k+1]-AY[k], l=Math.hypot(dx,dy)||1;
+      return [AX[k]+dx*u-dy/l*x, AY[k]+dy*u+dx/l*x]; };
+    var bb=[1e9,1e9,-1e9,-1e9];
+    for(i=0;i<pts.length;i++){ var q=fwd(pts[i][0],pts[i][1]); bb[0]=Math.min(bb[0],q[0]); bb[1]=Math.min(bb[1],q[1]); bb[2]=Math.max(bb[2],q[0]); bb[3]=Math.max(bb[3],q[1]); }
+    g={h:h, x0:bb[0]-pad, y0:bb[1]-pad}; g.nx=Math.ceil((bb[2]-bb[0]+2*pad)/h)+1; g.ny=Math.ceil((bb[3]-bb[1]+2*pad)/h)+1;
+  }
+  var nx=g.nx, ny=g.ny, D=D0, WX=null, WY=null;
+  if(AX||org>0){
+    var amp=org*0.13*Math.min(W,H), lam=Math.max(W,H)/2.3, os=(p.oseed||1)*7.31, k;
+    D=new Float32Array(nx*ny); WX=new Float32Array(nx*ny); WY=new Float32Array(nx*ny);
+    var DD=new Float64Array(An||1), TT=new Float64Array(An||1);
+    for(j=0;j<ny;j++) for(i=0;i<nx;i++){ var gx=g.x0+i*h, gy=g.y0+j*h;
+      o=j*nx+i;
+      if(AX){                                      /* each turn of the centre line that passes nearby has a say; the one that puts this point deepest inside wins */
+        var lim=(W/2+pad)*(W/2+pad), bestV=-30, bx=0, by=1e6, any=false;
+        for(k=0;k<An-1;k++){ var ex=AX[k+1]-AX[k], ey=AY[k+1]-AY[k], qx=gx-AX[k], qy=gy-AY[k], t=(qx*ex+qy*ey)/(ex*ex+ey*ey); t=t<0?0:(t>1?1:t);
+          var rx=qx-ex*t, ry=qy-ey*t; DD[k]=rx*rx+ry*ry; TT[k]=t; }
+        for(k=0;k<An-1;k++){
+          if(DD[k]>lim||(k>0&&DD[k-1]<DD[k])||(k<An-2&&DD[k+1]<=DD[k])) continue;
+          var side=-(AY[k+1]-AY[k])*(gx-AX[k])+(AX[k+1]-AX[k])*(gy-AY[k]);
+          var ux=(side<0?-1:1)*Math.sqrt(DD[k]), uy=H/2-(AS[k]+TT[k]*(AS[k+1]-AS[k]));
+          if(org>0){ var nx1=ux, ny1=uy; ux+=amp*(2*vnoise(nx1/lam,ny1/lam,os)+0.7*vnoise(nx1/lam*2.1+5,ny1/lam*2.1,os+3)); uy+=amp*(2*vnoise(nx1/lam+31,ny1/lam+17,os+1)+0.7*vnoise(nx1/lam*2.1,ny1/lam*2.1+9,os+5)); }
+          var cv=Dat0(ux,uy); if(cv<-900) cv=-30;
+          if(!any||cv>bestV){ bestV=cv; bx=ux; by=uy; any=true; }
+        }
+        WX[o]=bx; WY[o]=by; D[o]=bestV; continue;
+      }
+      var wx=gx+amp*(2*vnoise(gx/lam,gy/lam,os)+0.7*vnoise(gx/lam*2.1+5,gy/lam*2.1,os+3)), wy=gy+amp*(2*vnoise(gx/lam+31,gy/lam+17,os+1)+0.7*vnoise(gx/lam*2.1,gy/lam*2.1+9,os+5));
+      WX[o]=wx; WY[o]=wy; var dv=Dat0(wx,wy); D[o]=dv<-900?D0[o]:dv; }
+  }
+  var Dat=sampler(D,g), gx1=g.x0+(nx-1)*h, gy1=g.y0+(ny-1)*h, spanX=gx1-g.x0, spanY=gy1-g.y0;
+  function scan(x,y,dx,dy,len){ return scanOn(Dat,x,y,dx,dy,len); }
+
+  /* where the finished shape starts, coming in from outside */
+  var tq=AX?fwd(top0[0],top0[1]):top0, ty=Math.min(gy1-h,tq[1]+pad+org*0.3*Math.min(W,H)), top=scan(tq[0],ty,0,-1,spanY)||tq, bot=null;   /* start just above the true top: a tight twirl can rise higher than it */
+  if(AX){                                          /* a twirled tail is not the lowest point: hang the next piece from whatever is */
+    for(j=0;j<ny&&!bot;j++){ var sx=0, cn=0; for(i=0;i<nx;i++) if(D[j*nx+i]>0){ sx+=g.x0+i*h; cn++; } if(cn) bot=scan(sx/cn,g.y0+h,0,1,spanY); }
+  } else bot=scan(bot0[0],g.y0+h,0,1,spanY);
+  bot=bot||bot0;
 
   /* links */
   var loops=[], anchors={};
   function link(name,c){ loops.push(c); anchors[name]=c; }
   if(!none){
     var inset=rh+Math.max(lw,p.rim);
-    if(role.top) link('top', ext?[top[0],top[1]+rh]:[top[0],top[1]-inset]);
-    if(role.bottom) link('bottom', ext?[bot[0],bot[1]-rh]:[bot[0],bot[1]+inset]);
+    if(role.top) link('top', ext2(top,1));
+    if(role.bottom) link('bottom', ext2(bot,-1));
     if(role.sides){
-      var yh=bot[1]+clamp(G.sideH,0.05,0.95)*(top[1]-bot[1]), L=scan(-W/2-pad+h,yh,1,0,W+2*pad), Rr=scan(W/2+pad-h,yh,-1,0,W+2*pad);
+      var yh=bot[1]+clamp(G.sideH,0.05,0.95)*(top[1]-bot[1]), L=scan(g.x0+h,yh,1,0,spanX), Rr=scan(gx1-h,yh,-1,0,spanX);
       if(L&&Rr){ link('left', ext?[L[0]-rh,yh]:[L[0]+inset,yh]); link('right', ext?[Rr[0]+rh,yh]:[Rr[0]-inset,yh]); }
     }
   }
+  function ext2(c,up){ return ext?[c[0],c[1]+up*rh]:[c[0],c[1]-up*inset]; }
   anchors.tip=top; anchors.foot=bot;
+  var tab=role.tab?{x:bot[0],y0:bot[1]-role.tab.d,y1:bot[1]+4+Math.max(0,p.rim),hw:role.tab.w/2}:null, slot=role.slot||null;
+  if(tab) anchors.tab=[tab.x,tab.y0];
 
   /* the picture */
   var F=new Float32Array(nx*ny), rim=p.rim;
   for(j=0;j<ny;j++){ var y=g.y0+j*h;
-    for(i=0;i<nx;i++){ o=j*nx+i; var d=D[o], x=g.x0+i*h, v=d;
-      if(pat&&d>-0.5){ v=Math.min(d,smax(rim-d,WX?pat(WX[o],WY[o]):pat(x,y),kf)); }
-      for(var k=0;k<loops.length;k++){ var r=Math.hypot(x-loops[k][0],y-loops[k][1]); if(r<ro+kf) v=smax(v,ro-r,kf); if(r-rh<v) v=r-rh; }
+    for(i=0;i<nx;i++){ o=j*nx+i; var d=D[o], v=d;
+      if(pat&&d>-0.5){ v=Math.min(d,smax(rim-d,WX?pat(WX[o],WY[o]):pat(g.x0+i*h,y),kf)); }
+      F[o]=v;
+    } }
+  if(eg>0&&pat){                                   /* round the corners of every opening: material is only ever added, so no line gets thinner */
+    var er=Math.max(1,Math.round(eg*1.1/h)), cl=er*h*2.5, Gb=new Float32Array(nx*ny);
+    for(o=0;o<nx*ny;o++) Gb[o]=F[o]>cl?cl:(F[o]<-cl?-cl:F[o]);
+    blurGrid(Gb,nx,ny,er);
+    for(o=0;o<nx*ny;o++){ var gv=Math.min(D[o],Gb[o]); if(gv>F[o]) F[o]=gv; }
+  }
+  for(j=0;j<ny;j++){ y=g.y0+j*h;
+    for(i=0;i<nx;i++){ o=j*nx+i; v=F[o]; var x=g.x0+i*h;
+      for(k=0;k<loops.length;k++){ var r=Math.hypot(x-loops[k][0],y-loops[k][1]); if(r<ro+kf) v=smax(v,ro-r,kf); if(r-rh<v) v=r-rh; }
+      if(tab){ var tv=Math.min(tab.hw-Math.abs(x-tab.x),Math.min(y-tab.y0,tab.y1-y)); if(y<bot[1]+0.01) v=tv>v?tv:v; else v=smax(v,Math.min(tv,D[o]+2),kf); }   /* the tongue that goes into the base */
+      if(slot){ var sv=-Math.min(slot.w/2-Math.abs(x),slot.t/2-Math.abs(y-slot.y)); if(sv<v) v=sv; }                                              /* the slot it goes into */
       if(v>-1e-4&&v<1e-4) v=v<0?-1e-4:1e-4;
       F[o]=v;
     } }
 
+  /* nothing may run off the edge of the drawing, or the solid would be left open there */
+  for(i=0;i<nx;i++){ if(F[i]>0) F[i]=-1e-3; if(F[(ny-1)*nx+i]>0) F[(ny-1)*nx+i]=-1e-3; }
+  for(j=0;j<ny;j++){ if(F[j*nx]>0) F[j*nx]=-1e-3; if(F[j*nx+nx-1]>0) F[j*nx+nx-1]=-1e-3; }
   /* keep one joined piece: anything cut free is taken away */
   var lab=new Int32Array(nx*ny), sizes=[0], stack=new Int32Array(nx*ny), nl=0, inside=0;
   for(o=0;o<nx*ny;o++){ if(F[o]<=0||lab[o]) continue;
@@ -955,10 +1038,187 @@ function onBody(m,c,P,Rj,linked){
   return {mesh:m,pivot:[0,0,-BODY.drop],kind:'bust',swing:true};
 }
 
+/* =====================  STANDS  ===========================================
+   A tree, coral or branch grown on a dish, printed standing in one piece;
+   or a flat cut-work panel that slots upright into a base. */
+function rng32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+/* spin a profile, drawn from the centre line out and back to it, into a closed solid */
+function lathe(m,prof,seg){
+  var from=m.t.length, rows=[], i, k;
+  for(i=0;i<prof.length;i++){ var r=prof[i][0], z=prof[i][1], row=[];
+    if(r<1e-6) row.push(m.pt(0,0,z)); else for(k=0;k<seg;k++){ var a=k/seg*TAU; row.push(m.pt(r*Math.cos(a),r*Math.sin(a),z)); }
+    rows.push(row); }
+  for(i=0;i<rows.length-1;i++){ var A=rows[i], B=rows[i+1];
+    for(k=0;k<seg;k++){ var e=(k+1)%seg;
+      if(A.length===1&&B.length===1) continue;
+      if(A.length===1) m.tri(A[0],B[e],B[k]); else if(B.length===1) m.tri(A[k],A[e],B[0]); else m.quad(A[k],A[e],B[e],B[k]); } }
+  orient(m,from);
+}
+function buildTree(P,fast){
+  var m=new Mesh(), H=P.sH, Rb=P.sBaseD/2, hb=P.sBaseH, dish=clamp(P.sDish,0,hb-2), fl=hb-dish, seg=fast?36:96, ch=Math.min(0.8,hb/3);
+  var prof=[[0,0],[Rb-ch,0],[Rb,ch],[Rb,hb-ch],[Rb-ch,hb]];
+  if(dish>0.2){ var rw=Math.max(2.4,Math.min(Rb*0.2,4)); prof.push([Rb-rw,hb],[Rb-rw-dish*0.6,fl],[0,fl]); } else prof.push([0,hb]);
+  lathe(m,prof,seg);
+  var lev=clamp(Math.round(P.sLev),1,7), fork=clamp(Math.round(P.sFork),2,4), spread=P.sSpread*Math.PI/180, lead=clamp(P.sLead,0,1);
+  var lenK=clamp(P.sLen,0.5,0.95), taper=clamp(P.sTaper,0.5,0.95), tip=Math.max(1.2,P.sTip/2), wob=clamp(P.sWob,0,1), curl=clamp(P.sCurl,-1,1);
+  var maxLean=Math.cos((90-clamp(P.limit||45,30,70)+8)*Math.PI/180), sides=fast?6:12, steps=fast?5:9, B, count, rnd;
+  function norm(v){ var l=Math.hypot(v[0],v[1],v[2])||1; return [v[0]/l,v[1]/l,v[2]/l]; }
+  function grow(p,d,len,r0,level,az,S){
+    if(count++>420) return;
+    var r1=Math.max(tip,r0*taper), last=level>=lev, path=[[p[0],p[1],p[2]]], i, q=p, wa=rnd()*TAU, wb=rnd()*TAU;
+    for(i=1;i<=steps;i++){ var t=i/steps;
+      /* a little wander, a pull back towards the light, and on the last twigs a curl */
+      var ux=-d[1], uy=d[0], ul=Math.hypot(ux,uy);
+      if(ul<1e-4){ ux=1; uy=0; ul=1; } ux/=ul; uy/=ul;
+      var vx=d[1]*0-d[2]*uy, vy=d[2]*ux-d[0]*0, vz=d[0]*uy-d[1]*ux;
+      var wk=wob*(level===0?0.14:0.34), w1=wk*Math.sin(wa+t*5.1), w2=wk*Math.sin(wb+t*4.3);
+      d=norm([d[0]+ux*w1+vx*w2, d[1]+uy*w1+vy*w2, d[2]+vz*w2+0.02+0.05*(level===0?1:0)]);
+      var stepK=1;
+      if(last&&curl){                              /* roll the twig up and over, tighter as it goes, like a fern */
+        var an=curl*(0.25+t)*5.2/steps*1.6, cA=Math.cos(an), sA=Math.sin(an), kx=uy, ky=-ux, dot=kx*d[0]+ky*d[1];
+        d=[d[0]*cA+(ky*d[2])*sA+kx*dot*(1-cA), d[1]*cA+(-kx*d[2])*sA+ky*dot*(1-cA), d[2]*cA+(kx*d[1]-ky*d[0])*sA];
+        stepK=1-0.55*t;
+      }
+      d=norm(d); if(d[2]<maxLean&&!(last&&curl)){ var hl=Math.hypot(d[0],d[1])||1, sh=Math.sqrt(1-maxLean*maxLean)/hl; d=[d[0]*sh,d[1]*sh,maxLean]; }
+      q=[q[0]+d[0]*len/steps*S*stepK, q[1]+d[1]*len/steps*S*stepK, q[2]+d[2]*len/steps*S*stepK]; path.push(q); }
+    B.push({path:path,r0:r0,r1:r1,root:level===0});
+    if(last) return;
+    var n=fork-(level>1&&rnd()<0.3&&fork>2?1:0), ux2=-d[1], uy2=d[0], l2=Math.hypot(ux2,uy2); if(l2<1e-4){ ux2=1; uy2=0; l2=1; } ux2/=l2; uy2/=l2;
+    var vx2=-d[2]*uy2, vy2=d[2]*ux2, vz2=d[0]*uy2-d[1]*ux2;
+    for(var k=0;k<n;k++){
+      var leader=k===0&&lead>0, tilt=leader?spread*(1-lead):spread*(0.85+0.3*rnd()), a=az+(leader?0:(k-(lead>0?1:0))*TAU/(lead>0?Math.max(1,n-1):n))+(rnd()-0.5)*0.5;
+      var ca=Math.cos(a)*Math.sin(tilt), sa=Math.sin(a)*Math.sin(tilt), ct=Math.cos(tilt);
+      var nd=norm([d[0]*ct+ux2*ca+vx2*sa, d[1]*ct+uy2*ca+vy2*sa, d[2]*ct+vz2*sa]);
+      grow(q,nd,(level===0?1:len)*lenK*(leader?1.08:0.9+0.2*rnd()),r1,level+1,az+GOLD+k,S);
+    }
+  }
+  function run(S){ B=[]; count=0; rnd=rng32((P.sSeed||1)*7919); var lean=wob*0.12; grow([0,0,fl-0.4],norm([lean*Math.cos(P.sSeed||1),lean*Math.sin(P.sSeed||1),1]),clamp(P.sTrunk===undefined?0.8:P.sTrunk,0.3,1.6),P.sThick/2,0,(P.sSeed||1)*1.7,S); }
+  run(30); var top=0; B.forEach(function(b){ b.path.forEach(function(q){ if(q[2]>top) top=q[2]; }); });
+  run(30*(H-fl)/Math.max(1,top-fl));
+  B.forEach(function(b){
+    tube(m,b.path,function(t){ var r=b.r0+(b.r1-b.r0)*t; return b.root?r*(1+0.75*Math.pow(1-t,3)):r; },sides);
+    ball(m,b.path[b.path.length-1],b.r1,sides);
+  });
+  return m;
+}
+/* =====================  CURVE STANDS  =====================================
+   A tube or a ribbon swept along a curve from mathematics, standing on a dish.
+   A ribbon is a flat strip of cut-work, drawn and pierced flat, then bent along the curve. */
+function gcd(a,b){ return b?gcd(b,a%b):a; }
+function curvePoints(P,fast){
+  var k=P.cKind, A=P.cA, Bq=P.cB, pts=[], i, n=fast?260:700, t, f;
+  if(k==='helix'){ var turns=clamp(A,0.5,6), tp=clamp(Bq,0,0.92);
+    for(i=0;i<=n;i++){ t=i/n; f=TAU*turns*t; var r=1-tp*t; pts.push([r*Math.cos(f),r*Math.sin(f),t*2.2]); } }
+  else if(k==='knot'){ var p=Math.max(1,Math.round(A)), q=Math.max(1,Math.round(Bq)), g=gcd(p,q);
+    for(i=0;i<=n;i++){ f=TAU/g*i/n; var rr=2+Math.cos(q*f); pts.push([rr*Math.cos(p*f), Math.sin(q*f)*1.15, rr*Math.sin(p*f)]); } }
+  else if(k==='cage'){ var p2=Math.max(1,Math.round(A)), q2=Math.max(1,Math.round(Bq)), g2=gcd(p2,q2);
+    for(i=0;i<=n;i++){ f=TAU/g2*i/n; var z=0.5-0.5*Math.cos(q2*f), bl=1-0.22*Math.pow(2*z-1,2); pts.push([bl*Math.cos(p2*f), bl*Math.sin(p2*f), z*2.4]); } }
+  else if(k==='lorenz'){ var x=1,y=1,z2=1, rho=clamp(Bq,22,45), dt=0.004, steps=Math.round(clamp(A,2,40)*190), every=Math.max(1,Math.round(steps/n));
+    for(i=0;i<1200+steps;i++){ var dx=10*(y-x), dy=x*(rho-z2)-y, dz=x*y-8/3*z2; x+=dx*dt; y+=dy*dt; z2+=dz*dt; if(i>=1200&&(i-1200)%every===0) pts.push([(x+y)*0.7071,(y-x)*0.7071,z2]); } }   /* turned so the two wings open left and right */
+  else { var tr=clamp(A,0.75,4), b=clamp(Bq,0.08,0.4), th1=TAU*tr, rot=Math.PI*0.62-th1;       /* golden spiral: the small curl sits low, the long arm rises over it */
+    for(i=0;i<=n;i++){ f=th1*i/n; var e=Math.exp(b*f); pts.push([e*Math.cos(f+rot),0,e*Math.sin(f+rot)]); } }
+  /* stretch to the asked width and height */
+  var bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
+  pts.forEach(function(q){ for(var c=0;c<3;c++){ if(q[c]<bb[c]) bb[c]=q[c]; if(q[c]>bb[c+3]) bb[c+3]=q[c]; } });
+  var sx=P.cW/Math.max(1e-6,Math.max(bb[3]-bb[0],bb[4]-bb[1])), sz=P.cH/Math.max(1e-6,bb[5]-bb[2]);
+  pts.forEach(function(q){ q[0]=(q[0]-(bb[0]+bb[3])/2)*sx; q[1]=(q[1]-(bb[1]+bb[4])/2)*sx; q[2]=(q[2]-bb[2])*sz; });
+  /* even steps along the curve */
+  var L=[0]; for(i=1;i<pts.length;i++) L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1],pts[i][2]-pts[i-1][2]));
+  var tot=L[L.length-1], m=Math.max(40,Math.min(fast?320:1400,Math.round(tot/(fast?2.2:1)))), out=[], j=0;
+  for(i=0;i<=m;i++){ var s=tot*i/m; while(j<L.length-2&&L[j+1]<s) j++; var u=(s-L[j])/Math.max(1e-9,L[j+1]-L[j]);
+    out.push([pts[j][0]+(pts[j+1][0]-pts[j][0])*u, pts[j][1]+(pts[j+1][1]-pts[j][1])*u, pts[j][2]+(pts[j+1][2]-pts[j][2])*u]); }
+  out.len=tot; out.closed=(k==='knot'||k==='cage');
+  return out;
+}
+/* at every point: along the curve, across the band (kept as upright as it can be), and out of its face */
+function frames(path,twist){
+  var n=path.length, F=[], pb=null, i;
+  for(i=0;i<n;i++){ var a=path[Math.max(0,i-1)], b=path[Math.min(n-1,i+1)], T=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], l=Math.hypot(T[0],T[1],T[2])||1; T=[T[0]/l,T[1]/l,T[2]/l];
+    /* carry the band along without twisting it, and lean it gently back towards upright: no sudden flips */
+    var U=[-T[2]*T[0],-T[2]*T[1],1-T[2]*T[2]], B, bl;
+    if(pb){ var d=pb[0]*T[0]+pb[1]*T[1]+pb[2]*T[2], kk=0.06; B=[pb[0]-d*T[0]+kk*U[0],pb[1]-d*T[1]+kk*U[1],pb[2]-d*T[2]+kk*U[2]]; }
+    else { B=U; if(Math.hypot(B[0],B[1],B[2])<0.3) B=[1,0,0]; }
+    bl=Math.hypot(B[0],B[1],B[2])||1; B=[B[0]/bl,B[1]/bl,B[2]/bl]; pb=B;
+    var N=[T[1]*B[2]-T[2]*B[1],T[2]*B[0]-T[0]*B[2],T[0]*B[1]-T[1]*B[0]];
+    if(twist){ var an=twist*Math.PI*i/(n-1), c=Math.cos(an), s=Math.sin(an); var B2=[B[0]*c+N[0]*s,B[1]*c+N[1]*s,B[2]*c+N[2]*s]; N=[N[0]*c-B[0]*s,N[1]*c-B[1]*s,N[2]*c-B[2]*s]; B=B2; }
+    F.push({T:T,B:B,N:N}); }
+  return F;
+}
+function buildCurve(P,fast){
+  var m=new Mesh(), Rb=P.sBaseD/2, hb=P.sBaseH, dish=clamp(P.sDish,0,hb-2), fl=hb-dish, seg=fast?36:96, ch=Math.min(0.8,hb/3), i;
+  var prof=[[0,0],[Rb-ch,0],[Rb,ch],[Rb,hb-ch],[Rb-ch,hb]];
+  if(dish>0.2){ var rw=Math.max(2.4,Math.min(Rb*0.2,4)); prof.push([Rb-rw,hb],[Rb-rw-dish*0.6,fl],[0,fl]); } else prof.push([0,hb]);
+  lathe(m,prof,seg);
+  var path=curvePoints(P,fast), ribbon=P.cSec==='ribbon', th=P.cThick, band=ribbon?P.cBand:th, lift=clamp(P.cLift,0,80), sides=fast?6:12;
+  /* stand it on the dish: lowest point down on the floor, or lifted on a stem */
+  var low=0; for(i=1;i<path.length;i++) if(path[i][2]<path[low][2]) low=i;
+  var z0=fl+lift+(ribbon?band/2:th/2)-(lift>0.5?0:Math.min(1.2,th*0.4)), lz=path[low][2];
+  path.forEach(function(q){ q[2]+=z0-lz; });
+  if(path.closed){ for(i=1;i<=Math.max(2,Math.round(3/(path.len/path.length)));i++) path.push([path[i][0],path[i][1],path[i][2]]); }
+  var F=frames(path,ribbon?(P.cTwist||0):0), n=path.length;
+  if(ribbon){
+    var Ls=0; for(i=1;i<n;i++) Ls+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1],path[i][2]-path[i-1][2]);
+    var hole=clamp(P.cHole||0,0,band-2.4), gap=Math.max(hole+2,P.cHoleGap||8);
+    var sp={shape:'poly',n:4,a:0,b:0.5,rot:45,W:band,H:Ls,pat:hole>0.3?'row':'solid',rim:(band-hole)/2-0.2,bar:gap-hole,gap:gap,num:1,num2:0,ang:0,bend:0,focus:0.5,seed:1,T:th,dome:0,domeR:1,curl:0,smooth:0,edge:0,org:0,twirl:0};
+    var strip=buildFlat(sp,{hole:1,loopW:1,loop:'none',detail:P.detail,sideH:0.5},{maxH:1.4},fast,Math.pow(48000/clamp(Ls*band/0.8,5000,24000),2));
+    m.add(strip.mesh,function(q){
+      var s=clamp((q[1]+Ls/2)/Ls,0,1)*(n-1), k=Math.min(n-2,s|0), u=s-k, a=path[k], b=path[k+1], fa=F[k], fb=F[k+1], w=q[2]-th/2, o=[0,0,0];
+      for(var c=0;c<3;c++) o[c]=a[c]+(b[c]-a[c])*u+q[0]*(fa.B[c]+(fb.B[c]-fa.B[c])*u)+w*(fa.N[c]+(fb.N[c]-fa.N[c])*u);
+      return o; },true,0);
+  } else { tube(m,path,th/2,sides); ball(m,path[0],th/2,sides); ball(m,path[n-1],th/2,sides); }
+  /* a foot or a stem where it meets the dish */
+  var lp=path[low], fr=Math.max(th,ribbon?th*1.2:th)*0.5;
+  tube(m,[[lp[0],lp[1],fl-0.4],[lp[0],lp[1],fl+lift*0.5+0.3],[lp[0],lp[1],lp[2]]],function(t){ return fr*(1.25+1.3*Math.pow(1-t,2)); },sides);
+  /* pegs for necklaces: outward and a little up */
+  var pegs=Math.max(0,Math.round(P.cPegs||0));
+  for(i=0;i<pegs;i++){ var k=Math.round((0.16+0.8*(i+0.5)/pegs)*(n-1)), q=path[k], hx=q[0], hy=q[1], hl=Math.hypot(hx,hy), ox, oy;
+    if(hl>2){ ox=hx/hl; oy=hy/hl; } else { ox=F[k].N[0]; oy=F[k].N[1]; var l2=Math.hypot(ox,oy)||1; ox/=l2; oy/=l2; }
+    if(ribbon){ var nd=F[k].N[0]*ox+F[k].N[1]*oy, sgn=nd<0?-1:1, nl=Math.hypot(F[k].N[0],F[k].N[1]); if(nl>0.4){ ox=sgn*F[k].N[0]/nl; oy=sgn*F[k].N[1]/nl; } }
+    var e=[q[0]+ox*9, q[1]+oy*9, q[2]+6.2], mid=[q[0]+ox*6.5, q[1]+oy*6.5, q[2]+1.6];
+    tube(m,[q,mid,e],1.9,Math.max(6,sides-4)); ball(m,e,2.3,Math.max(6,sides-4)); }
+  return m;
+}
+function buildStand(P,fast,out){
+  var print=new Mesh(), worn=new Mesh(), parts=[];
+  if(P.stand!=='panel'){
+    var tr=P.stand==='curve'?buildCurve(P,fast):buildTree(P,fast), bb=tr.box();
+    print.add(tr,null,false,0); worn.add(tr,null,false,0); parts.push({name:'Stand',mesh:tr});
+    out.pieces.push({name:'Stand', w:Math.max(bb[3]-bb[0],bb[4]-bb[1]), h:bb[5]-bb[2], vol:stats(tr,45).volume});
+  } else {
+    var pc=P.pieces[3], G=JSON.parse(JSON.stringify(P)); G.loop='none';
+    var cl=clamp(P.fitC===undefined?0.25:P.fitC,0,0.6), tabW=clamp(P.pTab*pc.W,10,pc.W), bT=P.bT;
+    var panel=buildFlat(pc,G,{tab:{w:tabW,d:bT}},fast,3);
+    var bs=P.bShape==='rect'?{shape:'poly',n:4,a:0,b:0.3,rot:45}:P.bShape==='hex'?{shape:'poly',n:6,a:0,b:0.15,rot:30}:{shape:'petal',a:0.5,b:0.5,rot:0};
+    var bp=Object.assign({},pc,bs,{W:P.bW,H:P.bD,pat:'solid',T:bT,dome:0.35,domeR:1.2,curl:0,smooth:0,edge:0,org:0,twirl:0,rim:2}), sy=clamp(P.bSlot,-0.7,0.7)*(P.bD/2-pc.T-4);
+    var base=buildFlat(bp,G,{slot:{w:tabW+2*cl,t:pc.T+2*cl,y:sy}},fast,30);
+    if(panel.lost>Math.max(4,panel.area*0.012)) out.lost+=panel.lost;
+    var pb=panel.mesh.box(), b2=base.mesh.box(), ta=panel.anchors.tab;
+    /* on the bed: base beside panel, both lying flat */
+    var bw=b2[3]-b2[0], bd=b2[4]-b2[1], pw=pb[3]-pb[0], bedX=(P.bed?P.bed[0]:220)-6, bedY=(P.bed?P.bed[1]:220)-6;
+    var turn=!(bw+4+pw<=bedX)&&(bd+4+pw<=bedX||bd<bw), offX=(turn?bd:bw)+4;      /* turn the base side-on when that is what fits the bed */
+    var putB=turn?function(q){ return [-(q[1]-b2[4]), q[0]-b2[0], q[2]]; }:function(q){ return [q[0]-b2[0], q[1]-b2[1], q[2]]; };
+    var putP=function(q){ return [q[0]-pb[0]+offX, q[1]-pb[1], q[2]]; };
+    print.add(base.mesh,putB,false,0);
+    print.add(panel.mesh,putP,false,0);
+    /* standing: the panel's tongue down through the slot */
+    worn.add(base.mesh,null,false,0);
+    worn.add(panel.mesh,function(q){ return [q[0]-ta[0], sy-(q[2]-pb[5]/2), q[1]-ta[1]]; },false,0);
+    parts.push({name:'Panel',mesh:new Mesh().add(panel.mesh,putP,false,0)},{name:'Base',mesh:new Mesh().add(base.mesh,putB,false,0)});
+    out.pieces.push({name:'Panel',w:pb[3]-pb[0],h:pb[4]-pb[1],vol:stats(panel.mesh,45).volume},{name:'Base',w:b2[3]-b2[0],h:b2[4]-b2[1],vol:stats(base.mesh,45).volume});
+  }
+  var q0=print.box(), cx=(q0[0]+q0[3])/2, cy=(q0[1]+q0[4])/2;
+  print.v.forEach(function(q){ q[0]-=cx; q[1]-=cy; q[2]-=q0[2]; });
+  var wb=worn.box(), wx=(wb[0]+wb[3])/2, wy=(wb[1]+wb[4])/2;
+  worn.v.forEach(function(q){ q[0]-=wx; q[1]-=wy; q[2]-=wb[2]; });
+  out.mesh=print; out.worn=worn; out.parts=parts; out.copies=1; out.model={mesh:worn,pivot:[0,0,0],kind:'none',swing:false};
+  return out;
+}
+
 /* =====================  ASSEMBLY  ======================================== */
 function pieceName(P,i){ return P.style==='flat'?(P.obj==='necklace'?'Link '+(i+1):'Piece '+(i+1)):'Piece'; }
 function buildModel(P){
   tube.n=0; if(P.body){ BODY.nx=P.body.nx||58; BODY.nz=P.body.nz||40; } var model=null, fast=!!P.fast, G=P, out={warn:[], pieces:[], lost:0}, print=new Mesh(), worn=new Mesh(), parts=[], i, k;
+  if(P.obj==='stand') return buildStand(P,fast,out);
   var gap=2.6+G.hole*0.4, Rj=gap/2+0.35, pair=P.obj==='earrings'&&P.pair, items=[];     /* items: {mesh, w, h, d, part, flip} to lay on the bed */
 
   if(P.style==='flat'){
@@ -977,7 +1237,7 @@ function buildModel(P){
       if(b.lost>Math.max(1.5,b.area*0.012)) out.lost+=b.lost;
       if(!b.linked) out.warn.push('link');
       var bx=b.mesh.box();
-      b.bx=bx; b.vol=stats(b.mesh,45).volume;
+      b.bx=bx; b.w=bx[3]-bx[0]; b.vol=stats(b.mesh,45).volume;
       out.pieces.push({name:pieceName(P,i), w:bx[3]-bx[0], h:bx[4]-bx[1], vol:b.vol});
       items.push({b:b, part:i, flip:false});
     });
@@ -1189,11 +1449,15 @@ var E=ENGINE;
 var $=function(id){return document.getElementById(id);};
 
 /* ---------------- state ---------------- */
-var PIECE={shape:'petal',W:20,H:34,a:1.1,b:0.5,n:6,rot:0,pat:'echo',rim:1.2,bar:1,num:3,num2:0,gap:4,ang:45,bend:0,focus:1,seed:1,T:2,dome:0,domeR:1.5,curl:0,smooth:0,org:0,oseed:1};
+var PIECE={shape:'petal',W:20,H:34,a:1.1,b:0.5,n:6,rot:0,pat:'echo',rim:1.2,bar:1,num:3,num2:0,gap:4,ang:45,bend:0,focus:1,seed:1,T:2,dome:0,domeR:1.5,curl:0,smooth:0,edge:0,org:0,oseed:1,twirl:0,twreach:0.7};
 function piece(x){ return Object.assign({},PIECE,x||{}); }
 var P = {
   obj:'earrings', style:'flat', tiers:1, sel:0,
-  pieces:[piece(), piece({shape:'kite',W:16,H:22,a:0.5,b:0,pat:'veins',ang:50,gap:3,bend:0}), piece({shape:'petal',W:12,H:18,a:1.1,b:0.5,pat:'open'})],
+  pieces:[piece(), piece({shape:'kite',W:16,H:22,a:0.5,b:0,pat:'veins',ang:50,gap:3,bend:0}), piece({shape:'petal',W:12,H:18,a:1.1,b:0.5,pat:'open'}),
+          piece({shape:'poly',n:6,a:0,b:0.1,rot:30,W:120,H:150,pat:'hex',gap:22,ang:0,bar:3,rim:4,T:3.5})],   /* the fourth is a stand's panel */
+  stand:'tree', sH:150, sLev:4, sFork:2, sTrunk:0.8, sSpread:46, sLead:0.3, sLen:0.8, sTaper:0.74, sThick:16, sTip:4, sWob:0.3, sCurl:0, sSeed:3, sBaseD:110, sBaseH:10, sDish:6,
+  pTab:0.4, bW:120, bD:70, bT:7, bShape:'round', bSlot:0, fitC:0.25,
+  cKind:'spiral', cSec:'tube', cH:150, cW:110, cA:2, cB:0.2, cThick:7, cBand:16, cTwist:0, cHole:0, cHoleGap:8, cPegs:4, cLift:0,
   pair:true, mirror:true, count:5, grad:0.35, sideH:0.8,
   loop:'loop', hole:1.8, loopW:1.2,
   tH:38, tD:10, tTop:1, tBot:0.6, tN:3, tA:0.4, tSec:'lobes', tTw:270,
@@ -1240,7 +1504,7 @@ var STARTERS={
     {name:'Shell',shape:'shell',ratio:1.15,set:{n:7,a:0.55,b:0.6}},
     {name:'Butterfly',shape:'butterfly',ratio:1.25,set:{a:0.6,b:0.7}},
     {name:'Moon',shape:'moon',ratio:0.8,set:{a:0.4,b:0.9}},
-    {name:'Pebble',shape:'petal',ratio:0.8,set:{a:0.5,b:0.5,org:0.6,oseed:4,smooth:0.3}},
+    {name:'Pebble',shape:'petal',ratio:0.8,set:{a:0.5,b:0.5,org:0.6,oseed:4,smooth:0.3,edge:0.4}},
     {name:'Petal',shape:'petal',ratio:0.5,set:{a:0.6,b:1.3}}
   ]
 };
@@ -1264,15 +1528,34 @@ var PATS={
   waves:{name:'Waves', gap:['Spacing mm',2,12,0.1], bend:['Wave height',0,1,0.01], ang:['Turn',-90,90,1], focus:['Slide',0,1,0.01], def:{gap:3.5,bend:0.6,ang:0,focus:0.5}},
   hex:{name:'Honeycomb', gap:['Cell size mm',2,14,0.1], ang:['Turn',0,60,1], def:{gap:4.5,ang:0}},
   diamond:{name:'Lattice', gap:['Cell size mm',2,14,0.1], ang:['Turn',-45,45,1], def:{gap:4,ang:0}},
+  nautilus:{name:'Nautilus', num:['Chambers in each turn',4,24,1], bend:['Growth: tight to open',0,1,0.01], ang:['Chamber walls: sweep',-80,80,1], focus:['Centre: bottom to top',0,1,0.01], def:{num:10,bend:0.45,ang:40,focus:0.5}},
   dots:{name:'Dots', gap:['Spacing mm',2,12,0.1], ang:['Turn',0,60,1], def:{gap:3.5,ang:0}}
 };
 var NOTES={
   flat:'<b>Flat cut-work.</b> An outline with a pattern cut through it. It prints lying flat, with no supports. This is the easiest style to print well.',
   twist:'<b>Twisted.</b> A solid shape that turns as it rises. Print it standing up, with a brim to hold the small foot.',
   helix:'<b>Helix.</b> One or more strands winding upwards. Two strands with rungs make a DNA ladder. Print it standing up, with a brim, and use supports if the strands lie flatter than your overhang limit.',
+  tree:'<b>A tree, coral or branch.</b> A fractal: each branch forks into smaller copies of itself. It prints standing on its own dish, in one piece. Branches are kept steeper than your overhang limit, so most need no supports.',
+  curve:'<b>A curve from mathematics.</b> A tube or a ribbon follows a spiral, a knot, a woven cage or the Lorenz butterfly from chaos theory, and stands on a dish. A ribbon can carry a row of holes for stud earrings. Most of these need supports to print.',
+  panel:'<b>A slot-in panel.</b> A flat piece of cut-work that stands in a base. Both parts print lying flat. Earring hooks hang through the openings.',
   frame:'<b>Wire frame.</b> The edges of a gem shape, as thin bars. Print it standing up with a brim. The level bars bridge from corner to corner.'
 };
-var DEG={p_ang:1,p_rot:1,tTw:1,fTw:1}, PCT={grad:1,sideH:1,p_dome:1,fC:1,fBand:1,tA:1,p_smooth:1,p_org:1};
+var CURVES={
+  spiral:{name:'Golden spiral', A:['Turns',0.75,4,0.05], B:['Growth each turn',0.08,0.4,0.01], def:{cA:2,cB:0.2}},
+  helix:{name:'Spiral ramp', A:['Turns',0.5,6,0.25], B:['Narrows towards the top',0,0.9,0.01], def:{cA:2.5,cB:0.45}},
+  knot:{name:'Knot', A:['Times around',1,5,1], B:['Times through',2,7,1], def:{cA:2,cB:3}},
+  cage:{name:'Woven cage', A:['Times around',1,5,1], B:['Waves up and down',2,9,1], def:{cA:3,cB:4}},
+  lorenz:{name:'Lorenz butterfly', A:['Loops',2,40,1], B:['Chaos',22,45,0.5], def:{cA:14,cB:28}}
+};
+var CURVESETS=[
+  {name:'Golden spiral',set:{cKind:'spiral',cSec:'tube',cA:2,cB:0.2,cH:150,cW:110,cThick:8,cPegs:4,cLift:0,cHole:0,cTwist:0}},
+  {name:'Ribbon ramp',set:{cKind:'helix',cSec:'ribbon',cA:2.25,cB:0.5,cH:150,cW:120,cThick:3,cBand:18,cHole:2,cHoleGap:8,cPegs:7,cLift:0,cTwist:0}},
+  {name:'Trefoil knot',set:{cKind:'knot',cSec:'ribbon',cA:2,cB:3,cH:120,cW:120,cThick:3.5,cBand:16,cHole:2,cHoleGap:10,cPegs:0,cLift:0,cTwist:0}},
+  {name:'Woven cage',set:{cKind:'cage',cSec:'tube',cA:3,cB:4,cH:140,cW:100,cThick:5,cPegs:0,cLift:0,cHole:0,cTwist:0}},
+  {name:'Lorenz butterfly',set:{cKind:'lorenz',cSec:'tube',cA:12,cB:28,cH:120,cW:140,cThick:4,cPegs:0,cLift:22,cHole:0,cTwist:0}},
+  {name:'Twisted ribbon',set:{cKind:'spiral',cSec:'ribbon',cA:1.6,cB:0.22,cH:160,cW:110,cThick:3.5,cBand:20,cHole:0,cPegs:5,cLift:0,cTwist:2}}
+];
+var DEG={p_ang:1,p_rot:1,tTw:1,fTw:1,p_twirl:1,sSpread:1}, PCT={sLead:1,sWob:1,pTab:1,grad:1,sideH:1,p_dome:1,fC:1,fBand:1,tA:1,p_smooth:1,p_edge:1,p_org:1,p_twreach:1};
 
 /* ---------------- the panel is drawn from this list ---------------- */
 function S(id,label,min,max,step){ return '<div class="row" id="r_'+id+'"><label class="lab"><span id="l_'+id+'">'+label+'</span> <span class="val" id="v_'+id+'"></span></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" aria-labelledby="l_'+id+'"></div>'; }
@@ -1296,10 +1579,13 @@ function buildPanel(){
     '<div class="row"><label class="lab">Outline family</label>'+SEG('p_shape',names(SHAPES))+'</div>'+
     two(S('p_W','Width mm',6,90,0.5),S('p_H','Height mm',6,110,0.5))+
     S('p_n','Sides',3,12,1)+S('p_a','A',0,1,0.01)+S('p_b','B',0,1,0.01)+
-    two(S('p_rot','Turn the outline',-180,180,1),S('p_curl','Curl to one side',-1,1,0.02))+
+    two(S('p_rot','Turn the outline',-180,180,1),S('p_curl','Lean to one side',-1,1,0.02))+
+    two(S('p_twirl','Twirl the tail',-720,720,5),S('p_twreach','Twirl starts how far up',0.2,1,0.01))+
+    '<p class="note"><b>Twirl</b> curls the bottom first, then rolls it into a spiral as you go further. Slide left to roll it the other way.</p>'+
     '<p class="sub">Soften it</p>'+
-    two(S('p_smooth','Smoother',0,1,0.01),S('p_org','Organic',0,1,0.01))+S('p_oseed','Organic shuffle',1,40,1)+
-    '<p class="note"><b>Smoother</b> rounds the corners and fillets every join in the pattern. <b>Organic</b> lets the whole drawing drift a little, as if it had grown.</p>';
+    two(S('p_smooth','Smooth the shape',0,1,0.01),S('p_edge','Smooth the edges',0,1,0.01))+
+    two(S('p_org','Organic',0,1,0.01),S('p_oseed','Organic shuffle',1,40,1))+
+    '<p class="note"><b>Smooth the shape</b> rounds the corners of the outline. <b>Smooth the edges</b> rounds the corners inside every opening and fillets each join. <b>Organic</b> lets the whole drawing drift a little, as if it had grown.</p>';
   $('b_pat').innerHTML=
     '<div class="row">'+SEG('p_pat',names(PATS))+'</div>'+
     '<div id="patBox">'+two(S('p_rim','Rim mm',0.6,6,0.1),S('p_bar','Line width mm',0.6,4,0.1))+
@@ -1315,11 +1601,57 @@ function buildPanel(){
       two(S('hK','Strands',1,6,1),S('hTurns','Turns',0.25,8,0.25))+two(S('hBar','Strand mm',1,3,0.1),S('hRungs','Rungs',0,30,1))+'</div>'+
     '<div id="frBox">'+two(S('fH','Height mm',10,90,0.5),S('fD','Width mm',6,50,0.5))+two(S('fN','Sides',3,10,1),S('fC','Widest point, down from the top',0.1,0.9,0.01))+
       '<div class="row">'+SEG('fRings',[[1,'One ring'],[2,'Two rings'] ])+'</div>'+two(S('fBand','Gap between rings',0.05,0.6,0.01),S('fTw','Twist',0,60,1))+S('fBar','Bar mm',1,3,0.1)+'</div>'+
+    '<div id="trBox">'+
+      two(S('sH','Height mm',60,240,1),S('sThick','Trunk thickness mm',8,30,0.5))+S('sTrunk','Trunk length',0.3,1.6,0.05)+
+      '<p class="sub">The fractal</p>'+
+      two(S('sLev','Fractal depth',1,7,1),S('sFork','Branches at each fork',2,4,1))+
+      two(S('sSpread','Spread',10,60,1),S('sLead','Even fork to main stem',0,1,0.01))+
+      two(S('sLen','Each branch, shorter by',0.5,0.95,0.01),S('sTaper','Each branch, thinner by',0.5,0.95,0.01))+
+      S('sTip','Twig tip mm',2.5,10,0.1)+
+      '<p class="sub">Chaos</p>'+
+      two(S('sWob','Chaos',0,1,0.01),S('sSeed','Shuffle',1,60,1))+S('sCurl','Curl the twigs',-1,1,0.02)+
+      '</div>'+
+    '<div id="crBox"><div class="row"><label class="lab">Which curve?</label>'+SEG('cKind',names(CURVES))+'</div>'+
+      two(S('cH','Height mm',50,240,1),S('cW','Width mm',40,200,1))+two(S('cA','A',1,5,1),S('cB','B',0,1,0.01))+
+      '<div class="row">'+SEG('cSec',[['tube','Round tube'],['ribbon','Flat ribbon']])+'</div>'+
+      two(S('cThick','Thickness mm',2.5,14,0.5),S('cBand','Ribbon width mm',8,40,0.5))+
+      two(S('cTwist','Half-twists in the ribbon',0,8,1),S('cLift','Lift it on a stem mm',0,80,1))+
+      two(S('cHole','Stud holes mm',0,4,0.1),S('cHoleGap','Hole spacing mm',5,24,0.5))+
+      S('cPegs','Pegs for necklaces',0,16,1)+'</div>'+
+    '<div id="dishBox"><p class="sub">The dish it stands on</p>'+
+      two(S('sBaseD','Dish width mm',50,160,1),S('sBaseH','Dish height mm',5,20,0.5))+S('sDish','Dish depth mm',0,15,0.5)+'</div>'+
+    '<div id="pbBox"><p class="sub">The base it slots into</p>'+
+      '<div class="row">'+SEG('bShape',[['round','Oval'],['rect','Rounded'],['hex','Hexagon']])+'</div>'+
+      two(S('bW','Base width mm',60,200,1),S('bD','Base depth mm',40,140,1))+two(S('bT','Base thickness mm',5,14,0.5),S('bSlot','Panel: back to front',-0.7,0.7,0.02))+
+      two(S('pTab','Tongue width',0.2,1,0.01),S('fitC','Slot clearance mm',0,0.6,0.05))+
+      '<p class="note">The panel has a tongue that pushes down through the slot. Print one pair first: if the fit is tight or loose, change the slot clearance.</p></div>'+
     '<p class="note" id="formNote"></p>';
+  $('trPre').innerHTML=TREES.map(function(t,i){ return '<button class="chip" data-i="'+i+'">'+t.name+'</button>'; }).join('');
+  $('crPre').innerHTML=CURVESETS.map(function(t,i){ return '<button class="chip" data-i="'+i+'">'+t.name+'</button>'; }).join('');
+  $('pnPre').innerHTML=PANELS.map(function(t,i){ return '<button class="chip" data-i="'+i+'">'+t.name+'</button>'; }).join('');
 }
+/* stand starters */
+var TREES=[
+  {name:'Tree',set:{sTrunk:0.8,sLev:4,sFork:2,sSpread:46,sLead:0.3,sLen:0.8,sTaper:0.74,sThick:16,sTip:4,sWob:0.3,sCurl:0}},
+  {name:'Coral',set:{sTrunk:0.5,sLev:6,sFork:2,sSpread:26,sLead:0,sLen:0.84,sTaper:0.9,sThick:11,sTip:5.5,sWob:0.65,sCurl:0}},
+  {name:'Bare branch',set:{sTrunk:0.9,sLev:3,sFork:2,sSpread:38,sLead:0.75,sLen:0.72,sTaper:0.7,sThick:18,sTip:5,sWob:0.25,sCurl:0}},
+  {name:'Antler',set:{sTrunk:0.7,sLev:3,sFork:3,sSpread:34,sLead:0,sLen:0.7,sTaper:0.8,sThick:20,sTip:7,sWob:0.15,sCurl:0}},
+  {name:'Swirl',set:{sTrunk:0.9,sLev:3,sFork:2,sSpread:30,sLead:0.4,sLen:0.85,sTaper:0.7,sThick:17,sTip:3.5,sWob:0.5,sCurl:0.8}},
+  {name:'Thicket',set:{sTrunk:0.6,sLev:5,sFork:3,sSpread:30,sLead:0.3,sLen:0.74,sTaper:0.78,sThick:15,sTip:3.5,sWob:0.5,sCurl:0}}
+];
+var PANELS=[
+  {name:'Honeycomb',pc:{shape:'poly',n:6,a:0,b:0.1,rot:30,W:120,H:150,pat:'hex',gap:22,ang:0,bar:3,rim:4,T:3.5},set:{bShape:'hex',bW:120,bD:70}},
+  {name:'Peg board',pc:{shape:'poly',n:4,a:0,b:0.25,rot:45,W:110,H:150,pat:'dots',gap:10,ang:0,bar:7.6,rim:6,T:3.5},set:{bShape:'rect',bW:120,bD:70}},
+  {name:'Flat tree',pc:{shape:'petal',a:0.5,b:0.5,W:150,H:170,pat:'tree',num:4,ang:25,bend:0,num2:2,seed:0,focus:0,bar:4.5,rim:0,T:4,edge:0.6},set:{bShape:'round',bW:130,bD:80}},
+  {name:'Cells',pc:{shape:'petal',a:0.5,b:0.5,W:120,H:150,pat:'voronoi',gap:24,bend:0.8,seed:5,bar:3,rim:4,T:3.5,edge:0.8,org:0.3},set:{bShape:'round',bW:120,bD:70}},
+  {name:'Arch of echoes',pc:{shape:'petal',a:1,b:0.3,W:110,H:170,pat:'echo',num:4,focus:0,num2:5,bar:3.5,rim:4,T:4},set:{bShape:'round',bW:120,bD:70}},
+  {name:'Nautilus',pc:{shape:'petal',a:0.5,b:0.5,W:150,H:150,pat:'nautilus',num:10,bend:0.45,ang:40,focus:0.5,bar:3.2,rim:4,T:3.5,edge:0.4},set:{bShape:'round',bW:130,bD:75}},
+  {name:'Scallop shell',pc:{shape:'shell',n:9,a:0.7,b:0.7,W:170,H:140,pat:'rays',num:26,num2:3,focus:0,bend:0,bar:3,rim:4,T:3.5,edge:0.5},set:{bShape:'round',bW:140,bD:75}},
+  {name:'Sunburst',pc:{shape:'petal',a:0.5,b:0.5,W:140,H:140,pat:'rays',num:24,num2:4,focus:0.5,bend:0.3,bar:3,rim:4,T:3.5},set:{bShape:'rect',bW:130,bD:70}}
+];
 
 /* ---------------- reading and writing settings ---------------- */
-function cur(){ return P.pieces[P.obj==='necklace'?0:Math.min(P.sel,P.tiers-1)]; }
+function cur(){ return P.pieces[P.obj==='stand'?3:P.obj==='necklace'?0:Math.min(P.sel,P.tiers-1)]; }
 function getK(k){ return k.charAt(1)==='_'&&k.charAt(0)==='p'?cur()[k.slice(2)]:P[k]; }
 function setK(k,v){ if(k.charAt(1)==='_'&&k.charAt(0)==='p') cur()[k.slice(2)]=v; else P[k]=v; }
 function sliders(){ return Array.prototype.slice.call(document.querySelectorAll('.panel input[type=range]:not([data-own])')); }
@@ -1337,18 +1669,25 @@ function tune(id,spec){                           /* a shared slider takes its m
 }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function visibility(){
-  var flat=P.style==='flat', neck=P.obj==='necklace', c=cur(), sh=SHAPES[c.shape], pt=PATS[c.pat];
-  show('s_shape',flat); show('s_pat',flat); show('s_thick',flat); show('s_form',!flat);
+  var stand=P.obj==='stand', panel=stand&&P.stand==='panel', flat=(P.style==='flat'&&!stand)||panel, neck=P.obj==='necklace', c=cur(), sh=SHAPES[c.shape], pt=PATS[c.pat];
+  show('s_shape',flat); show('s_pat',flat); show('s_thick',flat); show('s_form',!flat||panel); show('s_piece',!stand);
+  show('r_style',!stand); show('r_stand',stand); var curve=stand&&P.stand==='curve', tree=stand&&P.stand==='tree', rib=P.cSec==='ribbon';
+  show('trBox',tree); show('pbBox',panel); show('trPre',tree); show('pnPre',panel); show('crBox',curve); show('crPre',curve); show('dishBox',tree||curve);
+  var cv=CURVES[P.cKind]; tune('cA',cv.A); tune('cB',cv.B); show('r_cBand',rib); show('r_cTwist',rib); show('r_cHole',rib); show('r_cHoleGap',rib&&P.cHole>0.3);
+  $('formT').textContent=stand?(panel?'Base & fit':P.stand==='curve'?'Curve':'Tree'):'Form';
+  /* a stand's panel is far bigger than an earring */
+  [['p_W',6,90,40,220],['p_H',6,110,40,240],['p_rim',0.6,6,0,15],['p_bar',0.6,4,1.2,12],['p_T',1,5,2,6]].forEach(function(q){ var el=$(q[0]); el.min=panel?q[3]:q[1]; el.max=panel?q[4]:q[2]; var v=clamp(getK(q[0]),+el.min,+el.max); setK(q[0],v); el.value=v; });
+  $('vWorn').textContent=stand?'Standing':'As worn'; show('vModel',!stand);
   show('r_tiers',flat&&!neck); show('r_sel',flat&&!neck&&P.tiers>1); show('neckBox',flat&&neck);
   show('pairBox',P.obj==='earrings'); show('mirBox',P.pair); show('loopBox',P.loop!=='none');
-  show('twBox',P.style==='twist'); show('hxBox',P.style==='helix'); show('frBox',P.style==='frame');
+  show('twBox',!stand&&P.style==='twist'); show('hxBox',!stand&&P.style==='helix'); show('frBox',!stand&&P.style==='frame');
   show('r_fBand',P.fRings>=2);
   var sb=$('seg_sel').children; sb[1].textContent=P.tiers===2?'Bottom':'Middle'; sb[2].style.display=P.tiers>2?'':'none';
   ['n','a','b'].forEach(function(k){ tune('p_'+k,sh[k]); });
-  ['num','num2','gap','ang','bend','focus','seed'].forEach(function(k){ tune('p_'+k,pt[k]); });
-  show('r_p_oseed',c.org>0); show('r_p_bar',c.pat!=='solid'&&c.pat!=='open'); show('r_p_rim',c.pat!=='solid'); show('r_p_domeR',c.dome>0);
-  $('styleNote').innerHTML=NOTES[P.style];
-  $('formNote').innerHTML=P.style==='twist'?'Set both ends to blunt for a twisted bar, or point them for a spindle. Two lobes with a deep lobe make a ribbon.':
+  ['num','num2','gap','ang','bend','focus','seed'].forEach(function(k){ var sp=pt[k]; if(sp&&panel&&k==='gap') sp=[sp[0],6,40,0.5]; tune('p_'+k,sp); });
+  show('r_p_oseed',c.org>0); show('r_p_twreach',Math.abs(c.twirl)>0); show('r_p_bar',c.pat!=='solid'&&c.pat!=='open'); show('r_p_rim',c.pat!=='solid'); show('r_p_domeR',c.dome>0);
+  $('styleNote').innerHTML=NOTES[stand?P.stand:P.style];
+  $('formNote').innerHTML=stand?(panel?'':P.stand==='curve'?'A <b>ribbon</b> is drawn flat, pierced, then bent along the curve, so its stud holes stay round. Give it <b>half-twists</b> to turn it as it travels: one half-twist on a closed curve makes a M\u00f6bius band.':'<b>Fractal depth</b> is how many times the branches fork. <b>Chaos</b> makes every branch wander, and <b>Shuffle</b> grows a different tree from the same rules.'):P.style==='twist'?'Set both ends to blunt for a twisted bar, or point them for a spindle. Two lobes with a deep lobe make a ribbon.':
     P.style==='helix'?'Open ends give a straight spring or ladder. Pointed ends draw the strands together into a spindle.':
     'One ring makes a kite or diamond. Two rings, turned against each other, make a cut-gem shape.';
   $('linkNote').innerHTML=P.loop==='none'?'No links. Glue on a stud post or a flat bail.':
@@ -1381,14 +1720,15 @@ function onSeg(k,v){
   if(NUMSEG[k]) v=+v;
   if(k==='p_shape'){ if(cur().shape!==v){ cur().shape=v; Object.assign(cur(),SHAPES[v].def); } }
   else if(k==='p_pat'){ if(cur().pat!==v){ cur().pat=v; Object.assign(cur(),PATS[v].def||{}); } }
-  else if(k==='obj'){ P.obj=v; if(v==='necklace'){ P.style='flat'; if(P.loop==='none') P.loop='loop'; } sizeFor(v); }
+  else if(k==='cKind'){ if(P.cKind!==v){ P.cKind=v; Object.assign(P,CURVES[v].def); } }
+  else if(k==='obj'){ P.obj=v; if(v==='necklace'){ P.style='flat'; if(P.loop==='none') P.loop='loop'; } if(v==='stand'&&view==='model') view='worn'; sizeFor(v); }
   else if(k==='style'){ P.style=v; if(v!=='flat'&&P.obj==='necklace') P.obj='pendant'; if(v!=='flat'&&P.loop==='hole') P.loop='loop'; }
   else setK(k,v);
-  if(k==='obj'||k==='style') fit=true;
+  if(k==='obj'||k==='style'||k==='stand'||k==='cKind') fit=true;
   writeUI(); commit(); rebuild();
 }
 /* pendants want a bigger hole for a chain; earrings a finer one */
-function sizeFor(o){ if(o==='pendant'&&P.hole<3) P.hole=3.5; if(o!=='pendant'&&P.hole>2.6) P.hole=1.8; }
+function sizeFor(o){ if(o==='stand') return; if(o==='pendant'&&P.hole<3) P.hole=3.5; if(o!=='pendant'&&P.hole>2.6) P.hole=1.8; }
 
 /* ---------------- history ---------------- */
 function design(){ var c=JSON.parse(JSON.stringify(P)); delete c.bed; delete c.nozzle; delete c.fast; return JSON.stringify(c); }
@@ -1409,7 +1749,7 @@ function travel(from,to){
 function adopt(d){
   var keep={bed:P.bed,nozzle:P.nozzle}, ps=(d.pieces||[]);
   P=Object.assign({},JSON.parse(JSON.stringify(DEFAULTS)),keep,d);
-  P.pieces=DEFAULTS.pieces.map(function(q,i){ return Object.assign({},q,ps[i]||{}); });
+  P.pieces=DEFAULTS.pieces.map(function(q,i){ var o=ps[i]||{}, r=Object.assign({},q,o); if(o.smooth>0&&o.edge===undefined) r.edge=o.smooth; return r; });   /* designs saved before there were two smoothers keep their look */
   delete P.fast; if(!Array.isArray(P.bed)||P.bed.length!==3) P.bed=keep.bed;
   P.colour=normCol(P.colour,DEFAULTS.colour); P.metal=normCol(P.metal,DEFAULTS.metal);
   P.tiers=clamp(Math.round(P.tiers)||1,1,3); P.sel=clamp(Math.round(P.sel)||0,0,2);
@@ -1434,11 +1774,18 @@ function rndPiece(big){
   if(pt==='tree'){ q.num=Math.round(rnd(4,6)); q.ang=Math.round(rnd(20,38)); q.seed=Math.round(rnd(0,20)); }
   if(pt==='voronoi'){ q.seed=Math.round(rnd(1,50)); q.gap=+rnd(4,7).toFixed(1); }
   q.dome=Math.random()<0.3?0.6:0;
-  if(Math.random()<0.25){ q.smooth=+rnd(0.3,0.8).toFixed(2); } if(Math.random()<0.2){ q.org=+rnd(0.3,0.7).toFixed(2); q.oseed=Math.round(rnd(1,40)); }
+  if(Math.random()<0.25){ q.smooth=+rnd(0.3,0.8).toFixed(2); } if(Math.random()<0.3){ q.edge=+rnd(0.4,1).toFixed(2); }
+  if((sh==='petal'||sh==='kite')&&Math.random()<0.2){ q.twirl=Math.round(rnd(-80,80))*5; } if(Math.random()<0.2){ q.org=+rnd(0.3,0.7).toFixed(2); q.oseed=Math.round(rnd(1,40)); }
   if(sh==='petal'&&Math.random()<0.25) q.curl=+rnd(-0.4,0.4).toFixed(2);
   return q;
 }
 function surprise(){
+  if(P.obj==='stand'){
+    if(P.stand==='curve'){ Object.assign(P,pick(CURVESETS).set); var cs=CURVES[P.cKind]; P.cA=cs.A[3]>=1?Math.round(rnd(cs.A[1],Math.min(cs.A[2],cs.A[1]+5))):+rnd(cs.A[1]+0.5,Math.min(cs.A[2],3.2)).toFixed(2); if(P.cKind==='knot'||P.cKind==='cage') P.cB=Math.round(rnd(cs.B[1],cs.B[2])); if(Math.random()<0.4){ P.cSec='ribbon'; P.cThick=3; P.cBand=16; P.cTwist=pick([0,0,1,2]); P.cHole=pick([0,2]); } if(P.cKind==='lorenz'){ P.cSec='tube'; P.cA=Math.round(rnd(6,20)); P.cB=+rnd(24,40).toFixed(1); } }
+    else if(P.stand==='panel'){ var pn=pick(PANELS); P.pieces[3]=piece(JSON.parse(JSON.stringify(pn.pc))); Object.assign(P,pn.set); var q3=P.pieces[3]; q3.seed=Math.round(rnd(1,40)); if(Math.random()<0.5) q3.org=+rnd(0.2,0.6).toFixed(2); if(Math.random()<0.5) q3.edge=+rnd(0.4,1).toFixed(2); q3.oseed=Math.round(rnd(1,40)); }
+    else { Object.assign(P,pick(TREES).set); P.sSeed=Math.round(rnd(1,60)); P.sWob=+rnd(0.15,0.8).toFixed(2); P.sSpread=Math.round(rnd(22,42)); P.sLead=+rnd(0,0.8).toFixed(2); if(Math.random()<0.25) P.sCurl=+rnd(0.4,0.9).toFixed(2); }
+    fit=true; writeUI(); commit(); rebuild(); return;
+  }
   var st=pick(['flat','flat','flat','flat','twist','helix','frame']);
   if(P.obj==='necklace') st='flat';
   P.style=st;
@@ -1496,11 +1843,11 @@ function badges(){
 }
 function st(k,v){ return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>'; }
 function statsPanel(){
-  var vol=ST.volume/1000, g=vol*P.density, mins=Math.round(g*9+4), hrs=Math.floor(mins/60), rm=mins%60, flat=P.style==='flat';
+  var vol=ST.volume/1000, g=vol*P.density, mins=Math.round(g*(P.obj==='stand'?4.5:9)+4), hrs=Math.floor(mins/60), rm=mins%60, flat=P.style==='flat';
   var each=R.pieces.reduce(function(s,q){ return s+q.vol; },0)/1000*P.density, wear=P.obj==='necklace'?each:each;
   var big=R.pieces.reduce(function(a,q){ return q.h>a.h?q:a; },R.pieces[0]);
   $('stats').innerHTML=
-    st(P.obj==='earrings'?'Weight, each earring':P.obj==='pendant'?'Weight':'Weight, all links','<span>'+wear.toFixed(1)+'</span> <small>g</small>')+
+    st(P.obj==='earrings'?'Weight, each earring':P.obj==='pendant'||P.obj==='stand'?'Weight':'Weight, all links','<span>'+wear.toFixed(1)+'</span> <small>g</small>')+
     st('Filament, whole plate','<span>'+g.toFixed(1)+'</span> <small>g</small>')+
     st(R.pieces.length>1?'Largest piece':'Size','<span>'+big.w.toFixed(0)+'\u00d7'+big.h.toFixed(0)+'</span> <small>mm</small>')+
     st('Rough print','<span>'+(hrs?hrs+'h '+rm+'m':rm+'m')+'</span>')+
@@ -1510,7 +1857,9 @@ function statsPanel(){
   if(!WT.ok){ msgs.push('<b>Not watertight.</b> '+WT.openEdges+' open edges. Please send this design to Si so it can be fixed.'); bad=true; }
   if(R.warn.indexOf('link')>=0){ msgs.push('<b>A link has come away from its piece.</b> Widen the rim or the loop wall.'); bad=true; }
   if(R.lost>0) msgs.push('<b>Some loose bits were removed.</b> About '+R.lost.toFixed(0)+' mm\u00b2 of the pattern was not joined to anything. Add spokes, widen the lines, or gather the pattern at the top or bottom.');
-  if(flat){ var thin=[]; P.pieces.slice(0,P.obj==='necklace'?1:P.tiers).forEach(function(q){ if(q.pat!=='solid'&&q.rim<two) thin.push('rim'); if(q.pat!=='solid'&&q.pat!=='open'&&q.bar<two) thin.push('lines'); });
+  if(P.obj==='stand'&&P.stand==='curve') msgs.push('<b>Prints standing on its dish.</b> Curves like these swing out over thin air, so turn on supports, and tree supports if your slicer has them. An upright ribbon ramp is the exception: it usually prints without.');
+  else if(P.obj==='stand'){ msgs.push(P.stand==='panel'?'<b>Two parts, both printed flat.</b> Push the panel\u2019s tongue into the slot. A drop of glue makes it permanent.':'<b>Prints standing on its dish, in one piece.</b> Check the overhang badge: if it is red, turn on supports, or lower the spread and the twig curl.'); }
+  else if(flat){ var thin=[]; P.pieces.slice(0,P.obj==='necklace'?1:P.tiers).forEach(function(q){ if(q.pat!=='solid'&&q.rim<two) thin.push('rim'); if(q.pat!=='solid'&&q.pat!=='open'&&q.bar<two) thin.push('lines'); });
     if(thin.length) msgs.push('<b>Some '+(thin.indexOf('lines')>=0?'lines':'rims')+' are under two nozzle widths.</b> A '+P.nozzle+' mm nozzle wants '+two.toFixed(1)+' mm or more to print a strong line.');
     if(P.loop!=='none'&&P.loopW<two) msgs.push('<b>The loop wall is under two nozzle widths.</b> Make it '+two.toFixed(1)+' mm or more.');
   } else msgs.push('<b>Print this one standing up, with a brim.</b> Its foot is small. Slow the first layers, and add supports if the overhang badge is red.');
@@ -1874,7 +2223,7 @@ function save(blob,name){
   a.href=u; a.download=name; document.body.appendChild(a); a.click();
   setTimeout(function(){URL.revokeObjectURL(u);a.remove();},400);
 }
-function stamp(Q,ext){ return 'wearable-art-'+(Q.file||(Q.obj+'-'+Q.style))+'-'+Date.now().toString(36)+'.'+ext; }
+function stamp(Q,ext){ return 'wearable-art-'+(Q.file||(Q.obj==='stand'?'stand-'+Q.stand:Q.obj+'-'+Q.style))+'-'+Date.now().toString(36)+'.'+ext; }
 function full(d){
   var Q=Object.assign({},JSON.parse(JSON.stringify(DEFAULTS)),{bed:P.bed,nozzle:P.nozzle},JSON.parse(JSON.stringify(d)));
   Q.pieces=DEFAULTS.pieces.map(function(q,i){ return Object.assign({},q,(d.pieces||[])[i]||{}); });
@@ -1949,7 +2298,7 @@ function paint(){
   $('colWrap').classList.toggle('on',own); $('colWrap').style.background=own?P.colour:''; $('colPick').value=/^#[0-9a-f]{6}$/i.test(P.colour)?P.colour:'#e9e4d6'; $('colHex').textContent=own?P.colour:''; $('colHex').style.display=own?'':'none';
   $('swatch2').querySelectorAll('.sw').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-c')===P.metal);});
 }
-function start(d){ adopt(JSON.parse(JSON.stringify(d))); if(view==='bed') view='worn'; fit=true; writeUI(); commit(); rebuild(); }
+function start(d){ adopt(JSON.parse(JSON.stringify(d))); if(view==='bed'||(P.obj==='stand'&&view==='model')) view='worn'; fit=true; writeUI(); commit(); rebuild(); }
 
 /* ---------------- events ---------------- */
 function boot(){
@@ -1964,10 +2313,13 @@ function boot(){
   document.querySelectorAll('.els').forEach(function(box){
     box.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
       var st=STARTERS[box.getAttribute('data-g')][+b.getAttribute('data-i')], c=cur();
-      c.shape=st.shape; Object.assign(c,SHAPES[st.shape].def,{rot:0,curl:0,smooth:0,org:0},st.set);
+      c.shape=st.shape; Object.assign(c,SHAPES[st.shape].def,{rot:0,curl:0,smooth:0,edge:0,org:0,twirl:0},st.set);
       c.W=clamp(Math.round(c.H*st.ratio),6,90);
       writeUI(); commit(); rebuild(); });
   });
+  $('trPre').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; Object.assign(P,TREES[+b.getAttribute('data-i')].set); fit=true; writeUI(); commit(); rebuild(); });
+  $('crPre').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; Object.assign(P,CURVESETS[+b.getAttribute('data-i')].set); fit=true; writeUI(); commit(); rebuild(); });
+  $('pnPre').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var pn=PANELS[+b.getAttribute('data-i')]; P.pieces[3]=piece(JSON.parse(JSON.stringify(pn.pc))); Object.assign(P,pn.set); fit=true; writeUI(); commit(); rebuild(); });
   ['pair','mirror'].forEach(function(id){ $(id).addEventListener('change',function(){ P[id]=this.checked; fit=true; visibility(); commit(); rebuild(); }); });
   ['Bx','By','Bz','Nz'].forEach(function(id){
     $(id).addEventListener('change',function(){
@@ -2048,6 +2400,7 @@ function boot(){
   try{ var pr=JSON.parse(localStorage.getItem('wearableart.printer')); if(pr&&pr.bed&&pr.bed.length===3){P.bed=pr.bed;P.nozzle=pr.nozzle||0.4;} }catch(e){}
   var old=null; try{ old=JSON.parse(localStorage.getItem('wearableart.design')); }catch(e){}
   if(old&&old.pieces&&old.style) adopt(old); else adopt(JSON.parse(JSON.stringify(GALLERY[0].d)));
+  if(P.obj==='stand'&&view==='model') view='worn';
   fit=true; writeUI(); commit(); rebuild();
   draw();
   var ims=$('gal').querySelectorAll('img'), n=0;
@@ -2067,9 +2420,21 @@ var GALLERY=[
   d:{obj:'earrings',style:'helix',colour:'#3a4a63',hH:40,hD:11,hTop:0,hBot:0,hK:2,hTurns:1.75,hBar:1.5,hRungs:11}},
  {name:'Kite frame',text:'Only the edges of a long diamond, drawn in thin bars. Light, airy and striking.',meta:'Earrings · 16 × 44 mm · wire frame',
   d:{obj:'earrings',style:'frame',colour:'#e9e4d6',fH:44,fD:16,fN:4,fC:0.3,fRings:1,fBar:1.5}}
+,
+ {name:'Fractal tree stand',text:'A tree that forks four times, grown on a dish for rings. Necklaces hang from the twigs. It prints in one piece.',meta:'Stand · 150 mm tall · tree',
+  d:{obj:'stand',stand:'tree',colour:'#e9e4d6',sH:150,sTrunk:0.8,sLev:4,sFork:2,sSpread:46,sLead:0.3,sLen:0.8,sTaper:0.74,sThick:16,sTip:4,sWob:0.3,sCurl:0,sSeed:3,sBaseD:110,sBaseH:10,sDish:6}},
+ {name:'Honeycomb stand',text:'A hexagon of honeycomb that slots into its base. Earring hooks hang through the cells.',meta:'Stand · 120 × 150 mm · slot-in panel',
+  d:{obj:'stand',stand:'panel',colour:'#c9a24a',bShape:'hex',bW:120,bD:70,bT:7,bSlot:0,pTab:0.4,pieces:[{},{},{},{shape:'poly',n:6,a:0,b:0.1,rot:30,W:120,H:150,pat:'hex',gap:22,ang:0,bar:3,rim:4,T:3.5}]}}
+,
+ {name:'Ribbon ramp',text:'A ribbon winding up a narrowing spiral, pierced for stud earrings, with pegs for necklaces.',meta:'Stand · 150 mm tall · curve',
+  d:{obj:'stand',stand:'curve',colour:'#c9a24a',cKind:'helix',cSec:'ribbon',cA:2.25,cB:0.5,cH:150,cW:120,cThick:3,cBand:18,cHole:2,cHoleGap:8,cPegs:7,cLift:0,cTwist:0,sBaseD:130,sBaseH:10,sDish:6}},
+ {name:'Nautilus stand',text:'A spiral that grows by the same factor every turn, crossed by chamber walls. It slots into its base.',meta:'Stand · 150 mm · slot-in panel',
+  d:{obj:'stand',stand:'panel',colour:'#c58b74',bShape:'round',bW:130,bD:75,bT:7,pieces:[{},{},{},{shape:'petal',a:0.5,b:0.5,W:150,H:150,pat:'nautilus',num:10,bend:0.45,ang:40,focus:0.5,bar:3.2,rim:4,T:3.5,edge:0.4}]}}
 ];
 var DESIGNS=GALLERY.map(function(g){ return {name:g.name,d:g.d}; }).concat([
  {name:'Twisted ribbon',d:{obj:'earrings',style:'twist',colour:'#c98a9a',tH:40,tD:11,tTop:1,tBot:1,tN:2,tA:0.72,tSec:'lobes',tTw:450}},
+ {name:'Coral stand',d:{obj:'stand',stand:'tree',colour:'#b5462a',sH:140,sTrunk:0.5,sLev:6,sFork:2,sSpread:26,sLead:0,sLen:0.84,sTaper:0.9,sThick:11,sTip:5.5,sWob:0.65,sCurl:0,sSeed:8,sBaseD:100,sBaseH:10,sDish:6}},
+ {name:'Flat tree stand',d:{obj:'stand',stand:'panel',colour:'#2f7360',bShape:'round',bW:130,bD:80,bT:7,pieces:[{},{},{},{shape:'petal',a:0.5,b:0.5,W:150,H:170,pat:'tree',num:4,ang:25,bend:0,num2:2,seed:0,focus:0,bar:4.5,rim:0,T:4,edge:0.6}]}},
  {name:'Scale necklace',d:{obj:'necklace',style:'flat',count:7,grad:0.4,sideH:0.8,colour:'#2f7360',pieces:[{shape:'petal',a:0.6,b:1.1,W:20,H:30,pat:'scales',gap:6,ang:0,rim:1.3,bar:1.1,T:2}]}}
 ]);
 
