@@ -338,6 +338,7 @@ h1 em{color:#e0a94f}
           <label class="lab">Style</label>
           <div class="seg" id="seg_style" data-k="style">
             <button data-v="flat">Flat cut-work</button>
+            <button data-v="grow">Grow &amp; lines</button>
             <button data-v="twist">Twisted</button>
             <button data-v="helix">Helix</button>
             <button data-v="frame">Wire frame</button>
@@ -706,7 +707,9 @@ function buildFlat(p,G,role,fast,share){
   var h=Math.sqrt((W+2*pad)*(H+2*pad)/target), fine=Math.min(p.rim>0.3?p.rim:9,p.pat==='solid'?9:p.bar);
   h=clamp(h,0.07,fast?1.8:(role.maxH||0.8)); h=Math.min(h,Math.max(0.09,fine/(fast?1.7:2.8)),fast||none?9:lw/2.5);
   var g0={h:h, x0:-W/2-pad, y0:-H/2-pad}; g0.nx=Math.ceil((W+2*pad)/h)+1; g0.ny=Math.ceil((H+2*pad)/h)+1;
-  var pts=outline(p), D0=sdfGrid(pts,g0), i, j, o;
+  var pts, D0, i, j, o;
+  if(p.strokes){ pts=[]; p.strokes.forEach(function(st){ st.pts.forEach(function(q){ pts.push(q); }); }); D0=strokeGrid(p.strokes,g0); }
+  else { pts=outline(p); D0=sdfGrid(pts,g0); }
   /* smooth the shape: round the outline's corners. smooth the edges: fillet the joins and round the corners of every opening.
      organic: let the whole drawing drift, like something grown. twirl: roll the tail up, like a fern */
   var sm=clamp(p.smooth||0,0,1), eg=clamp(p.edge||0,0,1), org=clamp(p.org||0,0,1), kf=eg*1.6;
@@ -717,7 +720,7 @@ function buildFlat(p,G,role,fast,share){
     return null; }
   /* the straight shape's top and bottom: the pattern is drawn in these terms */
   var top0=scanOn(Dat0,0,H/2+pad-h,0,-1,H+2*pad), bot0=scanOn(Dat0,0,-H/2-pad+h,0,1,H+2*pad);
-  if(!top0||!bot0){                                /* nothing on the centre line: use the highest and lowest points */
+  if(p.strokes||!top0||!bot0){                     /* nothing on the centre line, or a line drawing: use the highest and lowest points */
     var hi=null, lo=null;
     for(i=0;i<pts.length;i++){ if(!hi||pts[i][1]>hi[1]) hi=pts[i]; if(!lo||pts[i][1]<lo[1]) lo=pts[i]; }
     top0=scanOn(Dat0,hi[0],H/2+pad-h,0,-1,H+2*pad)||[hi[0],hi[1]]; bot0=scanOn(Dat0,lo[0],-H/2-pad+h,0,1,H+2*pad)||[lo[0],lo[1]];
@@ -1006,6 +1009,130 @@ function strand(m,a,b,r,c){                       /* a chain or cord lying on th
   tube(m,path,r,6); paint(m,from,c);
 }
 /* how far apart the two holes of a joint sit, so that neither the loops nor the pieces overlap; also the inside width the jump ring needs */
+/* ---------------- lines: a drawing made of cords ---------------- */
+/* each stroke is a run of points [x, y, half-width]; the field is positive inside the cord, like an outline's */
+function strokeGrid(strokes,g){
+  var nx=g.nx, ny=g.ny, h=g.h, D=new Float32Array(nx*ny), far=-3*h-1, i, j;
+  for(i=0;i<D.length;i++) D[i]=far;
+  strokes.forEach(function(st){
+    var P=st.pts, n=P.length, m=st.closed?n:n-1, k;
+    for(k=0;k<m;k++){
+      var a=P[k], b=P[(k+1)%n], ex=b[0]-a[0], ey=b[1]-a[1], L2=ex*ex+ey*ey, rm=Math.max(a[2],b[2])+3*h+1;
+      var i0=Math.max(0,Math.floor((Math.min(a[0],b[0])-rm-g.x0)/h)), i1=Math.min(nx-1,Math.ceil((Math.max(a[0],b[0])+rm-g.x0)/h));
+      var j0=Math.max(0,Math.floor((Math.min(a[1],b[1])-rm-g.y0)/h)), j1=Math.min(ny-1,Math.ceil((Math.max(a[1],b[1])+rm-g.y0)/h));
+      for(j=j0;j<=j1;j++) for(i=i0;i<=i1;i++){ var qx=g.x0+i*h-a[0], qy=g.y0+j*h-a[1], t=L2>1e-12?(qx*ex+qy*ey)/L2:0; t=t<0?0:(t>1?1:t);
+        var dx=qx-ex*t, dy=qy-ey*t, v=a[2]+(b[2]-a[2])*t-Math.sqrt(dx*dx+dy*dy), o=j*nx+i; if(v>D[o]) D[o]=v; }
+    }
+  });
+  return D;
+}
+/* ---------------- grow from a seed ----------------
+   Every kind is a small piece of growth maths. The seed fixes all its random choices, and "growth" only says how far it has got,
+   so sliding growth up and down plays the same plant forwards and backwards. Each returns strokes in its own units: [x, y, relative width]. */
+var GROWMEMO={k:'',v:null};
+function growRaw(P){
+  var kind=P.gKind||'squiggle', g=clamp(P.gGrow===undefined?1:P.gGrow,0.05,1), n=Math.round(P.gN||5), a=P.gA===undefined?0.5:P.gA, b=P.gB===undefined?0.5:P.gB;
+  var key=[kind,P.gSeed,g,n,a,b].join('|'); if(GROWMEMO.k===key) return GROWMEMO.v;
+  var R=rng32((Math.round(P.gSeed||1)*7919+kind.charCodeAt(0)*131+kind.length*17)|0), S=[], i, j, k;
+  function rr(lo,hi){ return lo+(hi-lo)*R(); }
+  for(i=0;i<5;i++) R();
+  function walk(x,y,th,len,steps,kappa,w0,w1){        /* a cord drawn by steering: kappa(u) is how hard it turns at each point */
+    var pts=[[x,y,w0]], ds=len/steps;
+    for(var q=1;q<=steps;q++){ var u=(q-0.5)/steps; th+=kappa(u)*ds; x+=Math.sin(th)*ds; y-=Math.cos(th)*ds; pts.push([x,y,w0+(w1-w0)*q/steps]); }
+    pts.end=[x,y,th]; return pts; }
+  if(kind==='squiggle'){                               /* a closed loop whose radius is a sum of waves: more growth, deeper lobes */
+    var loops=clamp(Math.round(b),1,4), lobes=clamp(n,2,9);
+    for(k=0;k<loops;k++){
+      var Hs=[], norm=0; for(j=2;j<=lobes+1;j++){ var am=rr(0.45,1)/Math.pow(j-1,0.5)*(j===lobes?1.5:1); Hs.push([j,am,rr(0,TAU)]); norm+=am; }
+      var cx=k?rr(-0.4,0.4):0, cy=k?rr(-0.4,0.4):0, sc=k?rr(0.75,1.05):1, tw=rr(0,TAU), pts=[];
+      for(i=0;i<220;i++){ var t=i/220*TAU, f=0; Hs.forEach(function(hh){ f+=hh[1]*Math.cos(hh[0]*t+hh[2]); }); var r=Math.exp(a*g*2.1*f/norm);
+        pts.push([cx+sc*r*Math.sin(t+tw),cy+sc*r*Math.cos(t+tw),1]); }
+      S.push({pts:pts,closed:true}); }
+  } else if(kind==='wave'){                            /* a river meander: the heading swings like a pendulum as the cord travels */
+    var om=a*2.15;
+    S.push(null);
+    var pts2=[[0,0,1]], x=0, y=0, steps=Math.round(70*n*g)+10;
+    var wj=[]; for(i=0;i<16;i++) wj.push(rr(0.8,1.2)); var lean=rr(-0.12,0.12);
+    for(i=1;i<=steps;i++){ var s0=i/steps*g, hw=Math.min(15,Math.floor(2*n*s0)), th=clamp(om*(1+b*(2*s0-1))*wj[hw],0,2.35)*Math.sin(TAU*n*s0)+lean; x+=Math.sin(th); y-=Math.cos(th); pts2.push([x,y,1]); }
+    S[0]={pts:pts2};
+  } else if(kind==='strands'){                         /* cords from one point, fanning out and sweeping together like weed in a current */
+    var cnt=clamp(n,2,8), ph=rr(0,TAU), sweep=rr(0.7,1.3)*(R()<0.5?-1:1);
+    for(k=0;k<cnt;k++){ (function(k){ var fan=(k-(cnt-1)/2)/Math.max(1,cnt-1)*a*1.5, len=g*rr(0.5,1), own=rr(-0.5,0.5), th0=fan*0.35;
+      S.push({pts:walk(0,0,th0,len,70,function(u){ return (fan*1.1*(1-u)+b*sweep*3.2*Math.cos(Math.PI*1.25*u*len+ph)+own*0.8)/1; },1,0)}); })(k); }
+  } else if(kind==='vine'){                            /* a stem that sways, with tendrils that unroll as they age: the youngest are near the tip */
+    var cnt2=clamp(n,1,14), sway=rr(0.5,1.2), ph2=rr(0,TAU), stem=walk(0,0,0,g,120,function(u){ return sway*2.2*Math.cos(TAU*1.1*u*g+ph2)+(u>0.82?(u-0.82)*a*(g*70):0); },1,0);
+    S.push({pts:stem});
+    for(k=0;k<cnt2;k++){ var sk=(k+0.6)/(cnt2+0.4)*0.9, side=(k%2?1:-1), jl=rr(0.8,1.2), ja=rr(0.75,1.2); if(sk>=g) continue;
+      (function(){ var idx=Math.min(stem.length-2,Math.round(sk/g*120)), p0=stem[idx], p1=stem[idx+1], th=Math.atan2(p1[0]-p0[0],-(p1[1]-p0[1])), age=clamp((g-sk)*2.6,0.05,1), len=b*0.62*jl*age*(1-0.45*sk);
+        if(len<0.03) return; var cu=a*ja;
+        S.push({pts:walk(p0[0],p0[1],th+side*0.95,len,46,function(u){ return side*(1.2+cu*26*u*u*u)/len*1.0*(0.35+0.65*age)-side*0.5/len*(1-u); },p0[2]*0.85,0)}); })(); }
+  } else if(kind==='roots'){                           /* a branching rule applied again and again, as roots, rivers and lightning do */
+    var D=clamp(n,1,7), Dg=g*D;
+    (function grow(x,y,th,len,d,w){
+      var frac=clamp(Dg-d,0,1), m=10, pts=[[x,y,w]], cx2=x, cy2=y, t2=th, jit=[], c, kids=R()<0.22?3:2, spread=[], ratio=[];
+      for(c=0;c<m;c++) jit.push(rr(-1,1)); for(c=0;c<3;c++){ spread.push(rr(0.55,1.1)); ratio.push(rr(0.62,0.82)); }
+      var w1=w*0.72;
+      for(c=0;c<m;c++){ t2+=jit[c]*b*0.42; t2*=0.93; if(frac>0){ var f2=Math.min(1,frac*m-c); if(f2>0){ cx2+=Math.sin(t2)*len/m*f2; cy2-=Math.cos(t2)*len/m*f2; pts.push([cx2,cy2,w+(w1-w)*(c+1)/m]); } } }
+      if(pts.length>1) S.push({pts:pts});
+      if(d+1<D) for(c=0;c<3;c++){ var ang=kids===3?(c-1):(c===0?-1:1); if(c===2&&kids===2){ continue; } grow(cx2,cy2,t2+ang*a*0.95*spread[c],len*ratio[c],d+1,w1); }
+    })(0,0,0,1,0,1);
+  } else if(kind==='spiral'){                          /* a shell's spiral: every turn is the last one, shrunk by the same amount */
+    var turns=clamp(P.gN||2,0.5,6)*g, c0=0.04+a*0.3, sp=[], M=Math.round(70*turns)+12;
+    for(i=0;i<=M;i++){ var t3=i/M*turns*TAU, r3=Math.exp(-c0*t3); sp.push([r3*Math.sin(t3),r3*Math.cos(t3),1-0.0*i/M]); }
+    S.push({pts:sp});
+    if(b>=0.5){ var sp2=sp.map(function(q){ return [-q[0],-q[1]+2*sp[0][1]-0,q[2]]; }).map(function(q){ return [q[0],q[1]-2*sp[0][1]+2,q[2]]; }); S.push({pts:sp2}); }
+  } else if(kind==='coral'){                           /* an edge that keeps growing but may not cross itself, so it folds, like brain coral or a lettuce leaf */
+    var N=[], m0=18, rep=1.05/Math.pow(clamp(n,2,9),0.55), dmax=rep*0.6, stepsC=Math.round(g*170), cap=200, bound=1.5+b*1.5;
+    for(i=0;i<m0;i++){ var t4=i/m0*TAU, r4=0.32*(1+rr(-0.12,0.12)); N.push([r4*Math.cos(t4),r4*Math.sin(t4)]); }
+    for(var it=0;it<stepsC;it++){
+      var cnt3=N.length, F=new Float64Array(cnt3*2);
+      for(i=0;i<cnt3;i++){ var p=N[i], pa=N[(i-1+cnt3)%cnt3], pb=N[(i+1)%cnt3];
+        F[i*2]+=((pa[0]+pb[0])/2-p[0])*0.5; F[i*2+1]+=((pa[1]+pb[1])/2-p[1])*0.5;
+        for(j=i+1;j<cnt3;j++){ var q=N[j], dx=p[0]-q[0], dy=p[1]-q[1], d2=dx*dx+dy*dy; if(d2>rep*rep||d2<1e-12) continue; var dd=Math.sqrt(d2), fo=(1-dd/rep)*0.11/dd; F[i*2]+=dx*fo; F[i*2+1]+=dy*fo; F[j*2]-=dx*fo; F[j*2+1]-=dy*fo; }
+        var rad=Math.hypot(p[0]*(1+a*0.0),p[1]); if(rad>bound){ F[i*2]-=p[0]/rad*(rad-bound)*0.6; F[i*2+1]-=p[1]/rad*(rad-bound)*0.6; } }
+      for(i=0;i<cnt3;i++){ var fx=F[i*2], fy=F[i*2+1], fl=Math.hypot(fx,fy), mx=rep*0.2; if(fl>mx){ fx*=mx/fl; fy*=mx/fl; } N[i][0]+=fx; N[i][1]+=fy*(1-a*0.35); }
+      if(N.length<cap){ var N2=[]; var pickAt=Math.floor(R()*N.length);
+        for(i=0;i<N.length;i++){ var u1=N[i], u2=N[(i+1)%N.length], el=Math.hypot(u2[0]-u1[0],u2[1]-u1[1]); N2.push(u1); if(el>dmax||(i===pickAt&&el>dmax*0.45)) N2.push([(u1[0]+u2[0])/2+rr(-1,1)*el*0.02,(u1[1]+u2[1])/2+rr(-1,1)*el*0.02]); }
+        N=N2; } else R();
+    }
+    for(var ch=0;ch<2;ch++){ var C=[]; for(i=0;i<N.length;i++){ var e1=N[i], e2=N[(i+1)%N.length]; C.push([e1[0]*0.75+e2[0]*0.25,e1[1]*0.75+e2[1]*0.25],[e1[0]*0.25+e2[0]*0.75,e1[1]*0.25+e2[1]*0.75]); } N=C; }
+    S.push({pts:N.map(function(q){ return [q[0],q[1],1]; }),closed:true});
+  } else if(kind==='nest'){                            /* one shape inside another, each ring shrunk towards a point, with the corners joined */
+    var sides=clamp(n,3,10), K=1+Math.round(g*3), rings=[];
+    for(k=0;k<K;k++){ var s5=1-k/(K+0.35)*0.92, ring=[], twk=k*b*Math.PI/180;
+      for(i=0;i<sides;i++){ var t5=i/sides*TAU+twk; ring.push([s5*Math.sin(t5),s5*Math.cos(t5)+a*0.62*(1-s5),1]); }
+      rings.push(ring); S.push({pts:ring,closed:true}); }
+    for(k=0;k+1<K;k++) for(i=0;i<sides;i++) S.push({pts:[rings[k][i],rings[k+1][i]]});
+  } else if(kind==='tris'){                            /* triangles thrown down on top of each other */
+    var total=clamp(n,1,7), shown=Math.max(1,Math.ceil(g*total-1e-9));
+    for(k=0;k<total;k++){ var ccx=k?rr(-1,1)*a*0.55:0, ccy=k?rr(-1,1)*a*0.55:0, r0=k?rr(0.5,1):1, ro=rr(0,TAU), tp=[];
+      for(i=0;i<3;i++){ var ang2=ro+i*TAU/3+rr(-1,1)*b*0.5, rd=r0*(1+rr(-1,1)*b*0.35); tp.push([ccx+rd*Math.sin(ang2),ccy+rd*Math.cos(ang2),1]); }
+      if(k<shown) S.push({pts:tp,closed:true}); }
+  } else if(kind==='hexes'){                           /* cells added one at a time beside the ones already there, as a comb is built */
+    var totalH=clamp(n,1,16), shownH=Math.max(1,Math.ceil(g*totalH-1e-9)), cells=[[0,0]], has={'0,0':1}, dirs=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
+    for(k=1;k<totalH;k++){ for(var tries=0;tries<40;tries++){ var from=R()<a?cells[cells.length-1]:cells[Math.floor(R()*cells.length)], dr=dirs[Math.floor(R()*6)], nc=[from[0]+dr[0],from[1]+dr[1]];
+        if(!has[nc.join(',')]){ has[nc.join(',')]=1; cells.push(nc); break; } } }
+    cells.slice(0,shownH).forEach(function(c){ var hx=Math.sqrt(3)*(c[0]+c[1]/2), hy=-1.5*c[1], hp=[]; for(i=0;i<6;i++){ var t6=i/6*TAU; hp.push([hx+Math.sin(t6),hy+Math.cos(t6),1]); }
+      S.push({pts:hp,closed:true}); if(b>=0.5){ S.push({pts:hp.map(function(q){ return [hx+(q[0]-hx)*0.5,hy+(q[1]-hy)*0.5,1]; }),closed:true}); for(i=0;i<6;i+=2) S.push({pts:[hp[i],[hx+(hp[i][0]-hx)*0.5,hy+(hp[i][1]-hy)*0.5,1]]}); } });
+  } else {                                             /* star: join every k-th point around a circle */
+    var np=clamp(n,5,14), stepK=clamp(Math.round(b),2,Math.max(2,Math.floor((np-1)/2))), edges=Math.max(2,Math.ceil(g*np-1e-9)), vv=[];
+    for(i=0;i<np;i++){ var t7=i/np*TAU; vv.push([Math.sin(t7)*(1+a*0),Math.cos(t7),1]); }
+    for(i=0;i<edges;i++) S.push({pts:[vv[(i*stepK)%np],vv[((i+1)*stepK)%np]]});
+    if(a>0.02){ var ringS=[]; for(i=0;i<72;i++){ var t8=i/72*TAU; ringS.push([Math.sin(t8)*(1+0.0),Math.cos(t8),1]); } if(a>=0.5) S.push({pts:ringS,closed:true}); }
+  }
+  GROWMEMO={k:key,v:S}; return S;
+}
+/* the grown drawing as a flat piece: turned, fitted to the size asked for, and given its cord width */
+function growPiece(P){
+  var raw=growRaw(P), line=clamp(P.gLine||2,0.8,8), taper=clamp(P.gTaper||0,0,1), W=P.gW||30, H=P.gH||40, rot=(P.gRot||0)*Math.PI/180, cs=Math.cos(rot), sn=Math.sin(rot), bx=[1e9,1e9,-1e9,-1e9];
+  var S=raw.map(function(st){ return {closed:st.closed, pts:st.pts.map(function(q){ var x=q[0]*cs-q[1]*sn, y=q[0]*sn+q[1]*cs; if(x<bx[0])bx[0]=x; if(y<bx[1])bx[1]=y; if(x>bx[2])bx[2]=x; if(y>bx[3])bx[3]=y; return [x,y,q[2]]; })}; });
+  var sx=Math.max(1,W-line)/Math.max(1e-6,bx[2]-bx[0]), sy=Math.max(1,H-line)/Math.max(1e-6,bx[3]-bx[1]), mx=(bx[0]+bx[2])/2, my=(bx[1]+bx[3])/2;
+  if(bx[2]-bx[0]<1e-4) sx=0; if(bx[3]-bx[1]<1e-4) sy=0;
+  if(P.gKind==='hexes'||P.gKind==='tris'||P.gKind==='star'||P.gKind==='coral'){ var su=Math.min(sx||sy,sy||sx); if(sx) sx=su; if(sy) sy=su; W=(bx[2]-bx[0])*sx+line; H=(bx[3]-bx[1])*sy+line; }
+  S.forEach(function(st){ st.pts.forEach(function(q){ q[0]=(q[0]-mx)*sx; q[1]=(q[1]-my)*sy; q[2]=Math.max(0.45,line/2*(1-taper*(1-q[2]))); }); });
+  return {strokes:S, shape:'strokes', W:W, H:H, pat:'solid', rim:line, bar:line, T:clamp(P.gT||2,0.8,12), dome:clamp(P.gRound===undefined?1:P.gRound,0,1), domeR:line/2, focus:0.5,
+          smooth:0, edge:clamp(P.gSoft||0,0,1), org:0, twirl:0, rot:0, curl:0};
+}
 function ringGap(P){
   var rh=(P.hole||1.8)/2, lw=P.loopW||1.2, need=0;
   if(P.loop==='loop') need=2*(rh+lw)+0.7;
@@ -1302,14 +1429,16 @@ function buildModel(P){
   if(P.obj==='stand') return buildStand(P,fast,out);
   var gap=ringGap(P), Rj=gap/2+0.35, pair=P.obj==='earrings'&&P.pair, items=[];     /* items: {mesh, w, h, d, part, flip} to lay on the bed */
 
-  if(P.style==='flat'){
-    var neck=P.obj==='necklace', built=[];
+  if(P.style==='flat'||P.style==='grow'){
+    var neck=P.obj==='necklace'&&P.style==='flat', built=[];
     if(neck){
       var N=clamp(Math.round(P.count),1,11), mid=(N-1)/2, cache={};
       for(i=0;i<N;i++){ var sc=1-clamp(P.grad,0,0.7)*(mid?Math.abs(i-mid)/mid:0), key=sc.toFixed(4);
         if(!cache[key]){ var q=JSON.parse(JSON.stringify(P.pieces[0])); q.W*=sc; q.H*=sc; q.gap*=Math.max(0.6,sc);
           cache[key]=buildFlat(q,G,{sides:true},fast,Math.ceil(N/2)); cache[key].w=q.W; cache[key].h=q.H; }
         built.push(cache[key]); }
+    } else if(P.style==='grow'){
+      var gp=growPiece(P), gb=buildFlat(gp,G,{top:true},fast,1); gb.w=gp.W; gb.h=gp.H; built.push(gb);
     } else {
       var T=clamp(Math.round(P.tiers),1,3);
       if(P.link2&&T>1&&G.loop!=='none'){            /* two rings at each joint: build from the bottom up, so each piece knows how far apart the shoulders below it are */
@@ -1525,7 +1654,7 @@ function zip(files){
   return out.concat(cd,[rec([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[sz,4],[off,4],[0,2]])]);
 }
 
-var API={weld:weld,to3MF:to3MF,zip:zip,buildModel:buildModel,ringGap:ringGap,stats:stats,watertight:watertight,toSTL:toSTL,Mesh:Mesh,outline:outline};
+var API={weld:weld,to3MF:to3MF,zip:zip,buildModel:buildModel,ringGap:ringGap,growRaw:growRaw,growPiece:growPiece,stats:stats,watertight:watertight,toSTL:toSTL,Mesh:Mesh,outline:outline};
 if(typeof module!=='undefined' && module.exports) module.exports=API;
 return API;
 })();
@@ -1548,6 +1677,7 @@ var P = {
   stand:'tree', sH:150, sLev:4, sFork:2, sTrunk:0.8, sSpread:46, sLead:0.3, sLen:0.8, sTaper:0.74, sThick:16, sTip:4, sWob:0.3, sCurl:0, sThin:0, sOpen:0, sCork:0, sRepel:0, sBal:0, sSeed:3, sBaseD:110, sBaseH:10, sDish:6,
   pTab:0.4, bW:120, bD:70, bT:7, bShape:'round', bSlot:0, fitC:0.25,
   cKind:'spiral', cSec:'tube', cH:150, cW:110, cA:2, cB:0.2, cThick:7, cBand:16, cTwist:0, cHole:0, cHoleGap:8, cPegs:4, cLift:0,
+  gKind:'squiggle', gSeed:7, gGrow:1, gN:4, gA:0.6, gB:1, gW:30, gH:36, gRot:0, gLine:2, gTaper:0, gT:2.2, gRound:1, gSoft:0,
   pair:true, mirror:true, link2:false, count:5, grad:0.35, sideH:0.8,
   loop:'loop', hole:1.8, loopW:1.2,
   tH:38, tD:10, tTop:1, tBot:0.6, tN:3, tA:0.4, tSec:'lobes', tTw:270,
@@ -1644,7 +1774,33 @@ var NOTES={
   tree:'<b>A tree, coral or branch.</b> Each branch forks into smaller copies of itself, which is what makes it a fractal. It prints standing on its own dish, in one piece. Branches are kept steeper than your overhang limit, so most need no supports.',
   curve:'<b>A curve from mathematics.</b> A tube or a ribbon follows a spiral, a knot, a woven cage or the Lorenz butterfly from chaos theory, and stands on a dish. A ribbon can carry a row of holes for stud earrings. Most of these need supports to print.',
   panel:'<b>A slot-in panel.</b> A flat piece of cut-work that stands in a base. Both parts print lying flat. Earring hooks hang through the openings.',
+  grow:'<b>Grow &amp; lines.</b> A drawing made of cord, grown from a seed by a rule taken from nature or geometry. It prints lying flat with no supports, like cut-work.',
   frame:'<b>Wire frame.</b> The edges of a gem shape, as thin bars. Print it standing up with a brim. The level bars bridge from corner to corner.'
+};
+/* things that grow: what the three shared sliders mean for each, and where each one starts */
+var GROWS={
+  squiggle:{name:'Squiggle loop', seed:1, N:['Lobes',2,9,1], A:['Smooth to deeply lobed',0,1,0.01], B:['Loops laid over each other',1,4,1], def:{gN:4,gA:0.6,gB:1,gW:30,gH:36,gLine:2,gTaper:0,gGrow:1},
+    note:'A closed loop whose edge is a sum of waves. Lay two or three loops over each other for a tangle.'},
+  wave:{name:'River bend', seed:1, N:['Bends',1,6,1], A:['Gentle to looping',0,1,0.01], B:['Wider at the top or the bottom',-1,1,0.02], def:{gN:3,gA:0.7,gB:0,gW:14,gH:46,gLine:2.4,gTaper:0,gGrow:1},
+    note:'The curve a river makes: its heading swings from side to side like a pendulum. Push it far enough and the bends loop back on themselves.'},
+  strands:{name:'Flowing strands', seed:1, N:['Strands',2,8,1], A:['Fan out',0,1,0.01], B:['Sweep',0,1,0.01], def:{gN:4,gA:0.5,gB:0.4,gW:24,gH:50,gLine:2.6,gTaper:0.6,gGrow:1},
+    note:'Cords from one point, fanning out and bending together like weed in a current.'},
+  vine:{name:'Vine & tendrils', seed:1, N:['Tendrils',1,14,1], A:['Tendril curl',0,1,0.01], B:['Tendril length',0,1,0.01], def:{gN:7,gA:0.6,gB:0.7,gW:24,gH:50,gLine:2.2,gTaper:0.6,gGrow:1},
+    note:'A swaying stem with tendrils that unroll as they age, so the youngest ones near the tip are still tightly curled.'},
+  roots:{name:'Roots & rivers', seed:1, N:['Times it forks',1,7,1], A:['Spread',0,1,0.01], B:['Wander',0,1,0.01], def:{gN:5,gA:0.5,gB:0.5,gW:30,gH:44,gLine:2.2,gTaper:0.6,gGrow:1},
+    note:'One rule, used again and again: travel a little, then fork. Roots, river deltas and lightning all grow this way.'},
+  spiral:{name:'Shell spiral', seed:0, N:['Turns',0.5,6,0.25], A:['Tightens: slowly to quickly',0,1,0.01], B:['One coil, or an S-scroll',0,1,1], def:{gN:2.5,gA:0.3,gB:0,gW:28,gH:30,gLine:2.2,gTaper:0,gGrow:1},
+    note:'The spiral of a snail shell: every turn is the one before it, shrunk by the same amount.'},
+  coral:{name:'Brain coral', seed:1, N:['Folds: big to fine',2,9,1], A:['Round to flattened',0,1,0.01], B:['Room to spread',0,1,0.01], def:{gN:5,gA:0.2,gB:0.3,gW:36,gH:36,gLine:1.6,gTaper:0,gGrow:0.5},
+    note:'An edge that keeps growing but may never cross itself, so it has to fold. Brain coral, lettuce leaves and fingerprints form like this. Keep the cord thin, or the folds join up.'},
+  nest:{name:'Nested shapes', seed:0, N:['Sides',3,10,1], A:['Rings gather: top to bottom',-1,1,0.02], B:['Twist each ring',-60,60,1], def:{gN:3,gA:0.5,gB:0,gW:34,gH:32,gLine:1.4,gTaper:0,gGrow:0.75},
+    note:'One shape inside another, with the corners joined. Growth adds rings. Use Turn to point it down.'},
+  tris:{name:'Tumbled triangles', seed:1, N:['Triangles',1,7,1], A:['Scatter',0,1,0.01], B:['Even to lopsided',0,1,0.01], def:{gN:3,gA:0.6,gB:0.3,gW:34,gH:36,gLine:1.6,gTaper:0,gGrow:1},
+    note:'Triangles dropped on top of each other. Each seed drops them differently.'},
+  hexes:{name:'Honeycomb cluster', seed:1, N:['Cells',1,16,1], A:['Clump to chain',0,1,0.01], B:['Cell inside each cell',0,1,1], def:{gN:5,gA:0.4,gB:0,gW:28,gH:38,gLine:1.6,gTaper:0,gGrow:1},
+    note:'Cells added one at a time beside the ones already there, the way a comb is built.'},
+  star:{name:'Star weave', seed:0, N:['Points',5,14,1], A:['Ring around it',0,1,1], B:['Skip how many points',2,6,1], def:{gN:7,gA:0,gB:3,gW:32,gH:32,gLine:1.6,gTaper:0,gGrow:1},
+    note:'Points around a circle, joined by skipping the same number each time.'}
 };
 var CURVES={
   spiral:{name:'Golden spiral', A:['Turns',0.75,4,0.05], B:['Growth each turn',0.08,0.4,0.01], def:{cA:2,cB:0.2}},
@@ -1661,7 +1817,7 @@ var CURVESETS=[
   {name:'Lorenz butterfly',set:{cKind:'lorenz',cSec:'tube',cA:12,cB:28,cH:120,cW:140,cThick:4,cPegs:0,cLift:22,cHole:0,cTwist:0}},
   {name:'Twisted ribbon',set:{cKind:'spiral',cSec:'ribbon',cA:1.6,cB:0.22,cH:160,cW:110,cThick:3.5,cBand:20,cHole:0,cPegs:5,cLift:0,cTwist:2}}
 ];
-var DEG={p_ang:1,p_rot:1,tTw:1,fTw:1,p_twirl:1,sSpread:1}, PCT={sLead:1,sWob:1,sThin:1,sOpen:1,sCork:1,sRepel:1,sBal:1,pTab:1,grad:1,sideH:1,p_dome:1,fC:1,fBand:1,tA:1,p_smooth:1,p_edge:1,p_org:1,p_twreach:1};
+var DEG={gRot:1,p_ang:1,p_rot:1,tTw:1,fTw:1,p_twirl:1,sSpread:1}, PCT={gGrow:1,gTaper:1,gRound:1,gSoft:1,sLead:1,sWob:1,sThin:1,sOpen:1,sCork:1,sRepel:1,sBal:1,pTab:1,grad:1,sideH:1,p_dome:1,fC:1,fBand:1,tA:1,p_smooth:1,p_edge:1,p_org:1,p_twreach:1};
 
 /* ---------------- the panel is drawn from this list ---------------- */
 function S(id,label,min,max,step){ return '<div class="row" id="r_'+id+'"><label class="lab"><span id="l_'+id+'">'+label+'</span> <span class="val" id="v_'+id+'"></span></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" aria-labelledby="l_'+id+'"></div>'; }
@@ -1680,6 +1836,7 @@ function buildPanel(){
     '<div id="loopBox">'+two(S('hole','Hole mm',1,6,0.1),S('loopW','Loop wall mm',0.8,3,0.1))+'</div>'+
     '<p class="note" id="linkNote"></p>';
   $('b_shape').innerHTML=
+    '<div class="dwBtns"><button id="shOutline">Shuffle the outline</button></div>'+
     '<p class="sub">Start from a simple shape</p>'+starterRow('prime')+
     '<p class="sub">Or one from nature</p>'+starterRow('nature')+
     '<p class="sub">Shape it</p>'+
@@ -1702,6 +1859,7 @@ function buildPanel(){
     two(S('p_org','Organic',0,1,0.01),S('p_oseed','Organic shuffle',1,40,1))+
     '<p class="note"><b>Smooth the shape</b> rounds the corners of the outline. <b>Smooth the edges</b> rounds the corners inside every opening and fillets each join. <b>Organic</b> lets the whole drawing drift a little, as if it had grown.</p>';
   $('b_pat').innerHTML=
+    '<div class="dwBtns"><button id="shPattern">Shuffle the pattern</button></div>'+
     '<div class="row">'+SEG('p_pat',names(PATS))+'</div>'+
     '<div id="patBox">'+two(S('p_rim','Rim mm',0.6,6,0.1),S('p_bar','Line width mm',0.6,4,0.1))+
     S('p_num','N',1,8,1)+S('p_num2','N2',0,8,1)+S('p_gap','Spacing',2,12,0.1)+S('p_ang','Angle',0,90,1)+S('p_bend','Bend',-1,1,0.02)+S('p_focus','Focus',0,1,0.01)+S('p_seed','Seed',0,50,1)+'</div>'+
@@ -1714,6 +1872,20 @@ function buildPanel(){
       '<div class="row">'+SEG('tSec',[['lobes','Soft lobes'],['facets','Flat facets']])+'</div>'+two(S('tN','Lobes or sides',2,8,1),S('tA','Lobe depth',0,0.8,0.01))+S('tTw','Twist',-1080,1080,15)+'</div>'+
     '<div id="hxBox">'+two(S('hH','Height mm',10,90,0.5),S('hD','Width mm',4,40,0.5))+two(S('hTop','Top: open to pointed',0,2,0.05),S('hBot','Bottom: open to pointed',0,2,0.05))+
       two(S('hK','Strands',1,6,1),S('hTurns','Turns',0.25,8,0.25))+two(S('hBar','Strand mm',1,3,0.1),S('hRungs','Rungs',0,30,1))+'</div>'+
+    '<div id="grBox">'+
+      '<div class="row"><label class="lab">What grows?</label>'+SEG('gKind',names(GROWS))+'</div>'+
+      '<div id="seedRow">'+S('gSeed','Seed number',1,999,1)+'<div class="dwBtns"><button id="gNew">Plant a new seed</button><button id="gShuf">Shuffle its sliders too</button></div></div>'+
+      S('gGrow','How far it has grown',0.05,1,0.01)+
+      S('gN','N',1,9,1)+S('gA','A',0,1,0.01)+S('gB','B',0,1,0.01)+
+      '<p class="note" id="growNote"></p>'+
+      '<p class="sub">Size</p>'+
+      two(S('gW','Width mm',8,90,0.5),S('gH','Height mm',8,110,0.5))+S('gRot','Turn',-180,180,1)+
+      '<p class="sub">The cord</p>'+
+      two(S('gLine','Cord width mm',0.8,6,0.1),S('gTaper','Thin out towards the tips',0,1,0.01))+
+      two(S('gT','Thickness mm',0.8,10,0.1),S('gRound','Top: flat band to round cord',0,1,0.01))+
+      S('gSoft','Soften the joins',0,1,0.01)+
+      '<p class="note">A <b>round cord</b> looks like rolled clay. For a <b>ribbon standing on its edge</b>, make the cord thin and the thickness tall, up to 10 mm.</p>'+
+    '</div>'+
     '<div id="frBox">'+two(S('fH','Height mm',10,90,0.5),S('fD','Width mm',6,50,0.5))+two(S('fN','Sides',3,10,1),S('fC','Widest point, down from the top',0.1,0.9,0.01))+
       '<div class="row">'+SEG('fRings',[[1,'One ring'],[2,'Two rings'] ])+'</div>'+two(S('fBand','Gap between rings',0.05,0.6,0.01),S('fTw','Twist',0,60,1))+S('fBar','Bar mm',1,3,0.1)+'</div>'+
     '<div id="trBox">'+
@@ -1725,7 +1897,7 @@ function buildPanel(){
       two(S('sLen','Each branch, shorter by',0.5,0.95,0.01),S('sTaper','Each branch, thinner by',0.5,0.95,0.01))+
       S('sTip','Twig tip mm',2.5,10,0.1)+
       '<p class="sub">Chaos</p>'+
-      two(S('sWob','Chaos',0,1,0.01),S('sSeed','Shuffle',1,60,1))+
+      two(S('sWob','Chaos',0,1,0.01),S('sSeed','Seed number',1,60,1))+'<div class="dwBtns"><button id="shTree">Plant a new seed</button></div>'+
       '<p class="sub">Twigs</p>'+
       two(S('sCurl','Curl the twigs',-1,1,0.0125),S('sThin','Twigs thin out',0,1,0.01))+
       two(S('sOpen','Curl: winds in, or opens out',0,1,0.01),S('sCork','Curl: flat coil, or corkscrew',0,1,0.01))+
@@ -1797,13 +1969,15 @@ function visibility(){
   show('r_style',!stand); show('r_stand',stand); var curve=stand&&P.stand==='curve', tree=stand&&P.stand==='tree', rib=P.cSec==='ribbon';
   show('trBox',tree); show('pbBox',panel); show('trPre',tree); show('pnPre',panel); show('crBox',curve); show('crPre',curve); show('dishBox',tree||curve);
   var cv=CURVES[P.cKind]; tune('cA',cv.A); tune('cB',cv.B); show('r_cBand',rib); show('r_cTwist',rib); show('r_cHole',rib); show('r_cHoleGap',rib&&P.cHole>0.3);
-  $('formT').textContent=stand?(panel?'Base & fit':P.stand==='curve'?'Curve':'Tree'):'Form';
+  $('formT').textContent=stand?(panel?'Base & fit':P.stand==='curve'?'Curve':'Tree'):P.style==='grow'?'Grow from a seed':'Form';
   /* a stand's panel is far bigger than an earring */
   [['p_W',6,90,40,220],['p_H',6,110,40,240],['p_rim',0.6,6,0,15],['p_bar',0.6,4,1.2,12],['p_T',1,5,2,6]].forEach(function(q){ var el=$(q[0]); el.min=panel?q[3]:q[1]; el.max=panel?q[4]:q[2]; var v=clamp(getK(q[0]),+el.min,+el.max); setK(q[0],v); el.value=v; });
   $('vWorn').textContent=stand?'Standing':'As worn'; $('vModel').textContent=stand?'In a room':'On a model'; $('vTone').textContent=stand?'Next room':'Skin tone';
   show('r_tiers',flat&&!neck); show('r_sel',flat&&!neck&&P.tiers>1); show('neckBox',flat&&neck);
   show('l2Box',flat&&!neck&&P.tiers>1&&P.loop!=='none'); show('drawBox',c.shape==='custom'); if(c.shape==='custom') drawBoard();
   show('pairBox',P.obj==='earrings'); show('mirBox',P.pair); show('loopBox',P.loop!=='none');
+  var grow=!stand&&P.style==='grow', gk=GROWS[P.gKind]||GROWS.squiggle; show('grBox',grow);
+  if(grow){ tune('gN',gk.N); tune('gA',gk.A); tune('gB',gk.B); show('seedRow',!!gk.seed); show('r_gTaper',P.gKind==='strands'||P.gKind==='vine'||P.gKind==='roots'); $('growNote').innerHTML=gk.note; }
   show('twBox',!stand&&P.style==='twist'); show('hxBox',!stand&&P.style==='helix'); show('frBox',!stand&&P.style==='frame');
   show('r_fBand',P.fRings>=2);
   var sb=$('seg_sel').children; sb[1].textContent=P.tiers===2?'Bottom':'Middle'; sb[2].style.display=P.tiers>2?'':'none';
@@ -1813,7 +1987,7 @@ function visibility(){
   $('styleNote').innerHTML=NOTES[stand?P.stand:P.style];
   if($('levNote')){ var tw=Math.pow(Math.round(P.sFork),Math.round(P.sLev)); $('levNote').innerHTML='The trunk splits, each branch splits again, and so on. Branching <b>'+Math.round(P.sLev)+' time'+(P.sLev==1?'':'s')+'</b> with <b>'+Math.round(P.sFork)+'</b> at each fork gives about <b>'+Math.min(420,tw)+' twigs</b>'+(tw>420?' (the tool stops at 420 branches)':'')+'.'; }
   $('formNote').innerHTML=stand?(panel?'':P.stand==='curve'?'A <b>ribbon</b> is drawn flat, pierced, then bent along the curve, so its stud holes stay round. Give it <b>half-twists</b> to turn it as it travels: one half-twist on a closed curve makes a M\u00f6bius band.':'<b>Chaos</b> makes every branch wander, and <b>Shuffle</b> grows a different tree from the same rules. <b>Branches move apart</b> makes every branch and twig swing away from its neighbours until the whole crown is evenly spaced. <b>Balance</b> leans the whole tree until its weight sits over the middle of the dish.'):P.style==='twist'?'Set both ends to blunt for a twisted bar, or point them for a spindle. Two lobes with a deep lobe make a ribbon.':
-    P.style==='helix'?'Open ends give a straight spring or ladder. Pointed ends draw the strands together into a spindle.':
+    P.style==='grow'?'':P.style==='helix'?'Open ends give a straight spring or ladder. Pointed ends draw the strands together into a spindle.':
     'One ring makes a kite or diamond. Two rings, turned against each other, make a cut-gem shape.';
   $('linkNote').innerHTML=P.loop==='none'?'No links. Glue on a stud post or a flat bail.':
     neck?'Each link gets a loop on both sides. Join them with jump rings, or thread them on a cord.':
@@ -1848,10 +2022,11 @@ function onSeg(k,v){
       c0.shape=v; Object.assign(c0,SHAPES[v].def); if(v==='custom'){ c0.rot=0; c0.curl=0; dwSel=-1; } } }
   else if(k==='p_pat'){ if(cur().pat!==v){ cur().pat=v; Object.assign(cur(),PATS[v].def||{}); } }
   else if(k==='cKind'){ if(P.cKind!==v){ P.cKind=v; Object.assign(P,CURVES[v].def); } }
+  else if(k==='gKind'){ if(P.gKind!==v){ P.gKind=v; Object.assign(P,GROWS[v].def); } }
   else if(k==='obj'){ P.obj=v; if(v==='necklace'){ P.style='flat'; if(P.loop==='none') P.loop='loop'; } sizeFor(v); }
   else if(k==='style'){ P.style=v; if(v!=='flat'&&P.obj==='necklace') P.obj='pendant'; if(v!=='flat'&&P.loop==='hole') P.loop='loop'; }
   else setK(k,v);
-  if(k==='obj'||k==='style'||k==='stand'||k==='cKind') fit=true;
+  if(k==='obj'||k==='style'||k==='stand'||k==='cKind'||k==='gKind') fit=true;
   writeUI(); commit(); rebuild();
 }
 /* pendants want a bigger hole for a chain; earrings a finer one */
@@ -1990,6 +2165,26 @@ function bindDraw(){
 }
 function rnd(a,b){ return a+Math.random()*(b-a); }
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function rndSpec(sp){ var v=rnd(sp[1],sp[2]); return sp[3]>=1?Math.round(v):+(Math.round(v/sp[3])*sp[3]).toFixed(2); }
+function newSeed(all){
+  var gk=GROWS[P.gKind]; P.gSeed=Math.round(rnd(1,999));
+  if(all||!gk.seed){ P.gN=rndSpec(gk.N); P.gA=rndSpec(gk.A); P.gB=gk.B[3]>=1&&gk.B[2]-gk.B[1]<=1?(Math.random()<0.3?1:0):rndSpec(gk.B);
+    if(P.gKind==='squiggle') P.gB=pick([1,1,2,2,3]); if(P.gKind==='coral') P.gGrow=+rnd(0.3,0.7).toFixed(2); }
+}
+function rndGrow(){ P.gKind=pick(Object.keys(GROWS)); Object.assign(P,GROWS[P.gKind].def); P.gRot=P.gKind==='nest'&&Math.random()<0.6?180:0; newSeed(true); }
+function shufflePattern(){
+  var c=cur(), pt=pick(Object.keys(PATS).filter(function(k){ return k!=='solid'&&k!=='row'; })), sp=PATS[pt];
+  c.pat=pt; Object.assign(c,sp.def||{}); ['num','num2','gap','ang','bend','focus','seed'].forEach(function(k){ if(sp[k]&&(k==='seed'||k==='ang'||k==='bend'||k==='focus'||Math.random()<0.6)) c[k]=rndSpec(sp[k]); });
+  if(sp.gap) c.gap=Math.max(c.gap,2.6);
+}
+function shuffleOutline(){
+  var c=cur(), all=[]; Object.keys(STARTERS).forEach(function(g){ STARTERS[g].forEach(function(st){ all.push(st); }); });
+  if(Math.random()<0.2){ var d=pick(DRAWN); c.shape='custom'; c.pts=JSON.parse(JSON.stringify(d.pts)); Object.assign(c,{rot:0,curl:0,twirl:0,smooth:0,edge:0,org:0}); c.W=clamp(Math.round(c.H*d.ratio),6,90); dwSel=-1; dwSide=-1; return; }
+  var st=pick(all); c.shape=st.shape; Object.assign(c,SHAPES[st.shape].def,{rot:0,curl:0,smooth:0,edge:0,org:0,twirl:0},st.set); c.W=clamp(Math.round(c.H*st.ratio),6,90);
+  var sh=SHAPES[c.shape]; ['a','b'].forEach(function(k){ if(sh[k]&&Math.random()<0.5){ var lo=sh[k][1], hi=sh[k][2]; c[k]=+clamp(c[k]+rnd(-0.18,0.18)*(hi-lo),lo,hi).toFixed(2); } });
+  if(Math.random()<0.3) c.org=+rnd(0.2,0.6).toFixed(2), c.oseed=Math.round(rnd(1,40));
+  if(Math.random()<0.2) c.twirl=Math.round(rnd(-300,300)/5)*5;
+}
 function rndPiece(big){
   var sh=pick(['petal','petal','petal','kite','poly','flower','heart','moon','shell','butterfly']), pt=pick(['echo','echo','rays','veins','petals','tree','voronoi','spiral','scales','waves','hex','diamond','open']);
   var q=piece({shape:sh,pat:pt}); Object.assign(q,SHAPES[sh].def,PATS[pt].def||{});
@@ -2018,13 +2213,14 @@ function surprise(){
     else { Object.assign(P,pick(TREES).set); P.sSeed=Math.round(rnd(1,60)); P.sWob=+rnd(0.15,0.8).toFixed(2); P.sSpread=Math.round(rnd(22,42)); P.sLead=+rnd(0,0.8).toFixed(2); P.sCurl=Math.random()<0.25?+rnd(0.2,0.7).toFixed(2):0; P.sThin=P.sCurl?+rnd(0,1).toFixed(2):0; P.sRepel=+rnd(0,0.8).toFixed(2); P.sBal=+rnd(0.3,1).toFixed(2); }
     fit=true; writeUI(); commit(); rebuild(); return;
   }
-  var st=pick(['flat','flat','flat','flat','twist','helix','frame']);
+  var st=pick(['flat','flat','flat','flat','grow','grow','twist','helix','frame']);
   if(P.obj==='necklace') st='flat';
   P.style=st;
   if(st==='flat'){ P.tiers=P.obj==='necklace'?1:pick([1,1,2,2,3]); P.sel=0;
-    P.pieces=[rndPiece(P.obj==='pendant'),rndPiece(false),rndPiece(false)];
+    P.pieces=[rndPiece(P.obj==='pendant'),rndPiece(false),rndPiece(false),P.pieces[3]||JSON.parse(JSON.stringify(DEFAULTS.pieces[3]))];
     if(P.tiers>1){ P.pieces[0].H=Math.round(P.pieces[0].H*0.6); P.pieces[0].W=Math.round(Math.min(P.pieces[0].W,P.pieces[0].H*1.1)); }
     if(P.tiers>2){ P.pieces[2].H=Math.round(P.pieces[2].H*0.55); P.pieces[2].W=Math.round(P.pieces[2].W*0.55); }
+  } else if(st==='grow'){ rndGrow();
   } else if(st==='twist'){ P.tN=Math.round(rnd(2,6)); P.tA=+rnd(0.2,0.7).toFixed(2); P.tTw=Math.round(rnd(-36,36))*15; P.tTop=+rnd(0.4,1.4).toFixed(2); P.tBot=+rnd(0.3,1.2).toFixed(2); P.tSec=pick(['lobes','facets']); P.tH=Math.round(rnd(28,50)); P.tD=Math.round(rnd(7,13)); }
   else if(st==='helix'){ P.hK=pick([1,2,2,2,3,4]); P.hTurns=Math.round(rnd(4,14))/4; P.hTop=pick([0,0.8,1.2]); P.hBot=pick([0,0.8,1.2]); P.hRungs=P.hK===2?Math.round(rnd(6,14)):pick([0,0,5]); P.hH=Math.round(rnd(30,50)); P.hD=Math.round(rnd(8,14)); }
   else { P.fN=Math.round(rnd(3,7)); P.fC=+rnd(0.2,0.6).toFixed(2); P.fRings=pick([1,1,2]); P.fH=Math.round(rnd(30,52)); P.fD=Math.round(rnd(12,22)); }
@@ -2076,7 +2272,7 @@ function badges(){
 }
 function st(k,v){ return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>'; }
 function statsPanel(){
-  var vol=ST.volume/1000, g=vol*P.density, mins=Math.round(g*(P.obj==='stand'?4.5:9)+4), hrs=Math.floor(mins/60), rm=mins%60, flat=P.style==='flat';
+  var vol=ST.volume/1000, g=vol*P.density, mins=Math.round(g*(P.obj==='stand'?4.5:9)+4), hrs=Math.floor(mins/60), rm=mins%60, flat=P.style==='flat'||P.style==='grow';
   var each=R.pieces.reduce(function(s,q){ return s+q.vol; },0)/1000*P.density, wear=P.obj==='necklace'?each:each;
   var big=R.pieces.reduce(function(a,q){ return q.h>a.h?q:a; },R.pieces[0]);
   $('stats').innerHTML=
@@ -2089,7 +2285,7 @@ function statsPanel(){
   var a=$('advice'), msgs=[], bad=false, c=cur(), two=P.nozzle*2;
   if(!WT.ok){ msgs.push('<b>Not watertight.</b> '+WT.openEdges+' open edges. Please send this design to Si so it can be fixed.'); bad=true; }
   if(R.warn.indexOf('link')>=0){ msgs.push('<b>A link has come away from its piece.</b> Widen the rim or the loop wall.'); bad=true; }
-  if(R.lost>0) msgs.push('<b>Some loose bits were removed.</b> About '+R.lost.toFixed(0)+' mm\u00b2 of the pattern was not joined to anything. Add spokes, widen the lines, or gather the pattern at the top or bottom.');
+  if(R.lost>0) msgs.push('<b>Some loose bits were removed.</b> About '+R.lost.toFixed(0)+' mm\u00b2 of the pattern was not joined to anything. '+(P.style==='grow'&&P.obj!=='stand'?'Some of the drawing does not touch the rest. Try another seed, a wider cord, or less scatter.':'Add spokes, widen the lines, or gather the pattern at the top or bottom.'));
   if(P.obj==='stand'&&P.stand==='curve') msgs.push('<b>Prints standing on its dish.</b> Curves like these swing out over thin air, so turn on supports, and tree supports if your slicer has them. An upright ribbon ramp is the exception: it usually prints without.');
   else if(P.obj==='stand'){ msgs.push(P.stand==='panel'?'<b>Two parts, both printed flat.</b> Push the panel\u2019s tongue into the slot. A drop of glue makes it permanent.':'<b>Prints standing on its dish, in one piece.</b> Check the overhang badge: if it is red, turn on supports, or lower the spread and the twig curl.'); }
   else if(flat){ var thin=[]; P.pieces.slice(0,P.obj==='necklace'?1:P.tiers).forEach(function(q){ if(q.pat!=='solid'&&q.rim<two) thin.push('rim'); if(q.pat!=='solid'&&q.pat!=='open'&&q.bar<two) thin.push('lines'); });
@@ -2634,6 +2830,8 @@ function boot(){
   $('crPre').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; Object.assign(P,CURVESETS[+b.getAttribute('data-i')].set); fit=true; writeUI(); commit(); rebuild(); });
   $('pnPre').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var pn=PANELS[+b.getAttribute('data-i')]; P.pieces[3]=piece(JSON.parse(JSON.stringify(pn.pc))); Object.assign(P,pn.set); fit=true; writeUI(); commit(); rebuild(); });
   bindDraw();
+  [['gNew',function(){ newSeed(false); }],['gShuf',function(){ newSeed(true); }],['shOutline',shuffleOutline],['shPattern',shufflePattern],['shTree',function(){ P.sSeed=1+Math.round(Math.random()*59); }]].forEach(function(q){
+    var el=$(q[0]); if(el) el.addEventListener('click',function(){ q[1](); fit=q[0]==='shTree'; writeUI(); commit(); rebuild(); }); });
   ['pair','mirror','link2'].forEach(function(id){ $(id).addEventListener('change',function(){ P[id]=this.checked; fit=true; visibility(); commit(); rebuild(); }); });
   ['Bx','By','Bz','Nz'].forEach(function(id){
     $(id).addEventListener('change',function(){
@@ -2728,6 +2926,12 @@ var GALLERY=[
   d:{obj:'earrings',style:'flat',tiers:2,colour:'#b5462a',pieces:[{shape:'poly',n:3,a:0,b:0.12,W:17,H:15,rot:0,pat:'echo',num:1,focus:1,num2:0,rim:1.2,bar:1.1,T:2},{shape:'petal',a:0.9,b:0.5,W:24,H:30,pat:'petals',num:8,num2:2,focus:0.42,rim:1.3,bar:1,T:2}]}},
  {name:'Crescent and triangle',text:'A drawn crescent hangs below a small triangle on two rings, with an open window between them. Draw your own outline to change it.',meta:'Earrings · 2 pieces on two rings · drawn outline',
   d:{obj:'earrings',style:'flat',tiers:2,link2:true,colour:'#8a8f98',pieces:[{shape:'poly',n:3,a:0,b:0.1,W:20,H:17,rot:0,pat:'echo',num:1,focus:1,num2:0,rim:1.6,bar:1.1,T:2,dome:0.4},{shape:'custom',pts:[[-0.95,0.95,0],[-0.5,1,-1.7],[0.5,1,0],[0.95,0.95,0.3],[0.85,-0.05,0.3],[0.08,-1,0.3],[-0.85,-0.05,0.3]],W:27,H:33,pat:'dots',gap:4.2,rim:2.2,bar:1,T:2,dome:0.4}]}},
+ {name:'Squiggle loops',text:'Two wandering loops of round cord laid over each other, grown from a seed. Plant a new seed and you get a different tangle.',meta:'Earrings · grown from a seed · round cord',
+  d:{obj:'earrings',style:'grow',colour:'#e8641b',gKind:'squiggle',gSeed:7,gGrow:1,gN:4,gA:0.6,gB:2,gW:34,gH:40,gRot:0,gLine:2.2,gTaper:0,gT:2.2,gRound:1,gSoft:0}},
+ {name:'Fern tendrils',text:'A swaying stem whose tendrils unroll as they age. Slide the growth back to watch it shrink to a shoot.',meta:'Earrings · grown from a seed · tapered cord',
+  d:{obj:'earrings',style:'grow',colour:'#2f7360',gKind:'vine',gSeed:12,gGrow:1,gN:7,gA:0.6,gB:0.7,gW:24,gH:50,gRot:0,gLine:2.2,gTaper:0.6,gT:2.2,gRound:1,gSoft:0}},
+ {name:'Brain coral',text:'An edge that keeps growing but may never cross itself, so it folds and folds.',meta:'Pendant · grown from a seed · 40 mm',
+  d:{obj:'pendant',style:'grow',pair:false,hole:3.5,colour:'#f2ede0',gKind:'coral',gSeed:5,gGrow:0.5,gN:5,gA:0.2,gB:0.3,gW:40,gH:40,gRot:0,gLine:1.6,gTaper:0,gT:2.4,gRound:1,gSoft:0}},
  {name:'Gum leaf',text:'A long leaf with curved veins and a pillowed top, so every edge is soft to the touch.',meta:'Earrings · 15 × 42 mm · flat, pillowed',
   d:{obj:'earrings',style:'flat',tiers:1,colour:'#2f7360',pieces:[{shape:'petal',W:15,H:42,a:1,b:1.05,pat:'veins',ang:38,gap:3.4,bend:0.3,focus:0,rim:1.3,bar:1.2,T:2.4,dome:0.7,domeR:1.2}]}},
  {name:'Tree of life',text:'A branching tree inside a ring, with a leaf on every twig. Sized as a pendant for a chain or cord.',meta:'Pendant · 44 mm · flat cut-work',

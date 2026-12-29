@@ -297,7 +297,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     plane: {
       name: 'Put-together plane', sub: 'Body, wing and tail slot together', bedKeys: ['span', 'len'],
       modes: [
-        { k: 'shape', label: 'Wing outline', def: 0, opts: [[0, 'Classic'], [1, 'Bird'], [2, 'Bat'], [3, 'Leonardo']] },
+        { k: 'shape', label: 'Wing outline', def: 0, opts: [[0, 'Classic'], [1, 'Bird'], [4, 'Eagle'], [2, 'Bat'], [6, 'Butterfly'], [5, 'Dragonfly'], [3, 'Leonardo'], [7, 'Lilienthal'], [8, 'Hang glider']] },
         { k: 'wings', label: 'Layers of wings', def: 1, opts: [[1, 'One'], [2, 'Two'], [3, 'Three']] }
       ],
       sliders: [
@@ -329,6 +329,11 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
         swift: { name: 'Swift wing', gal: 1, p: { shape: 1, span: 240, chord: 62, taper: 0.6, sweep: 60, tipUp: 18, wingT: 0.7, inc: 2, len: 210, wingAt: 26, tail: 22, fin: 24, bodyT: 2, nose: 18, boom: 8 } },
         bat: { name: 'Bat wing', gal: 1, p: { shape: 2, span: 236, chord: 78, taper: 0.5, sweep: 40, tipUp: 16, wingT: 0.7, inc: 2, len: 214, wingAt: 24, tail: 22, fin: 26, bodyT: 2, nose: 20, boom: 8 } },
         leo: { name: 'Leonardo\'s wing', gal: 1, p: { shape: 3, ribs: 3, span: 244, chord: 80, taper: 0.5, sweep: 30, tipUp: 14, wingT: 0.7, inc: 2, len: 220, wingAt: 24, tail: 24, fin: 26, bodyT: 2, nose: 20, boom: 8 } },
+        eagle: { name: 'Eagle', gal: 1, p: { shape: 4, span: 244, chord: 74, taper: 0.6, sweep: 40, tipUp: 16, wingT: 0.7, inc: 2, len: 214, wingAt: 24, tail: 22, fin: 26, bodyT: 2, nose: 20, boom: 8 } },
+        dragonfly: { name: 'Dragonfly', gal: 1, p: { shape: 5, span: 240, chord: 44, taper: 0.6, sweep: 50, tipUp: 0, wingT: 0.7, inc: 1, len: 230, wingAt: 20, tail: 40, fin: 16, bodyT: 2, nose: 18, boom: 7 } },
+        butterfly: { name: 'Butterfly', gal: 1, p: { shape: 6, ribs: 2, span: 210, chord: 90, taper: 0.6, sweep: 50, tipUp: 18, wingT: 0.7, inc: 2, len: 200, wingAt: 22, tail: 16, fin: 22, bodyT: 2, nose: 22, boom: 8 } },
+        lilienthal: { name: 'Lilienthal glider', gal: 1, p: { shape: 7, ribs: 3, span: 236, chord: 88, taper: 0.6, sweep: 40, tipUp: 12, wingT: 0.7, inc: 2, len: 214, wingAt: 22, tail: 20, fin: 26, bodyT: 2, nose: 22, boom: 8 } },
+        hang: { name: 'Hang glider', gal: 1, p: { shape: 8, span: 240, chord: 90, taper: 0.3, sweep: 100, tipUp: 10, wingT: 0.7, inc: 2, len: 214, wingAt: 26, tail: 18, fin: 30, bodyT: 2, nose: 22, boom: 8 } },
         biplane: { name: 'Biplane', gal: 1, p: { wings: 2, span: 200, chord: 44, taper: 0.9, sweep: 50, tipUp: 0, wingT: 0.7, inc: 2, len: 200, wingAt: 22, tail: 26, fin: 26, bodyT: 2, nose: 18, boom: 8 } },
         triplane: { name: 'Triplane', gal: 1, p: { wings: 3, span: 180, chord: 36, taper: 0.95, sweep: 50, tipUp: 0, wingT: 0.7, inc: 2, len: 190, wingAt: 22, tail: 28, fin: 24, bodyT: 2, nose: 18, boom: 8 } },
         foil: { name: 'Aerofoil glider', gal: 1, p: { foil: 9, infill: 12, span: 240, chord: 56, taper: 0.6, sweep: 40, tipUp: 18, wingT: 0.8, inc: 0.5, len: 220, wingAt: 26, tail: 24, fin: 26, bodyT: 2.2, nose: 20, boom: 8 } },
@@ -393,6 +398,11 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     { name: 'Stingray', craft: 'paper', style: 'ray', line: 'Wide and slow, for gentle indoor glides.' },
     { group: 'nature', name: 'Swift wing', craft: 'plane', style: 'swift', line: 'A bird outline: full near the body, raked back at the tips.' },
     { group: 'nature', name: 'Bat wing', craft: 'plane', style: 'bat', line: 'Scalloped back edge between the fingers, like a bat.' },
+    { group: 'nature', name: 'Eagle', craft: 'plane', style: 'eagle', line: 'Broad wings with feather fingers at the tips.' },
+    { group: 'nature', name: 'Butterfly', craft: 'plane', style: 'butterfly', line: 'Two lobes each side, like a fore and hind wing.' },
+    { group: 'nature', name: 'Dragonfly', craft: 'plane', style: 'dragonfly', line: 'Two pairs of long narrow wings, one behind the other.' },
+    { group: 'nature', name: 'Lilienthal glider', craft: 'plane', style: 'lilienthal', line: 'After Otto Lilienthal\'s fan-shaped glider wings of the 1890s.' },
+    { group: 'nature', name: 'Hang glider', craft: 'plane', style: 'hang', line: 'A swept kite wing with a billowing sail.' },
     { group: 'nature', name: 'Leonardo\'s wing', craft: 'plane', style: 'leo', line: 'After Leonardo da Vinci\'s bat-like wing sketches, with raised ribs.' },
     { group: 'new', name: 'Flying tube', craft: 'tube', style: 'classic', line: 'A ring wing thrown like a football.' },
     { group: 'new', name: 'Biplane', craft: 'plane', style: 'biplane', line: 'Two layers of wing: twice the lift on the same span.' },
@@ -505,7 +515,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     return { V, A, cx: Mx / V, cells };
   }
   function fracs(list) {
-    const f = list.map(v => clamp(v, 0, 1)).sort((a, b) => a - b), n = f.length, e = 2e-4;
+    const f = list.map(v => clamp(v, 0, 1)).sort((a, b) => a - b), n = f.length, e = 1.2e-3;
     f[0] = 0; f[n - 1] = 1;
     for (let i = 1; i < n - 1; i++) f[i] = Math.max(f[i], f[i - 1] + e);
     for (let i = n - 2; i > 0; i--) f[i] = Math.min(f[i], f[i + 1] - e);
@@ -811,13 +821,35 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     if (padH > 0) ys.push(padA, padA + 1.5, padA + 7.5);
     ys.push(hb * 0.86, hb * 0.93, hb * 0.965, hb * 0.985);
     const shp = o.shape || 0, nf = shp === 3 ? 4 : 3;
-    if (shp >= 2) for (let j = 1; j < 2 * nf; j++) ys.push(hb * j / (2 * nf), hb * (j / (2 * nf) - 0.012), hb * (j / (2 * nf) + 0.012));
+    if (shp >= 4) for (let j = 1; j < 48; j++) ys.push(hb * j / 48);
+    if (shp === 2 || shp === 3) for (let j = 1; j < 2 * nf; j++) ys.push(hb * j / (2 * nf), hb * (j / (2 * nf) - 0.012), hb * (j / (2 * nf) + 0.012));
     const half = uniq(ys.filter(v => v >= 0 && v <= hb)), all = half.slice(1).reverse().map(v => -v).concat(half);
     const chord = s => { const c = o.root * (1 - (1 - o.taper) * s), r = s > 0.9 ? Math.sqrt(1 - 0.72 * Math.pow((s - 0.9) / 0.1, 2)) : 1; return [c, c * r]; };
     const edges = a => {
       const s = Math.min(1, a / hb);
       const safe = o.safe !== false, blunt = q => { if (!safe || s <= 0.9) return q; const r = Math.sqrt(1 - 0.72 * Math.pow((s - 0.9) / 0.1, 2)), sh = (q.te - q.le) * (1 - r); return { le: q.le + sh * 0.4, te: q.te - sh * 0.6 }; };
       if (shp === 1) { const c = o.root * Math.max(safe ? 0.24 : 0.1, Math.pow(1 - Math.pow(s, 2.2), 0.62)), le = (o.root - c) * clamp(0.25 + 0.5 * o.sweep + 0.45 * s * s, 0, 1); return blunt({ le, te: le + c }); }                    /* bird: full, curved, tips raked back */
+      const R = o.root, wave = (x, n) => Math.pow(Math.abs(Math.sin(PI * n * x)), safe ? 2 : 0.75), keep = q => blunt({ le: clamp(q.le, 0, R - 9), te: clamp(Math.max(q.te, q.le + 9), 9, R) });
+      if (shp === 4) {                                                             /* eagle: broad, with feather fingers cut into the back of the tip */
+        const c0 = R * (1 - 0.16 * s - 0.12 * s * s), le = (R - c0) * (0.2 + 0.5 * o.sweep), k = Math.max(0, (s - 0.6) / 0.4);
+        return keep({ le, te: le + c0 - 0.2 * R * k * wave(k, 4.5) });
+      }
+      if (shp === 5) {                                                             /* dragonfly: narrow near the body, widest two-thirds out, round tip */
+        const c = R * (s < 0.6 ? 1 - 0.34 * Math.sin(PI * s / 0.6) : Math.max(0.2, 0.98 * Math.sqrt(Math.max(0, 1 - Math.pow((s - 0.6) / 0.4, 2.6))))), le = (R - c) * (0.35 + 0.3 * o.sweep);
+        return keep({ le, te: le + c });
+      }
+      if (shp === 6) {                                                             /* butterfly: a hind lobe by the body, a notch, then a raked fore lobe */
+        const base = s < 0.5 ? R * 0.99 : R * (0.95 - 0.58 * Math.pow((s - 0.5) / 0.5, 2)), le = 0.3 * R * Math.pow(s, 1.6) * (0.4 + 0.6 * o.sweep);
+        return keep({ le, te: base - 0.26 * R * Math.exp(-Math.pow((s - 0.5) / 0.085, 2)) });
+      }
+      if (shp === 7) {                                                             /* Lilienthal: a full fan with a round tip and a lightly scalloped back edge */
+        const c = R * (s < 0.5 ? 1 - 0.06 * s : Math.max(0.2, 0.97 * Math.sqrt(Math.max(0, 1 - Math.pow((s - 0.5) / 0.5, 2.3))))), le = (R - c) * 0.45;
+        return keep({ le, te: le + c - 0.05 * c * wave(s, 7) });
+      }
+      if (shp === 8) {                                                             /* hang glider: a swept kite with the sail billowing between keel and tip */
+        const c0 = R * (1 - 0.9 * s), le = R - c0;
+        return keep({ le, te: R - 0.2 * R * (1 - 0.3 * s) * wave(s, 2) });
+      }
       if (shp >= 2) {                                                                                                                                                                                      /* bat and Leonardo: scalloped back edge between the fingers */
         const lam = 0.12 + 0.3 * o.taper, c0 = o.root * (1 - (1 - lam) * s), le = (o.root - c0) * (0.3 + 0.5 * o.sweep) + (shp === 3 ? 0.07 * o.root * (1 - lam) * Math.sin(PI * s) : 0);
         return blunt({ le, te: Math.max(le + 4, le + c0 - 0.17 * o.root * (1 - 0.45 * s) * Math.pow(Math.abs(Math.sin(PI * nf * s)), safe ? 2 : 0.75)) });
@@ -853,7 +885,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const W = wingGrid({ span: b, root: cr, taper: p.taper, sweep: p.sweep / 100, t: tw, fold: p.tipUp > 0.5, foldAt: 0.62, ribs: nrib, ribH: 0.5, pad: { half: tf / 2 + 0.8, h: decoH }, shape: shp, foil, safe });
     const pw = planform(W.st), Sw = pw.S, ARw = b * b / Sw;
     const St = p.tail / 100 * Sw, bt = Math.sqrt(3.2 * St), ctr = (St / bt) * 2 / 1.65;
-    const Tl = wingGrid({ span: bt, root: ctr, taper: 0.65, sweep: 1, t: tw, fold: false });
+    const Tl = wingGrid({ span: bt, root: ctr, taper: 0.65, sweep: shp === 5 ? 0.5 : 1, t: tw, fold: false, shape: shp === 5 ? 5 : 0, safe });   /* a dragonfly's back wings match its front ones */
     const pt = planform(Tl.st), L = Math.max(p.len, Math.ceil((cr + ctr + 52) / 2) * 2);
     const xw = clamp(p.wingAt / 100 * L, 12, L - ctr - cr - 30), xt = L - ctr - 5, hf = p.fin, db = Math.max(p.boom, tw + 6), dn = Math.max(p.nose, db);
     const rootT = Math.max(tw + decoH, foil * cr + (hasDeco(deco) ? 0.4 : 0)), gap = nw > 1 ? clamp(0.8 * cr, 24, 56) + rootT : 0;
@@ -1284,7 +1316,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 <script>
 (function () {
   'use strict';
-  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-10', KEY = 'curiosity.ffo.v1';
+  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-11', KEY = 'curiosity.ffo.v1';
   const $ = id => document.getElementById(id), order = ['disc', 'ring', 'plane', 'paper', 'tube'], isSpin = c => c === 'disc' || c === 'ring' || c === 'tube';
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const ICON = {
