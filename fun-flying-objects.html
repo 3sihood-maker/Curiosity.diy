@@ -43,7 +43,8 @@ h1 .fly{color:var(--terra);font-style:italic}
 </header>
 
 <style>
-.crafts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.crafts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+@media(max-width:1100px){.crafts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.crafts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .crafts button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;min-height:56px}
 .crafts button b{display:block;font:600 17px Fraunces,Georgia,serif;line-height:1.1}
@@ -72,6 +73,14 @@ body.bigview{overflow:hidden}
 .hint{position:absolute;right:10px;bottom:7px;font-size:12px;color:var(--mute);z-index:2;pointer-events:none;text-align:right}
 .leg{position:absolute;left:10px;bottom:7px;font-size:12px;color:var(--mute);z-index:2;pointer-events:none}
 .leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 8px}
+.cbtn{position:absolute;right:8px;top:52px;z-index:3;font:600 13px Inter,sans-serif;min-height:34px;padding:0 12px 0 30px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel) conic-gradient(#b9532f,#e8a02c,#2f7d4a,#2c7c77,#2b6cb0,#6b4ca8,#b9532f) no-repeat 8px center/16px 16px;cursor:pointer}
+.cpanel{position:absolute;right:8px;top:92px;z-index:4;background:var(--panel);border:1.5px solid var(--ink);border-radius:12px;padding:8px 10px;max-width:min(290px,calc(100% - 16px));box-shadow:0 6px 18px #0004}
+.cpanel b{display:block;font:600 12.5px Inter,sans-serif;margin:4px 0 3px}
+.cpanel .sw{display:flex;flex-wrap:wrap;gap:5px}
+.cpanel .sw button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0004;cursor:pointer;padding:0}
+.cpanel .sw button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--ink)}
+.cpanel .rs{margin-top:8px;font:600 12.5px Inter,sans-serif;background:none;border:0;color:var(--teal);text-decoration:underline;cursor:pointer;padding:4px 0}
+.mode{margin:6px 0 10px}.mode span{display:block;font-weight:600;font-size:15px;margin-bottom:4px}.mode .seg{display:flex;flex-wrap:wrap;gap:6px}.mode .chip{border-radius:10px;min-height:40px}
 .hint,.leg{background:rgba(249,243,230,.82);padding:2px 8px;border-radius:999px;color:var(--ink)}
 .stage.v-model{background-color:#b9a384;background-size:cover;background-position:center 82%}
 .stage.v-plan{background-color:#0e3f7a;background-image:linear-gradient(rgba(255,255,255,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.11) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:80px 80px,80px 80px,16px 16px,16px 16px}
@@ -99,6 +108,8 @@ body.bigview{overflow:hidden}
       <button id="bigbtn" aria-label="Make the picture bigger" title="Bigger picture">⤢</button>
     </div>
     <div class="leg" id="leg" hidden><i style="background:#b9532f"></i>balance point<i style="background:#2c7c77"></i>neutral point</div>
+    <button class="cbtn" id="cbtn" aria-expanded="false">Colour</button>
+    <div class="cpanel" id="cpanel" hidden></div>
     <div class="hint" id="hint">drag to turn · pinch to zoom</div>
     <div class="cap" id="cap" hidden></div>
     <div class="bpbar" id="bpbar" hidden><button id="play" aria-label="Play or pause the build animation">❚❚</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Step through the build"></div>
@@ -113,13 +124,14 @@ body.bigview{overflow:hidden}
 .galbox[open] summary::after{content:"–"}
 .gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 12px 12px}
 @media(min-width:900px){.gal{grid-template-columns:repeat(6,minmax(0,1fr))}.left .stage{height:clamp(300px,calc(100vh - 545px),700px)}.left:has(.galbox:not([open])) .stage{height:clamp(320px,calc(100vh - 385px),760px)}}
+.galbox h3{font:500 11px "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:2px 14px 6px}
 .gal button{text-align:left;padding:6px 8px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);cursor:pointer;display:block}
 .gal button[aria-pressed=true]{border-color:var(--terra);box-shadow:inset 0 0 0 1.5px var(--terra)}
 .gal canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:8px;background:var(--stage);margin-bottom:5px}
 .gal b{display:block;font:600 14.5px/1.15 Fraunces,Georgia,serif}
 .gal em{display:block;font-style:normal;font:500 9.5px/1.3 "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--terra)}
 </style>
-  <details class="card galbox" id="galBox" open><summary>Gallery <small>ready-made designs to print or change</small></summary><div class="gal" id="gal"></div></details>
+  <details class="card galbox" id="galBox" open><summary>Gallery <small>ready-made designs to print or change</small></summary><div id="gal"></div></details>
 
 <style>
 .read{margin-top:12px;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -214,7 +226,8 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     <div class="card"><h2>Words and shapes</h2><p>Add a name, a number or a simple shape. Capital letters, numbers and - . ! ' ? + / all work.</p>
       <div class="row"><label for="dText">Words</label><input type="text" id="dText" maxlength="28" placeholder="YOUR NAME" autocomplete="off" autocapitalize="characters"></div>
       <div id="dSl"></div>
-      <div class="row"><label for="dShape">Shape</label><select id="dShape"></select></div>
+      <div class="row"><label for="dWrep">Words go</label><select id="dWrep"></select></div>
+      <div class="row"><label for="dShape">Shape</label><select id="dShape"></select><label for="dSrep">goes</label><select id="dSrep"></select></div>
       <div id="dSl2"></div><p class="key" id="decoNote"></p></div>
     <div class="card"><h2>Project</h2><div class="proj"><button class="btn" id="undo">Undo</button><button class="btn" id="redo">Redo</button><button class="btn" id="save">Save</button><label class="btn filebtn">Open<input type="file" id="open" accept=".json,application/json"></label></div><p class="key" id="projNote">Saved in this browser as you go.</p></div>
   </div>
@@ -233,7 +246,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 /* Fun Flying Objects — the four craft: their sliders, starting shapes and gallery. */
 (function (root) {
   'use strict';
-  const S = (k, label, min, max, step, def, unit, help, risk) => ({ k, label, min, max, step, def, unit: unit === undefined ? 'mm' : unit, help: help || '', risk: risk || [] });
+  const S = (k, label, min, max, step, def, unit, help, risk, when) => ({ k, label, min, max, step, def, unit: unit === undefined ? 'mm' : unit, help: help || '', risk: risk || [], when: when || null });
   const CRAFTS = {
     disc: {
       name: 'Disc', sub: 'Frisbee style', bedKeys: ['D'],
@@ -276,6 +289,10 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     },
     plane: {
       name: 'Put-together plane', sub: 'Body, wing and tail slot together', bedKeys: ['span', 'len'],
+      modes: [
+        { k: 'shape', label: 'Wing outline', def: 0, opts: [[0, 'Classic'], [1, 'Bird'], [2, 'Bat'], [3, 'Leonardo']] },
+        { k: 'wings', label: 'Layers of wings', def: 1, opts: [[1, 'One'], [2, 'Two'], [3, 'Three']] }
+      ],
       sliders: [
         S('span', 'Wingspan', 140, 254, 2, 230, 'mm', 'Long thin wings glide flatter.', []),
         S('chord', 'Wing width at the body', 35, 90, 1, 58, 'mm', '', []),
@@ -283,6 +300,8 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
         S('sweep', 'Sweep back', 0, 100, 5, 40, '%', 'Share of the taper taken from the leading edge. The wing still slides through its slot.', []),
         S('tipUp', 'Tip rise', 0, 30, 1, 20, '°', 'Fold the tips up along the printed line. Keeps it level without a pilot.', [[0, 8]]),
         S('ribs', 'Stiffening ridges on the wing', 0, 3, 1, 0, '', 'Raised lines along the wing that stop a thin wing flexing and fluttering. They add a little weight.', []),
+        S('foil', 'Aerofoil thickness', 0, 12, 1, 0, '% of chord', 'Zero is a flat plate. Above zero the top of the wing is a real curved aerofoil, printed hollow.', []),
+        S('infill', 'Wing infill', 5, 40, 1, 15, '%', 'Set the same figure in your slicer. Less is lighter.', [], p => p.foil > 0),
         S('wingT', 'Wing and tail thickness', 0.6, 2, 0.1, 0.7, 'mm', 'The big weight choice. Thin wings fly slower and further.', [[1.4, 2]]),
         S('inc', 'Wing tilt', 0, 5, 0.5, 2, '°', 'Leading edge up relative to the tail: the built-in up-trim.', [[0, 0.5], [4, 5]]),
         S('len', 'Body length', 140, 254, 2, 215, 'mm', 'A longer tail arm means steadier pitch.', []),
@@ -300,19 +319,27 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
         soar: { name: 'Long soarer', p: { span: 254, chord: 46, taper: 0.7, sweep: 30, tipUp: 24, wingT: 0.7, inc: 1.5, len: 236, wingAt: 24, tail: 22, fin: 24, bodyT: 2, nose: 16, boom: 7.5 } },
         stunt: { name: 'Stubby stunt', p: { span: 170, chord: 76, taper: 0.8, sweep: 50, tipUp: 15, wingT: 0.8, inc: 1.5, len: 180, wingAt: 24, tail: 32, fin: 30, bodyT: 2.4, nose: 22, boom: 9 } },
         delta: { name: 'Delta dart', p: { span: 176, chord: 90, taper: 0.3, sweep: 100, tipUp: 10, wingT: 0.9, inc: 1.5, len: 210, wingAt: 30, tail: 18, fin: 34, bodyT: 2.6, nose: 20, boom: 8 } },
+        swift: { name: 'Swift wing', gal: 1, p: { shape: 1, span: 240, chord: 62, taper: 0.6, sweep: 60, tipUp: 18, wingT: 0.7, inc: 2, len: 210, wingAt: 26, tail: 22, fin: 24, bodyT: 2, nose: 18, boom: 8 } },
+        bat: { name: 'Bat wing', gal: 1, p: { shape: 2, span: 236, chord: 78, taper: 0.5, sweep: 40, tipUp: 16, wingT: 0.7, inc: 2, len: 214, wingAt: 24, tail: 22, fin: 26, bodyT: 2, nose: 20, boom: 8 } },
+        leo: { name: 'Leonardo\'s wing', gal: 1, p: { shape: 3, ribs: 3, span: 244, chord: 80, taper: 0.5, sweep: 30, tipUp: 14, wingT: 0.7, inc: 2, len: 220, wingAt: 24, tail: 24, fin: 26, bodyT: 2, nose: 20, boom: 8 } },
+        biplane: { name: 'Biplane', gal: 1, p: { wings: 2, span: 200, chord: 44, taper: 0.9, sweep: 50, tipUp: 0, wingT: 0.7, inc: 2, len: 200, wingAt: 22, tail: 26, fin: 26, bodyT: 2, nose: 18, boom: 8 } },
+        triplane: { name: 'Triplane', gal: 1, p: { wings: 3, span: 180, chord: 36, taper: 0.95, sweep: 50, tipUp: 0, wingT: 0.7, inc: 2, len: 190, wingAt: 22, tail: 28, fin: 24, bodyT: 2, nose: 18, boom: 8 } },
+        foil: { name: 'Aerofoil glider', gal: 1, p: { foil: 9, infill: 12, span: 240, chord: 56, taper: 0.6, sweep: 40, tipUp: 18, wingT: 0.8, inc: 0.5, len: 220, wingAt: 26, tail: 24, fin: 26, bodyT: 2.2, nose: 20, boom: 8 } },
         heavy: { name: 'Thick and heavy (test)', p: { span: 200, chord: 50, taper: 0.7, sweep: 40, tipUp: 0, wingT: 2, inc: 0, len: 200, wingAt: 30, tail: 14, fin: 16, bodyT: 4, nose: 10, boom: 10 } }
       }
     },
     paper: {
-      name: 'Print-in-one plane', sub: 'One flat sheet with fold lines', bedKeys: ['len', 'width'],
+      name: 'Print-in-one plane', sub: 'Fold it, or print it ready to fly', bedKeys: ['len', 'width'],
+      modes: [{ k: 'solid', label: 'How to print it', def: 0, opts: [[0, 'Flat, then fold'], [1, 'In its finished shape']] }],
       sliders: [
+        S('arc', 'Wing curve', -30, 40, 1, 0, '°', 'Curves each wing like a bird\'s, up towards the tip. Below zero droops the tips. Only possible when printed in shape.', [], p => p.solid === 1),
         S('len', 'Length', 120, 254, 2, 190, 'mm', '', []),
         S('width', 'Width before folding', 100, 254, 2, 170, 'mm', '', []),
         S('curve', 'Nose shape', 0.6, 1.8, 0.05, 1, '', 'Below 1 rounds the front out; above 1 makes a needle.', []),
         S('tip', 'Wing tip width', 2, 45, 1, 6, '% of length', '', []),
         S('notch', 'Tail notch', 0, 30, 1, 0, '% of length', 'Cuts a swallow tail into the back edge.', []),
         S('keel', 'Body fold depth', 8, 26, 0.5, 14, 'mm', 'The folded strip you hold. Deeper is steadier but heavier.', []),
-        S('sheet', 'Sheet thickness', 0.3, 1, 0.05, 0.4, 'mm', '0.4 mm is two layers. Fold lines are always one layer.', [[0.7, 1]]),
+        S('sheet', 'Sheet thickness', 0.3, 1, 0.05, 0.4, 'mm', '0.4 mm is two layers when printed flat. Printed in shape it is one line of plastic, at least 0.45 mm.', [[0.7, 1]]),
         S('ribs', 'Stiffening ridges per wing', 0, 2, 1, 0, '', 'Raised lines along each wing so the thin sheet holds its shape.', []),
         S('noseLen', 'Nose pad length', 10, 50, 1, 30, '% of length', 'A thicker printed patch on the body fold that brings the balance forward.', []),
         S('noseT', 'Nose pad extra thickness', 0, 4, 0.1, 1.6, 'mm', '', [[0, 0.6]]),
@@ -327,8 +354,27 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
         arrow: { name: 'Arrowhead', p: { len: 200, width: 180, curve: 1, tip: 10, notch: 22, keel: 14, sheet: 0.4, noseLen: 30, noseT: 1.8, flap: 9, flapUp: 8, dihedral: 8, clip: 0 } },
         ray: { name: 'Stingray', p: { len: 170, width: 230, curve: 0.6, tip: 12, notch: 8, keel: 13, sheet: 0.4, noseLen: 34, noseT: 3, flap: 10, flapUp: 5, dihedral: 6, clip: 0 } },
         needle: { name: 'Needle', p: { len: 240, width: 116, curve: 1.3, tip: 4, notch: 0, keel: 12, sheet: 0.4, noseLen: 28, noseT: 1.4, flap: 8, flapUp: 9, dihedral: 10, clip: 0 } },
+        gull: { name: 'Curved-wing dart', gal: 1, p: { solid: 1, arc: 28, len: 180, width: 190, curve: 0.9, tip: 10, notch: 0, keel: 14, sheet: 0.45, noseLen: 32, noseT: 2.2, flap: 10, flapUp: 7, dihedral: 2, clip: 0 } },
         blank: { name: 'Plain sheet (test)', p: { len: 190, width: 170, curve: 1, tip: 6, notch: 0, keel: 14, sheet: 0.4, noseLen: 30, noseT: 0, flap: 10, flapUp: 0, dihedral: 0, clip: 0 } }
       }
+    }
+  };
+  CRAFTS.tube = {
+    name: 'Flying tube', sub: 'Experimental: spins like a football', bedKeys: ['D'],
+    sliders: [
+      S('D', 'Diameter', 50, 130, 1, 92, 'mm', 'Wider tubes glide further.', [[50, 62]]),
+      S('len', 'Length', 30, 100, 1, 52, 'mm', 'About half the diameter is the classic shape.', [[80, 100]]),
+      S('wall', 'Wall thickness', 0.45, 1.2, 0.05, 0.5, 'mm', 'As thin as your nozzle allows.', [[0.9, 1.2]]),
+      S('rimT', 'Front rim thickness', 1, 6, 0.1, 4.4, 'mm', 'The weight that keeps it nose-first.', [[1, 1.8]]),
+      S('rimLen', 'Front rim length', 8, 45, 1, 22, '% of length', 'A short heavy rim brings the balance point forward.', [[34, 45]])
+    ],
+    styles: {
+      classic: { name: 'Classic tube', p: { D: 92, len: 52, wall: 0.5, rimT: 4.4, rimLen: 22 } },
+      wide: { name: 'Wide glider', p: { D: 124, len: 56, wall: 0.5, rimT: 3.6, rimLen: 18 } },
+      pocket: { name: 'Pocket tube', p: { D: 64, len: 40, wall: 0.5, rimT: 2.8, rimLen: 22 } },
+      long: { name: 'Long barrel', p: { D: 90, len: 84, wall: 0.5, rimT: 4.2, rimLen: 16 } },
+      heavy: { name: 'Heavy rim', p: { D: 96, len: 50, wall: 0.5, rimT: 5.2, rimLen: 22 } },
+      plain: { name: 'Plain pipe (test)', p: { D: 92, len: 52, wall: 0.8, rimT: 1, rimLen: 20 } }
     }
   };
   const GALLERY = [
@@ -337,11 +383,19 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     { name: 'Classic glider', craft: 'plane', style: 'classic', line: 'Three flat parts that slot together. Folded-up tips keep it level.' },
     { name: 'Swept jet', craft: 'plane', style: 'jet', line: 'Swept wing and a tall fin. Likes a firmer throw.' },
     { name: 'Classic dart', craft: 'paper', style: 'dart', line: 'One printed sheet. Fold on the lines and throw.' },
-    { name: 'Stingray', craft: 'paper', style: 'ray', line: 'Wide and slow, for gentle indoor glides.' }
+    { name: 'Stingray', craft: 'paper', style: 'ray', line: 'Wide and slow, for gentle indoor glides.' },
+    { group: 'nature', name: 'Swift wing', craft: 'plane', style: 'swift', line: 'A bird outline: full near the body, raked back at the tips.' },
+    { group: 'nature', name: 'Bat wing', craft: 'plane', style: 'bat', line: 'Scalloped back edge between the fingers, like a bat.' },
+    { group: 'nature', name: 'Leonardo\'s wing', craft: 'plane', style: 'leo', line: 'After Leonardo da Vinci\'s bat-like wing sketches, with raised ribs.' },
+    { group: 'new', name: 'Flying tube', craft: 'tube', style: 'classic', line: 'A ring wing thrown like a football.' },
+    { group: 'new', name: 'Biplane', craft: 'plane', style: 'biplane', line: 'Two layers of wing: twice the lift on the same span.' },
+    { group: 'new', name: 'Triplane', craft: 'plane', style: 'triplane', line: 'Three short wings stacked up.' },
+    { group: 'new', name: 'Aerofoil glider', craft: 'plane', style: 'foil', line: 'A true curved wing section, printed hollow.' },
+    { group: 'new', name: 'Curved-wing dart', craft: 'paper', style: 'gull', line: 'Printed in its finished shape with wings that curve like a bird\'s.' }
   ];
   /* a starting shape, with any slider it does not mention set back to its default */
-  function styleParams(c, k) { const p = {}; for (const s of CRAFTS[c].sliders) p[s.k] = s.def; return Object.assign(p, CRAFTS[c].styles[k].p); }
-  const DECO = () => ({ text: '', size: 14, pos: 58, shape: 'none', ssize: 36 });
+  function styleParams(c, k) { const p = {}; for (const s of CRAFTS[c].sliders) p[s.k] = s.def; for (const m of CRAFTS[c].modes || []) p[m.k] = m.def; return Object.assign(p, CRAFTS[c].styles[k].p); }
+  const DECO = () => ({ text: '', size: 14, pos: 58, shape: 'none', ssize: 36, wrep: 1, srep: 1 });
   const SHAPES = [['none', 'None'], ['star', 'Star'], ['heart', 'Heart'], ['dot', 'Dot'], ['burst', 'Burst'], ['ring', 'Ring'], ['spiral', 'Spiral']];
   const api = { CRAFTS, GALLERY, styleParams, DECO, SHAPES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FlyDefs = api;
@@ -405,13 +459,14 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   }
   /* volume (mm3) and spin inertia integral (mm5) of a revolved outline, by Green's theorem */
   function revProps(P) {
-    let V = 0, I = 0; const n = P.length;
+    let V = 0, I = 0, Mz = 0; const n = P.length;
     for (let k = 0; k < n; k++) {
-      const a = P[k][0], b = P[(k + 1) % n][0], dz = P[(k + 1) % n][1] - P[k][1];
+      const a = P[k][0], b = P[(k + 1) % n][0], z1 = P[k][1], dz = P[(k + 1) % n][1] - z1, dr = b - a;
+      Mz += dz * PI * (a * a * z1 + (2 * a * dr * z1 + a * a * dz) / 2 + (dr * dr * z1 + 2 * a * dr * dz) / 3 + dr * dr * dz / 4);
       V += dz * PI * (a * a + a * b + b * b) / 3;
       I += dz * (PI / 2) * (a * a * a * a + a * a * a * b + a * a * b * b + a * b * b * b + b * b * b * b) / 5;
     }
-    return { V: Math.abs(V), I: Math.abs(I) };
+    return { V: Math.abs(V), I: Math.abs(I), cz: Mz / V };
   }
 
   /* ---------- flat sheet with a shaped top (wings, tails, fold-up planes) ----------
@@ -465,8 +520,10 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const wall = (a, b) => m.quad([a[0], -h, a[1]], [a[0], h, a[1]], [b[0], h, b[1]], [b[0], -h, b[1]]);
     for (let k = 0; k < S.length - 1; k++) {
       const A = S[k], Bn = S[k + 1];
-      const sl = slots.find(s => A.x >= s.x0 - 1e-9 && Bn.x <= s.x1 + 1e-9);
-      const bands = sl ? [[A.zb, lohi(sl, A.x)[0], Bn.zb, lohi(sl, Bn.x)[0]], [lohi(sl, A.x)[1], A.zt, lohi(sl, Bn.x)[1], Bn.zt]] : [[A.zb, A.zt, Bn.zb, Bn.zt]];
+      const sls = slots.filter(s => A.x >= s.x0 - 1e-9 && Bn.x <= s.x1 + 1e-9).sort((p, q) => lohi(p, A.x)[0] - lohi(q, A.x)[0]);
+      const bands = []; let la = A.zb, lb = Bn.zb;
+      for (const sl of sls) { const a = lohi(sl, A.x), b = lohi(sl, Bn.x); bands.push([la, a[0], lb, b[0]]); la = a[1]; lb = b[1]; }
+      bands.push([la, A.zt, lb, Bn.zt]);
       for (const bd of bands) {
         const Lc = A.pts.filter(z => z >= bd[0] - 1e-9 && z <= bd[1] + 1e-9), Rc = Bn.pts.filter(z => z >= bd[2] - 1e-9 && z <= bd[3] + 1e-9);
         let i = 0, j = 0; const mL = Lc.length - 1, mR = Rc.length - 1;
@@ -476,7 +533,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
         }
       }
       wall([A.x, A.zb], [Bn.x, Bn.zb]); wall([Bn.x, Bn.zt], [A.x, A.zt]);
-      if (sl) { const a = lohi(sl, A.x), b = lohi(sl, Bn.x); wall([Bn.x, b[0]], [A.x, a[0]]); wall([A.x, a[1]], [Bn.x, b[1]]); }
+      for (const sl of sls) { const a = lohi(sl, A.x), b = lohi(sl, Bn.x); wall([Bn.x, b[0]], [A.x, a[0]]); wall([A.x, a[1]], [Bn.x, b[1]]); }
     }
     const F = S[0], Lst = S[S.length - 1];
     wall([F.x, F.zt], [F.x, F.zb]); wall([Lst.x, Lst.zb], [Lst.x, Lst.zt]);
@@ -575,6 +632,13 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     return items;
   }
   function decoTris(items, zs, lo, hi) { const T = []; for (const it of items) { if (it.fill) fanPrism(it.fill, it.c, zs, lo, hi, T); else ribbon(it.poly, it.w, zs, lo, hi, T); } return T; }
+  /* words and shapes set out around a circle: wn copies of the words on radius rr, sn shapes on radius rsh (0 = one in the middle) */
+  function aroundItems(deco, rr, th, wn, rsh, sr, sn, phase) {
+    let items = [];
+    for (let i = 0; i < wn; i++) { const a0 = PI / 2 - 2 * PI * i / wn; items = items.concat(decoItems({ text: deco.text, shape: 'none' }, { th, sr: 0, tmap: (u, v) => { const a = a0 - u / rr, r = rr + v - th / 2; return [r * Math.cos(a), r * Math.sin(a)]; }, smaps: [] })); }
+    const maps = []; if (rsh <= 0) maps.push((u, v) => [u, v]); else for (let j = 0; j < sn; j++) { const a = PI / 2 - 2 * PI * (j + phase) / sn, cx = Math.cos(a), sy = Math.sin(a); maps.push((u, v) => [rsh * cx + u * sy + v * cx, rsh * sy - u * cx + v * sy]); }
+    return items.concat(decoItems({ text: '', shape: deco.shape }, { th: 0, sr, tmap: null, smaps: maps }));
+  }
   const fitText = (d, size, room) => { const w1 = textWidth(d && d.text, 1); return w1 > 0 ? Math.min(size, room / w1) : 0; };
   const CREAM = [0.97, 0.94, 0.86];
   const addWords = (parts, w) => { if (w.print.length && w.view.length) parts.push(w); };
@@ -627,8 +691,10 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const parts = [{ name: 'Disc', color: [0.73, 0.33, 0.18], print, view, anim: { local: () => view, bed: discBed } }]; let decoNote = '';
     if (hasDeco(deco)) {
       const nrd = Math.round(p.ridges || 0), band = nrd ? pr.rs - 4 - nrd * 3.2 - 2 : pr.rs - 3, rr = clamp(deco.pos / 100 * pr.rs, 14, band - 4);
-      const th = Math.min(fitText(deco, deco.size, 0.9 * 2 * PI * rr), band - rr, 40), sr = Math.min(deco.ssize / 2, glyphs(deco.text).join('').trim() ? rr - th / 2 - 3 : band);
-      const items = decoItems(deco, { th, sr, tmap: (u, v) => { const a = PI / 2 - u / rr, r = rr + v - th / 2; return [r * Math.cos(a), r * Math.sin(a)]; }, smaps: [(u, v) => [u, v]] });
+      const wn = clamp(Math.round(deco.wrep || 1), 1, 4), sn = clamp(Math.round(deco.srep || 1), 1, 8), hasT = glyphs(deco.text).join('').trim().length > 0;
+      const th = Math.min(fitText(deco, deco.size, 0.86 * 2 * PI * rr / wn), band - rr, 40), rin = hasT ? rr - th / 2 - 3 : band;
+      const rsh = sn > 1 ? (hasT ? 0.52 * rin : rr) : 0, sr = sn > 1 ? Math.min(deco.ssize / 2, rsh * Math.sin(PI / sn) * 0.85, hasT ? 0.42 * rin : band - rsh) : Math.min(deco.ssize / 2, rin);
+      const items = aroundItems(deco, rr, th, wn, sn > 1 ? rsh : 0, sr, sn, sn > 1 && wn === sn ? 0.5 : 0);
       const zs = (x, y) => pr.ztop(Math.hypot(x, y));
       if (topDown) { const dp = Math.max(0.2, Math.min(0.4, pl - 0.4)); addWords(parts, { name: 'Words', color: CREAM, inlay: 'Disc', view: decoTris(items, zs, -dp, 0.08), print: moved(decoTris(items, zs, -dp, 0), (x, y, z) => [x, -y, pr.H - z]), anim: { local: () => decoTris(items, zs, -dp, 0.08), bed: discBed } }); decoNote = 'Flush in the top, ' + dp.toFixed(1) + ' mm deep, as its own file: give it a second colour in your slicer, or load it as a negative part to engrave.'; }
       else { const t = decoTris(items, zs, -0.3, 0.5); addWords(parts, { name: 'Words', color: CREAM, merge: 'Disc', view: t, print: t, anim: { local: () => t, bed: discBed } }); decoNote = 'Raised 0.5 mm on the top and printed as part of the disc.'; }
@@ -677,8 +743,9 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const aero = { kind: 'ring', D: p.D / 1000, c: pr.c / 1000, m: mass / 1000, I: Izz / 1e9, lip: p.lip, CD0: 0.045 + 0.005 * p.lip + 0.004 * Math.max(0, p.thick - 3), K: 0.11, clMax: 1.0 };
     const parts = [{ name: 'Ring', color: [0.95, 0.4, 0.16], print: view, view, anim: { local: () => view } }]; let decoNote = '';
     if (hasDeco(deco)) {
-      const mid = pr.ri + 0.45 * pr.c, th = Math.min(fitText(deco, deco.size, 0.8 * 2 * PI * mid), 0.5 * pr.c), sr = Math.min(deco.ssize / 2, 0.3 * pr.c);
-      const items = decoItems(deco, { th, sr, tmap: (u, v) => { const a = PI / 2 - u / mid, r = mid + v - th / 2; return [r * Math.cos(a), r * Math.sin(a)]; }, smaps: [(u, v) => [u, -mid + v]] });
+      const mid = pr.ri + 0.45 * pr.c, wn = clamp(Math.round(deco.wrep || 1), 1, 4), sn = clamp(Math.round(deco.srep || 1), 1, 8), hasS = deco.shape && deco.shape !== 'none';
+      const sr = Math.min(deco.ssize / 2, 0.3 * pr.c), th = Math.min(fitText(deco, deco.size, 2 * PI * mid / wn * (hasS ? 0.8 : 0.86) - (hasS ? 2.6 * sr * Math.max(1, sn / wn) : 0)), 0.5 * pr.c);
+      const items = aroundItems(deco, mid, th, wn, mid, sr, sn, 0.5);
       const t = decoTris(items, (x, y) => pr.zs(Math.hypot(x, y)), -0.3, 0.4); addWords(parts, { name: 'Words', color: CREAM, merge: 'Ring', view: t, print: t, anim: { local: () => t } });
       decoNote = 'Raised 0.4 mm on the blade and printed as part of the ring. Keep it small: anything on the blade adds a little drag.';
     }
@@ -715,14 +782,25 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     if (o.fold) ys.push(yc - cw / 2 - cr - 3, yc - cw / 2 - cr, yc - cw / 2, yc + cw / 2, yc + cw / 2 + cr, yc + cw / 2 + cr + 3);
     if (padH > 0) ys.push(padA, padA + 1.5, padA + 7.5);
     ys.push(hb * 0.86, hb * 0.93, hb * 0.965, hb * 0.985);
+    const shp = o.shape || 0, nf = shp === 3 ? 4 : 3;
+    if (shp >= 2) for (let j = 1; j < 2 * nf; j++) ys.push(hb * j / (2 * nf), hb * (j / (2 * nf) - 0.012), hb * (j / (2 * nf) + 0.012));
     const half = uniq(ys.filter(v => v >= 0 && v <= hb)), all = half.slice(1).reverse().map(v => -v).concat(half);
     const chord = s => { const c = o.root * (1 - (1 - o.taper) * s), r = s > 0.9 ? Math.sqrt(1 - 0.72 * Math.pow((s - 0.9) / 0.1, 2)) : 1; return [c, c * r]; };
-    const edges = a => { const s = Math.min(1, a / hb), cc = chord(s), le0 = o.sweep * (o.root - cc[0]), sh = cc[0] - cc[1]; return { le: le0 + sh * 0.35, te: le0 + cc[0] - sh * 0.65 }; };
+    const edges = a => {
+      const s = Math.min(1, a / hb);
+      if (shp === 1) { const c = o.root * Math.max(0.1, Math.pow(1 - Math.pow(s, 2.2), 0.62)), le = (o.root - c) * clamp(0.25 + 0.5 * o.sweep + 0.45 * s * s, 0, 1); return { le, te: le + c }; }                    /* bird: full, curved, tips raked back */
+      if (shp >= 2) {                                                                                                                                                                                      /* bat and Leonardo: scalloped back edge between the fingers */
+        const lam = 0.12 + 0.3 * o.taper, c0 = o.root * (1 - (1 - lam) * s), le = (o.root - c0) * (0.3 + 0.5 * o.sweep) + (shp === 3 ? 0.07 * o.root * (1 - lam) * Math.sin(PI * s) : 0);
+        return { le, te: Math.max(le + 4, le + c0 - 0.17 * o.root * (1 - 0.45 * s) * Math.pow(Math.abs(Math.sin(PI * nf * s)), 0.75)) };
+      }
+      const cc = chord(s), le0 = o.sweep * (o.root - cc[0]), sh = cc[0] - cc[1]; return { le: le0 + sh * 0.35, te: le0 + cc[0] - sh * 0.65 };
+    };
     const ribF = nr === 1 ? [0.3] : nr === 2 ? [0.26, 0.56] : nr >= 3 ? [0.22, 0.45, 0.68] : [];
     const env = a => sstep(padA + 1.5, padA + 7.5, a) * (1 - sstep(hb * 0.86, hb * 0.95, a)) * (o.fold ? clamp((Math.abs(a - yc) - cw / 2 - cr) / 3, 0, 1) : 1);
     const hAt = (x, a) => {
       const e = edges(a), c = e.te - e.le, f = clamp((x - e.le) / c, 0, 1), bev = Math.min(1, 0.42 + 0.58 * f / 0.12, 0.42 + 0.58 * (1 - f) / 0.28);
       let h = Math.max(0.4, (o.t + padH * (1 - clamp((a - padA) / 1.5, 0, 1))) * bev);
+      if (o.foil) h = Math.max(h, o.foil * c * Math.sqrt(f) * Math.pow(1 - f, 1.1) / 0.37);
       if (nr && c > 24) { const ev = env(a); if (ev > 0) for (const fc of ribF) h += rh * ev * clamp(1 - (Math.abs(x - (e.le + fc * c)) - wr / 2) / rr, 0, 1); }
       if (o.fold) h = lerp(h, Math.min(h, 0.2), 1 - clamp((Math.abs(a - yc) - cw / 2) / cr, 0, 1));
       return h;
@@ -741,89 +819,106 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
      ===================================================================================== */
   function buildPlane(p, mat, deco) {
     const rho = MATS[mat].rho / 1000, tf = p.bodyT, b = p.span, cr = p.chord, tw = p.wingT, inc = rad(p.inc);
+    const nw = clamp(Math.round(p.wings || 1), 1, 3), shp = Math.round(p.shape || 0), foil = clamp((p.foil || 0) / 100, 0, 0.14), infill = clamp((p.infill || 15) / 100, 0.05, 1);
     const nrib = Math.round(p.ribs || 0), decoH = Math.max(nrib ? 0.5 : 0, hasDeco(deco) ? 0.4 : 0);
-    const W = wingGrid({ span: b, root: cr, taper: p.taper, sweep: p.sweep / 100, t: tw, fold: p.tipUp > 0.5, foldAt: 0.62, ribs: nrib, ribH: 0.5, pad: { half: tf / 2 + 0.8, h: decoH } });
+    const W = wingGrid({ span: b, root: cr, taper: p.taper, sweep: p.sweep / 100, t: tw, fold: p.tipUp > 0.5, foldAt: 0.62, ribs: nrib, ribH: 0.5, pad: { half: tf / 2 + 0.8, h: decoH }, shape: shp, foil });
     const pw = planform(W.st), Sw = pw.S, ARw = b * b / Sw;
     const St = p.tail / 100 * Sw, bt = Math.sqrt(3.2 * St), ctr = (St / bt) * 2 / 1.65;
     const Tl = wingGrid({ span: bt, root: ctr, taper: 0.65, sweep: 1, t: tw, fold: false });
     const pt = planform(Tl.st), L = Math.max(p.len, Math.ceil((cr + ctr + 52) / 2) * 2);
     const xw = clamp(p.wingAt / 100 * L, 12, L - ctr - cr - 30), xt = L - ctr - 5, hf = p.fin, db = Math.max(p.boom, tw + 6), dn = Math.max(p.nose, db);
-    const zs = 1, slotH = tw + decoH + 0.3, slotT = tw + 0.3, x0 = xw - 0.2, x1 = xw + cr + 0.2, rise = (cr / 2 + 0.2) * Math.tan(inc);
-    const needT = zs + slotH / 2 + rise + 2.6, needB = zs - slotH / 2 - rise - 2.6, needTail = slotT / 2 + 2.6;
+    const rootT = Math.max(tw + decoH, foil * cr + (hasDeco(deco) ? 0.4 : 0)), gap = nw > 1 ? clamp(0.8 * cr, 24, 56) + rootT : 0;
+    const zs = 1, slotH = rootT + 0.3, slotT = tw + 0.3, x0 = xw - 0.2, x1 = xw + cr + 0.2, rise = (cr / 2 + 0.2) * Math.tan(inc);
+    const needT = zs + (nw - 1) * gap + slotH / 2 + rise + 2.6, needB = zs - slotH / 2 - rise - 2.6, needTail = slotT / 2 + 2.6;
     const nL = 0.07 * L, xpe = Math.min(L * 0.78, x1 + 0.14 * L), xf0 = L - 1.35 * hf;
     const prof = x => {
       const u = Math.min(1, x / nL), nr = Math.max(0.2, Math.sqrt(1 - (1 - u) * (1 - u))), pod = 1 - sstep(xpe - 0.24 * L, xpe, x);
       let zt = nr * (db / 2 + (dn - db) * 0.38 * pod), zb = -nr * (db / 2 + (dn - db) * 0.62 * pod);
-      const hw = sstep(x0 - 9, x0 - 2, x) * (1 - sstep(x1 + 2, x1 + 9, x)), ht = sstep(xt - 9.2, xt - 2.2, x);
+      const lead = nw > 1 ? Math.min(x0 - 3, 0.45 * (nw - 1) * gap) : 9, hw = sstep(x0 - lead, x0 - 2, x) * (1 - sstep(x1 + 2, x1 + (nw > 1 ? 0.6 * (nw - 1) * gap : 9), x)), ht = sstep(xt - 9.2, xt - 2.2, x);
       zt += hw * Math.max(0, needT - zt); zb -= hw * Math.max(0, zb - needB);
       zt += ht * Math.max(0, needTail - zt); zb -= ht * Math.max(0, zb + needTail);
       zt += hf * Math.pow(sstep(xf0, xf0 + 0.8 * hf, x), 0.85);
       return { x, zb, zt };
     };
     const xs = []; for (let x = 0; x < nL; x += nL / 10) xs.push(x); for (let x = nL; x < L; x += 2) xs.push(x); xs.push(L);
-    const lo = x => zs + ((x0 + x1) / 2 - x) * Math.tan(inc) - slotH / 2;
-    const slots = [{ x0, x1, lo0: lo(x0), hi0: lo(x0) + slotH, lo1: lo(x1), hi1: lo(x1) + slotH }, { x0: xt - 0.2, x1: xt + ctr + 0.2, lo0: -slotT / 2, hi0: slotT / 2, lo1: -slotT / 2, hi1: slotT / 2 }];
+    const lo = (x, k) => zs + k * gap + ((x0 + x1) / 2 - x) * Math.tan(inc) - slotH / 2;
+    const slots = [{ x0: xt - 0.2, x1: xt + ctr + 0.2, lo0: -slotT / 2, hi0: slotT / 2, lo1: -slotT / 2, hi1: slotT / 2 }];
+    for (let k = 0; k < nw; k++) {
+      slots.push({ x0, x1, lo0: lo(x0, k), hi0: lo(x0, k) + slotH, lo1: lo(x1, k), hi1: lo(x1, k) + slotH });
+      if (k < nw - 1 && gap - slotH - 2 * rise > 14 && cr > 30) { const wl = zs + k * gap + slotH / 2 + rise + 4.5, wh = zs + (k + 1) * gap - slotH / 2 - rise - 4.5; slots.push({ x0: x0 + 7, x1: x1 - 7, lo0: wl, hi0: wh, lo1: wl, hi1: wh }); }   /* window between wings saves weight */
+    }
     const body = plate(uniq(xs).map(prof), slots, tf);
     const zmin = Math.min.apply(null, body.S.map(s => s.zb));
-    /* masses and balance */
-    const wp = sheetProps(W.grid), tp = sheetProps(Tl.grid);
-    const items = [{ m: body.area * tf * rho, x: body.cx }, { m: wp.V * rho, x: xw + wp.cx }, { m: tp.V * rho, x: xt + tp.cx }, { m: p.noseW, x: 6 }];
+    /* masses and balance: a thick aerofoil wing is a thin skin with sparse infill, not solid plastic */
+    const wp = sheetProps(W.grid), tp = sheetProps(Tl.grid), skin = 2 * wp.A * 0.45, wingV = foil > 0 ? Math.min(wp.V, skin) + Math.max(0, wp.V - skin) * infill : wp.V, wk = wingV / wp.V;
+    let winX = 0, winA = 0; for (const s of slots) { const a = (s.x1 - s.x0) * ((s.hi0 - s.lo0) + (s.hi1 - s.lo1)) / 2; winA += a; winX += a * (s.x0 + s.x1) / 2; }
+    const bodyA = body.area, items = [{ m: bodyA * tf * rho, x: body.cx }, { m: nw * wingV * rho, x: xw + wp.cx }, { m: tp.V * rho, x: xt + tp.cx }, { m: p.noseW, x: 6 }];
     const mass = items.reduce((s, i) => s + i.m, 0), xcg = items.reduce((s, i) => s + i.m * i.x, 0) / mass;
     let Iyy = p.noseW * (6 - xcg) * (6 - xcg);
-    for (const c of wp.cells) Iyy += c[1] * rho * Math.pow(xw + c[0] - xcg, 2);
+    for (const c of wp.cells) Iyy += nw * wk * c[1] * rho * Math.pow(xw + c[0] - xcg, 2);
     for (const c of tp.cells) Iyy += c[1] * rho * Math.pow(xt + c[0] - xcg, 2);
     for (let k = 0; k < body.S.length - 1; k++) { const A = body.S[k], B = body.S[k + 1], xm = (A.x + B.x) / 2; Iyy += (B.x - A.x) * ((A.zt - A.zb) + (B.zt - B.zb)) / 2 * tf * rho * (xm - xcg) * (xm - xcg); }
     /* aerodynamics */
     const gam = rad(p.tipUp), bp = 2 * (W.yc + (W.hb - W.yc) * Math.cos(gam)) || b, aw = liftSlope(bp * bp / Sw), ARt = bt * bt / pt.S, at = liftSlope(ARt);
-    const xacw = xw + pw.xle + 0.25 * pw.mac, xact = xt + pt.xle + 0.25 * pt.mac, dEps = Math.min(0.6, 2 * aw / (PI * ARw)), eta = 0.9;
-    const kt = eta * at * (1 - dEps) * pt.S, xnp = (aw * Sw * xacw + kt * xact) / (aw * Sw + kt), sm = (xnp - xcg) / pw.mac;
-    const Sv = 0.95 * hf * hf, lv = L - 0.55 * hf - xcg, dihEff = p.tipUp * (1 - 0.62 * 0.62);
+    const etaW = nw === 1 ? 1 : nw === 2 ? 0.88 : 0.82, kInd = nw === 1 ? 1 : nw === 2 ? 1.5 : 1.85, Stot = nw * Sw;
+    const xacw = xw + pw.xle + 0.25 * pw.mac, xact = xt + pt.xle + 0.25 * pt.mac, dEps = Math.min(0.68, 2 * aw * etaW * Math.pow(nw, 0.7) / (PI * ARw)), eta = 0.9;
+    const kwg = aw * Stot * etaW, kt = eta * at * (1 - dEps) * pt.S, xnp = (kwg * xacw + kt * xact) / (kwg + kt), sm = (xnp - xcg) / pw.mac;
+    const Sv = 0.95 * hf * hf + (nw - 1) * gap * cr * 0.6, lv = L - 0.55 * hf - xcg, dihEff = p.tipUp * (1 - 0.62 * 0.62);
+    const wingS = { S: Sw / 1e6, a: aw, AR: bp * bp / Sw / kInd, xle: (xw + pw.xle) / 1000, mac: pw.mac / 1000, inc: inc + 0.6 * foil, fac: 0.25, clmax: 0.75 + 2.2 * foil, cd0: 0.022 + 0.03 * foil, wing: true, eta: etaW };
+    const surf = []; for (let k = 0; k < nw; k++) surf.push(wingS);
+    surf.push({ S: pt.S / 1e6, a: at, AR: ARt, xle: (xt + pt.xle) / 1000, mac: pt.mac / 1000, inc: 0, fac: 0.25, clmax: 0.75, cd0: 0.025, eta });
     const aero = {
-      kind: 'plane', m: mass / 1000, Iyy: Iyy / 1e9, xcg: xcg / 1000, S: Sw / 1e6, mac: pw.mac / 1000, b: bp / 1000, AR: bp * bp / Sw,
-      surf: [{ S: Sw / 1e6, a: aw, AR: bp * bp / Sw, xle: (xw + pw.xle) / 1000, mac: pw.mac / 1000, inc, fac: 0.25, clmax: 0.75, cd0: 0.022, wing: true },
-      { S: pt.S / 1e6, a: at, AR: ARt, xle: (xt + pt.xle) / 1000, mac: pt.mac / 1000, inc: 0, fac: 0.25, clmax: 0.75, cd0: 0.025, eta }],
-      dEps, cd0Body: 0.012 + 0.6 * (tf * (dn + hf)) / Sw, elev: null,
-      xnp: xnp / 1000, sm, Vh: pt.S * (xact - xcg) / (Sw * pw.mac), Vv: Sv * lv / (Sw * b), lvb: lv / b, dihEff
+      kind: 'plane', m: mass / 1000, Iyy: Iyy / 1e9, xcg: xcg / 1000, S: Stot / 1e6, mac: pw.mac / 1000, b: bp / 1000, AR: bp * bp / Stot / (kInd / nw),
+      surf, dEps, cd0Body: (0.012 * Sw + 0.6 * tf * (dn + hf + (nw - 1) * gap)) / Stot, elev: foil > 0 ? { cm: -0.6 * foil, dcl: 0 } : null,
+      xnp: xnp / 1000, sm, Vh: pt.S * (xact - xcg) / (Stot * pw.mac), Vv: Sv * lv / (Sw * b), lvb: lv / b, dihEff
     };
     /* nose weight that would give a 12% margin */
     const m0 = mass - p.noseW, x0cg = (xcg * mass - p.noseW * 6) / m0, xTarget = xnp - 0.12 * pw.mac;
     const needNose = clamp(m0 * (x0cg - xTarget) / (xTarget - 6), 0, 60);
     /* assembled view */
-    const xm = cr / 2, ci = Math.cos(inc), si = Math.sin(inc), cg = Math.cos(gam), sg = Math.sin(gam);
+    const xm = cr / 2, ci = Math.cos(inc), si = Math.sin(inc);
     const tipFold = f => (x, y, z) => {
       const a = Math.abs(y), s = y < 0 ? -1 : 1;
       if (p.tipUp > 0.5 && a > W.yc) { const d = a - W.yc, c2 = Math.cos(gam * f), s2 = Math.sin(gam * f); return [x, s * (W.yc + d * c2 - z * s2), d * s2 + z * c2]; }
       return [x, y, z];
     };
-    const wingPlace = (x, y, z) => [xw + xm + (x - xm) * ci + z * si, y, zs - slotH / 2 + 0.15 + z * ci - (x - xm) * si];
-    const wingF = (x, y, z) => { const q = tipFold(1)(x, y, z); return wingPlace(q[0], q[1], q[2]); };
+    const place = k => (x, y, z) => [xw + xm + (x - xm) * ci + z * si, y, zs + k * gap - slotH / 2 + 0.15 + z * ci - (x - xm) * si];
     const bodyBed = (x, y, z) => [x, z - zmin, tf / 2 - y], wingBed = (x, y, z) => [b / 2 - y, x, z], tailBed = (x, y, z) => [bt / 2 - y, x, z], tailPlace = (x, y, z) => [xt + x, y, z - tw / 2];
-    const wingAnim = { bed: wingBed, fin: wingPlace, slide: [0, b * 0.95, 0], fold: p.tipUp > 0.5 };
-    const parts = [
-      { name: 'Body', color: [0.73, 0.33, 0.18], view: body.t, print: moved(body.t, bodyBed), anim: { local: () => body.t, bed: bodyBed } },
-      { name: 'Wing', color: [0.18, 0.5, 0.48], view: sheetMesh(W.grid, wingF), print: moved(sheetMesh(W.grid), wingBed), anim: Object.assign({ local: f => sheetMesh(W.grid, tipFold(f)) }, wingAnim) },
-      { name: 'Tail', color: [0.85, 0.66, 0.26], view: sheetMesh(Tl.grid, tailPlace), print: moved(sheetMesh(Tl.grid), tailBed), anim: { local: () => sheetMesh(Tl.grid), bed: tailBed, fin: tailPlace, slide: [0, -bt * 1.3, 0] } }
-    ];
+    const flatW = sheetMesh(W.grid), foldW = p.tipUp > 0.5 ? sheetMesh(W.grid, tipFold(1)) : flatW, top = nw - 1;
+    const wingAnim = k => ({ bed: wingBed, fin: place(k), slide: [0, b * 0.95 * (k % 2 ? -1 : 1), 0], fold: p.tipUp > 0.5 });
+    const WCOL = [[0.18, 0.5, 0.48], [0.24, 0.6, 0.56], [0.14, 0.42, 0.42]];
+    const parts = [{ name: 'Body', color: [0.73, 0.33, 0.18], view: body.t, print: moved(body.t, bodyBed), anim: { local: () => body.t, bed: bodyBed } }];
+    for (let k = top; k >= 0; k--) parts.push({ name: k === top ? 'Wing' : 'Wing ' + (top - k + 1), color: WCOL[top - k], view: moved(foldW, place(k)), print: moved(flatW, wingBed), anim: Object.assign({ local: f => p.tipUp > 0.5 ? sheetMesh(W.grid, tipFold(f)) : flatW }, wingAnim(k)) });
+    parts.push({ name: 'Tail', color: [0.85, 0.66, 0.26], view: sheetMesh(Tl.grid, tailPlace), print: moved(sheetMesh(Tl.grid), tailBed), anim: { local: () => sheetMesh(Tl.grid), bed: tailBed, fin: tailPlace, slide: [0, -bt * 1.3, 0] } });
     let decoNote = '';
     if (hasDeco(deco)) {
-      const far = p.tipUp > 0.5 ? W.yc - 4 : W.hb * 0.88, near = tf / 2 + 10, y0 = (near + far) / 2, e0 = W.edges(far), ch = e0.te - e0.le, em = W.edges(y0), xmid = em.le + 0.56 * (em.te - em.le);
-      const th = Math.min(fitText(deco, deco.size, far - near), 0.45 * ch), sr = Math.min(deco.ssize / 2, 0.3 * ch, (far - near) / 2);
-      const items = decoItems(deco, { th, sr, tmap: (u, v) => [xmid - (v - th / 2), y0 + u], smaps: [(u, v) => [xmid - v, -y0 + u]] });
+      const far = p.tipUp > 0.5 ? W.yc - 4 : W.hb * 0.86, near = tf / 2 + 10, span = far - near, wr = deco.wrep > 1, sr2 = deco.srep > 1, hasT = glyphs(deco.text).join('').trim().length > 0, hasS = deco.shape && deco.shape !== 'none';
+      const chAt = y => { const e = W.edges(y); return e.te - e.le; }, xAt = y => { const e = W.edges(y); return e.le + 0.56 * (e.te - e.le); };
+      const both = side => (side > 0 ? hasT : hasT && wr) && (side > 0 ? hasS && sr2 : hasS);            /* does this wing carry both? */
+      const tRoom = Math.min(both(1) ? span * 0.6 : span, both(-1) ? span * 0.6 : span), tC = s => near + (both(s) ? span * 0.3 : span / 2), sC = s => near + (both(s) ? span * 0.82 : span / 2);
+      const th = Math.min(fitText(deco, deco.size, tRoom), 0.45 * Math.min(chAt(tC(1) + tRoom / 2), chAt(tC(-1) + tRoom / 2)));
+      const sr = Math.min(deco.ssize / 2, 0.3 * chAt(sC(1) + 4), 0.3 * chAt(sC(-1) + 4), (both(1) || both(-1) ? span * 0.16 : span / 2));
+      const tm = s => (u, v) => [xAt(tC(s)) - (v - th / 2), s * tC(s) + u], sm2 = s => (u, v) => [xAt(sC(s)) - v, s * sC(s) + u];
+      const one = (maps, isText) => decoItems(isText ? { text: deco.text, shape: 'none' } : { text: '', shape: deco.shape }, { th, sr, tmap: maps[0], smaps: maps });
+      let items = [];
+      if (hasT) { items = items.concat(one([tm(1)], true)); if (wr) items = items.concat(one([tm(-1)], true)); }
+      if (hasS) items = items.concat(one(sr2 ? [sm2(-1), sm2(1)] : [sm2(-1)], false));
       const t = decoTris(items, W.surf, -0.25, 0.4);
-      addWords(parts, { name: 'Words', color: CREAM, merge: 'Wing', view: moved(t, wingF), print: moved(t, wingBed), anim: Object.assign({ local: f => moved(t, tipFold(f)) }, wingAnim) });
-      decoNote = 'Words go on the right wing and the shape on the left, raised 0.4 mm. The wing gets a thicker centre pad so it still slides through a taller slot.';
+      addWords(parts, { name: 'Words', color: CREAM, merge: 'Wing', view: moved(moved(t, tipFold(1)), place(top)), print: moved(t, wingBed), anim: Object.assign({ local: f => moved(t, tipFold(f)) }, wingAnim(top)) });
+      decoNote = 'Raised 0.4 mm on the ' + (nw > 1 ? 'top ' : '') + 'wing. The slot is cut a little taller so the wing still slides through.';
     }
     const warn = [];
     if (sm < 0.02) warn.push('Balance point is behind the safe zone: it will pitch up and tumble. Add nose weight (about ' + needNose.toFixed(1) + ' g in total).');
     else if (sm > 0.45) warn.push('Very nose-heavy: it will dart down. Take some nose weight off or add wing incidence.');
     if (aero.Vh < 0.3) warn.push('Small tail for this wing: pitch control will be twitchy. Make the tail bigger or the body longer.');
-    if (mass / (Sw / 1e6) > 3200) warn.push('Heavy for its wing: it needs a fast throw. Thin the wing or body, or use light foaming PLA.');
+    if (mass / (Stot / 1e6) > 3200) warn.push('Heavy for its wing: it needs a fast throw. Thin the wing or body, or use light foaming PLA.');
     if (L > p.len) warn.push('Body lengthened to ' + L + ' mm so the wing and tail slots both fit.');
-    if (tw < 0.65 && b > 220 && !nrib) warn.push('A long, thin wing may flutter on a hard throw.');
+    if (tw < 0.65 && b > 220 && !nrib && !foil) warn.push('A long, thin wing may flutter on a hard throw.');
+    if (foil > 0) warn.push('Aerofoil wing: slice it with 2 walls and about ' + Math.round(infill * 100) + '% infill. Printed solid it would weigh ' + (nw * wp.V * rho).toFixed(0) + ' g instead of ' + (nw * wingV * rho).toFixed(0) + ' g.');
     return {
       parts, mass, aero, warn, decoNote, needNose, fix: L > p.len ? { len: L } : null, marks: { cg: [xcg, 0, zmin - 4], np: [xnp, 0, zmin - 4] },
-      facts: [['Weight', mass.toFixed(1) + ' g'], ['Wing loading', (mass / (Sw / 1e4)).toFixed(1) + ' g per 100 cm²'], ['Balance', (100 * (xcg - xw - pw.xle) / pw.mac).toFixed(0) + '% of wing chord'], ['Safety margin', (100 * sm).toFixed(0) + '%']],
-      note: 'Three flat parts, no supports. Slide the wing and tail through the slots; a dot of glue once it flies well.'
+      facts: [['Weight', mass.toFixed(1) + ' g'], ['Wing loading', (mass / (Stot / 1e4)).toFixed(1) + ' g per 100 cm²'], ['Balance', (100 * (xcg - xw - pw.xle) / pw.mac).toFixed(0) + '% of wing chord'], ['Safety margin', (100 * sm).toFixed(0) + '%']],
+      note: (nw + 2) + ' flat parts, no supports. Slide the wing' + (nw > 1 ? 's' : '') + ' and tail through the slots; a dot of glue once it flies well.'
     };
   }
 
@@ -831,7 +926,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
      CRAFT 4 — PRINT-IN-ONE "PAPER" PLANE (one flat sheet with printed fold lines)
      ===================================================================================== */
   function buildPaper(p, mat, deco) {
-    const rho = MATS[mat].rho / 1000, L = p.len, hw = p.width / 2, k = clamp(p.keel, 7, hw - 15), t = p.sheet, tc = 0.2;
+    const rho = MATS[mat].rho / 1000, L = p.len, hw = p.width / 2, k = clamp(p.keel, 7, hw - 15), solid = Math.round(p.solid || 0) === 1, t = solid ? Math.max(p.sheet, 0.45) : p.sheet, tc = 0.2;
     const ct = clamp(p.tip / 100 * L, 3, L - 5), te = p.notch / 100 * L, pw_ = p.curve, d = p.flap, cw = 1.0, cr = 0.6;
     const TE = a => L - te * (1 - a / hw), LE = a => Math.min((L - ct) * Math.pow(a / hw, pw_), TE(a) - 3);
     const tn = t + p.noseT, xn = p.noseLen / 100 * L, ya = 2.5, yb = k - 2.5;
@@ -852,15 +947,15 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
         let h = t + (tn - t) * px * py;
         for (const c2 of ribA) h += 0.3 * clamp(1 - (Math.abs(a - c2) - 1) / 0.8, 0, 1) * sstep(le + 3, le + 10, x) * (1 - sstep(tE - d - 9, tE - d - 3, x));
         const ck = Math.max(crease(a, 0), crease(a, k), fl ? crease(tE - x, d) * clamp((a - k - 4) / 1.5, 0, 1) : 0);
-        return [x, y, lerp(h, tc, ck)];
+        return [x, y, solid ? h : lerp(h, tc, ck)];
       });
     });
     /* weight and balance */
     const sp = sheetProps(grid), mass = sp.V * rho + p.clip, xcg = (sp.V * rho * sp.cx + p.clip * 10) / mass;
     let Iyy = p.clip * (10 - xcg) * (10 - xcg); for (const c of sp.cells) Iyy += c[1] * rho * (c[0] - xcg) * (c[0] - xcg);
     /* wing outside the keel */
-    const gam = rad(p.dihedral), st = half.filter(a => a >= k).map(a => ({ a: a - k, le: LE(a), te: TE(a) })), pf = planform(st);
-    const S = pf.S * Math.cos(gam), bp = 2 * (hw - k) * Math.cos(gam), AR = bp * bp / S, a0 = liftSlope(AR), fac = 0.25 + 0.22 / (1 + AR * AR / 4);
+    const gam = rad(p.dihedral), arc = solid ? rad(p.arc || 0) : 0, gEff = gam + arc / 2, st = half.filter(a => a >= k).map(a => ({ a: a - k, le: LE(a), te: TE(a) })), pf = planform(st);
+    const S = pf.S * Math.cos(gEff), bp = 2 * (hw - k) * Math.cos(gEff), AR = bp * bp / S, a0 = liftSlope(AR), fac = 0.25 + 0.22 / (1 + AR * AR / 4);
     const xnp = pf.xle + fac * pf.mac, sm = (xnp - xcg) / pf.mac;
     let fs = 0; for (let i = 0; i < half.length - 1; i++) if (flapOn(half[i]) && flapOn(half[i + 1])) fs += half[i + 1] - half[i];
     const cf = d / (S / bp), tau = 0.7 * Math.sqrt(clamp(cf, 0, 0.5)) * 1.25, cover = fs / (hw - k), du = rad(p.flapUp);
@@ -870,43 +965,74 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       surf: [{ S: S / 1e6, a: a0, AR, xle: pf.xle / 1000, mac: pf.mac / 1000, inc: 0, fac, clmax: AR < 2 ? 0.95 : AR > 3.5 ? 0.75 : lerp(0.95, 0.75, (AR - 2) / 1.5), cd0: 0.03, wing: true }],
       dEps: 0, cd0Body: 0.012 + 0.012 * keelArea / S,
       elev: { cm: a0 * tau * cover * du * ((L - 0.6 * d) - xcg) / pf.mac, dcl: -a0 * tau * cover * du },
-      xnp: xnp / 1000, sm, Vh: 0, Vv: 0, lvb: 0.3, dihEff: p.dihedral + 3
+      xnp: xnp / 1000, sm, Vh: 0, Vv: 0, lvb: 0.3, dihEff: p.dihedral + (solid ? (p.arc || 0) / 2 : 0) + 3
     };
     const xT = xnp - 0.1 * pf.mac, m0 = sp.V * rho, needClip = clamp(m0 * (sp.cx - xT) / (xT - 10), 0, 40);
     /* folded view: the smooth bed side becomes the top of the wings */
-    const g = 0.35;
+    const g = solid ? -0.02 : 0.35, Ws = hw - k;
     const foldAt = f => {
-      const ph = f * PI / 2, cph = Math.cos(ph), sph = Math.sin(ph), cg_ = Math.cos(gam * f), sg_ = Math.sin(gam * f), cu = Math.cos(du * f), su = Math.sin(du * f);
+      const ph = f * PI / 2, cph = Math.cos(ph), sph = Math.sin(ph), g0 = gam * f, kap = arc * f / Ws, cu = Math.cos(du * f), su = Math.sin(du * f);
       return (x, y, z) => {
         const a = Math.abs(y), s = y < 0 ? -1 : 1; let X = x, up = -z;
         if (flapOn(a)) { const xc = TE(a) - d; if (x > xc) { X = xc + (x - xc) * cu; up += (x - xc) * su; } }
         if (a <= k) return [X, -s * (g * f + a * cph + z * sph), (a - k) * sph - z * cph];
-        const dd = a - k; return [X, -s * (g * f + k * cph + dd * cg_ - up * sg_), dd * sg_ + up * cg_];
+        const dd = a - k, ps = g0 + kap * dd, st8 = Math.abs(kap) < 1e-7, cy = st8 ? dd * Math.cos(g0) : (Math.sin(ps) - Math.sin(g0)) / kap, cz = st8 ? dd * Math.sin(g0) : (Math.cos(g0) - Math.cos(ps)) / kap;
+        return [X, -s * (g * f + k * cph + cy - up * Math.sin(ps)), cz + up * Math.cos(ps)];
       };
     };
     const foldF = foldAt(1), flat = sheetMesh(grid), sheetBed = (x, y, z) => [hw + y, x, -z];
-    const parts = [{ name: 'Sheet', color: [0.18, 0.5, 0.48], view: sheetMesh(grid, foldF), print: moved(flat, (x, y, z) => [hw - y, x, z]), anim: { local: f => sheetMesh(grid, foldAt(f)), bed: sheetBed, fold: true } }];
+    const viewT = sheetMesh(grid, foldF), vb = bbox(viewT), stand = (x, y, z) => [vb[4] - y, z - vb[2], vb[3] - x];       /* standing on its back edge, nose up */
+    const parts = solid ? [{ name: 'Sheet', color: [0.18, 0.5, 0.48], view: viewT, print: moved(viewT, stand), anim: { local: () => viewT, bed: stand } }]
+      : [{ name: 'Sheet', color: [0.18, 0.5, 0.48], view: viewT, print: moved(flat, (x, y, z) => [hw - y, x, z]), anim: { local: f => sheetMesh(grid, foldAt(f)), bed: sheetBed, fold: true } }];
     let decoNote = '';
     if (hasDeco(deco)) {
-      const wsp = hw - k, th0 = Math.min(deco.size, 0.3 * wsp), yv = 0.22 * wsp, ao = k + yv + th0, xs = LE(ao) + 5, xe = TE(ao) - (p.flapUp > 0.5 ? d + 5 : 5), th = Math.min(fitText(deco, th0, Math.max(0, xe - xs)), th0), xc = (xs + xe) / 2;
-      const ysh = 0.42 * wsp, xsh = Math.min(L - d - 8, Math.max(LE(k + ysh) + 8, L * 0.72)), sr = Math.max(0, Math.min(deco.ssize / 2, 0.3 * wsp, (TE(k + ysh) - d - 4 - LE(k + ysh * 1.6)) / 2.2));
-      const items = decoItems(deco, { th, sr, tmap: (u, v) => [xc + u, -(k + yv + v)], smaps: [(u, v) => [xsh - sr * 0.2 + u, k + ysh - v]] });
-      addWords(parts, { name: 'Words', color: CREAM, inlay: 'Sheet', view: moved(decoTris(items, () => 0, -0.08, 0.2), foldF), print: moved(decoTris(items, () => 0, 0, 0.2), (x, y, z) => [hw - y, x, z]), anim: { local: f => moved(decoTris(items, () => 0, -0.08, 0.2), foldAt(f)), bed: sheetBed, fold: true } });
-      decoNote = 'Flush in the top of the wings, one layer deep, as its own file: give it a second colour in your slicer. Words go on the right wing, the shape on the left.';
+      const wsp = hw - k, wr = deco.wrep > 1, sr2 = deco.srep > 1, hasT = glyphs(deco.text).join('').trim().length > 0, hasS = deco.shape && deco.shape !== 'none';
+      const both = side => (side > 0 ? hasT : hasT && wr) && (side > 0 ? hasS && sr2 : hasS), ab = both(1) || both(-1);
+      const yv = (ab ? 0.1 : 0.22) * wsp, th0 = Math.min(deco.size, (ab ? 0.2 : 0.3) * wsp), ao = k + yv + th0, xs = LE(ao) + 5, xe = TE(ao) - (p.flapUp > 0.5 ? d + 5 : 5), th = Math.min(fitText(deco, th0, Math.max(0, xe - xs)), th0), xc = (xs + xe) / 2;
+      const ysh = (ab ? 0.56 : 0.42) * wsp, xsh = Math.min(L - d - 8, Math.max(LE(k + ysh) + 8, L * (ab ? 0.8 : 0.72))), sr = Math.max(0, Math.min(deco.ssize / 2, (ab ? 0.2 : 0.3) * wsp, (TE(k + ysh) - d - 4 - LE(k + ysh * 1.6)) / 2.2));
+      /* side +1 is the right wing seen from above, which is the -y half of the sheet */
+      const tm = sd => (u, v) => sd > 0 ? [xc + u, -(k + yv + v)] : [xc + u, k + yv + th - v], sm2 = sd => (u, v) => sd > 0 ? [xsh - sr * 0.2 + u, -(k + ysh + v)] : [xsh - sr * 0.2 + u, k + ysh - v];
+      const one = (maps, isText) => decoItems(isText ? { text: deco.text, shape: 'none' } : { text: '', shape: deco.shape }, { th, sr, tmap: maps[0], smaps: maps });
+      let items = []; if (hasT) { items = items.concat(one([tm(1)], true)); if (wr) items = items.concat(one([tm(-1)], true)); } if (hasS) items = items.concat(one(sr2 ? [sm2(-1), sm2(1)] : [sm2(-1)], false));
+      if (solid) { const tv = moved(decoTris(items, () => 0, -0.35, 0.15), foldF); addWords(parts, { name: 'Words', color: CREAM, merge: 'Sheet', view: tv, print: moved(tv, stand), anim: { local: () => tv, bed: stand } }); }
+      else addWords(parts, { name: 'Words', color: CREAM, inlay: 'Sheet', view: moved(decoTris(items, () => 0, -0.08, 0.2), foldF), print: moved(decoTris(items, () => 0, 0, 0.2), (x, y, z) => [hw - y, x, z]), anim: { local: f => moved(decoTris(items, () => 0, -0.08, 0.2), foldAt(f)), bed: sheetBed, fold: true } });
+      decoNote = solid ? 'Raised on top of the wings and printed as part of the plane.' : 'Flush in the top of the wings, one layer deep, as its own file: give it a second colour in your slicer.';
     }
     const gsm = mass / (sp.A / 1e6), warn = [];
     if (sm < 0.02) warn.push('Balance point is too far back: it will flutter or flip. Thicken or lengthen the nose pad, or add a paper clip (about ' + needClip.toFixed(1) + ' g).');
     else if (sm > 0.4) warn.push('Very nose-heavy: it will dive like a dart. Reduce the nose pad or bend the back edge up more.');
     if (p.flapUp < 2 && sm > 0.05) warn.push('With the back edge flat it has no lift trim and will dive. Bend the back edge up a few degrees.');
-    if (t > 0.65) warn.push('Thick sheet: stiff and heavy. 0.4 mm (two layers) folds best.');
+    if (t > 0.65 && !solid) warn.push('Thick sheet: stiff and heavy. 0.4 mm (two layers) folds best.');
+    if (solid && p.notch > 0.5) warn.push('Printed standing on its back edge, a tail notch leaves the middle hanging in the air. Set Tail notch to 0, or use supports.');
     return {
       parts, mass, aero, warn, decoNote, needClip, marks: { cg: [xcg, 0, -k - 4], np: [xnp, 0, -k - 4] },
       facts: [['Weight', mass.toFixed(1) + ' g'], ['Sheet weight (paper is 80)', gsm.toFixed(0) + ' g/m²'], ['Balance', (100 * (xcg - pf.xle) / pf.mac).toFixed(0) + '% of wing chord'], ['Safety margin', (100 * sm).toFixed(0) + '%']],
-      note: 'One flat sheet, smooth side down. Fold along the thin lines: centre first, then the wings, then tip the back edge up.'
+      note: solid ? 'Prints in its finished shape, standing on its back edge with the nose up. No folding and no supports, but it is tall and thin: use a brim and print slowly.' : 'One flat sheet, smooth side down. Fold along the thin lines: centre first, then the wings, then tip the back edge up.'
+    };
+  }
+
+  /* =====================================================================================
+     CRAFT 5 — FLYING TUBE (a short ring wing thrown like a football, weighted at the front rim)
+     ===================================================================================== */
+  function buildTube(p, mat) {
+    const rho = MATS[mat].rho / 1000, R = p.D / 2, Ln = p.len, w = p.wall, rt = Math.max(p.rimT, w + 0.2), zr = clamp(p.rimLen / 100 * Ln, rt, Ln * 0.6);
+    const P = [[R - rt * 0.75, 0], [R - rt * 0.25, 0], [R, rt * 0.5], [R, Ln], [R - w, Ln], [R - w, zr + (rt - w) * 0.8], [R - rt, zr], [R - rt, rt * 0.5]];
+    const props = revProps(P), mass = props.V * rho, Izz = props.I * rho, cz = props.cz, print = revolve(P, 96), toView = (x, y, z) => [z, y, -x], view = moved(print, toView);
+    const AR = p.D / Ln, CLa = 1.7 * liftSlope(AR);
+    const aero = { kind: 'tube', axial: true, S: p.D * Ln / 1e6, D: Ln / 1000, diam: p.D / 1000, m: mass / 1000, I: Izz / 1e9, CL0: 0, CLa, CD0: 0.05 + 0.5 * rt / p.D, K: 1 / (PI * 0.9 * 2 * AR), CMa: CLa * (cz - 0.25 * Ln) / Ln, CM0: 0, clMax: 0.9, bal: cz / Ln };
+    const warn = [];
+    if (cz / Ln > 0.36) warn.push('Balance point is too far back: it will veer off to one side. Make the front rim thicker or longer.');
+    if (mass < 7) warn.push('Very light: it will slow down within a few metres.');
+    if (w > 0.9) warn.push('A thick wall puts weight at the back. Keep the wall thin and the rim heavy.');
+    return {
+      parts: [{ name: 'Tube', color: [0.2, 0.52, 0.72], print, view, anim: { local: () => view, bed: (x, y, z) => [-z, y, x] } }], mass, aero, warn, decoNote: '',
+      facts: [['Weight', mass.toFixed(1) + ' g'], ['Across', p.D.toFixed(0) + ' mm'], ['Long', Ln.toFixed(0) + ' mm'], ['Balance point', Math.round(100 * cz / Ln) + '% back from the front']],
+      note: 'Prints standing on its thick rim, no supports. The thin wall is a single line of plastic: print it slowly.'
     };
   }
 
   function build(craft, p, mat, deco) {
+    if (craft === 'tube') return buildTube(p, mat);
     return craft === 'disc' ? buildDisc(p, mat, deco) : craft === 'ring' ? buildRing(p, mat, deco) : craft === 'plane' ? buildPlane(p, mat, deco) : buildPaper(p, mat, deco);
   }
   const api = { hasDeco, glyphs, MATS, build, layout, stl, check, bbox, volume, moved, revolve, plate, sheetMesh, discProfile, ringProfile, liftSlope };
@@ -984,6 +1110,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 
   /* ---------- spinning flight: the spin axis is steered by the tipping moment (precession) ---------- */
   function simSpin(c, th) {
+    if (c.axial) return simTube(c, th);
     const dt = 0.004, D = c.D, S = c.S, m = c.m, I = c.I, e = rad(th.el), a = rad(th.el + th.nose), b = rad(th.bank);
     let x = [0, 0, th.h], v = [th.V * Math.cos(e), 0, th.V * Math.sin(e)], n = [-Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)];
     let w = -2 * PI * (th.rps || autoSpin(th.V, D)), t = 0, al = 0, step = 0; const path = [[0, 0, th.h, deg(Math.asin(clamp(n[1], -1, 1)))]];
@@ -1003,6 +1130,26 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const at = path[Math.floor(path.length * 0.7)], lean70 = Math.abs(at[3]), dist = x[0], side = x[1];
     const good = lean70 < 28 && Math.abs(side) < 0.3 * Math.max(dist, 1) && dist > 1.3 * ballistic(th) && t > 1.2;
     return { dist, side, time: t, lean: path[path.length - 1][3], lean70, good, path, vEnd: Math.hypot(v[0], v[1], v[2]) };
+  }
+
+  /* ---------- flying tube: spins about its own length like a thrown football; the ring is the wing ---------- */
+  function simTube(c, th) {
+    const dt = 0.004, S = c.S, m = c.m, I = c.I, e = rad(th.el), a = rad(th.el + th.nose + 0.35 * th.bank);
+    let x = [0, 0, th.h], v = [th.V * Math.cos(e), 0, th.V * Math.sin(e)], n = [Math.cos(a), 0, Math.sin(a)], w = 2 * PI * (th.rps || 12), t = 0, al = 0, step = 0; const path = [[0, 0, th.h, 0]];
+    while (x[2] > 0 && t < 20) {
+      const u = [v[0] + th.wind, v[1], v[2]], U = Math.hypot(u[0], u[1], u[2]) || 1e-6, uh = [u[0] / U, u[1] / U, u[2] / U], dn = n[0] * uh[0] + n[1] * uh[1] + n[2] * uh[2];
+      al = Math.acos(clamp(dn, -1, 1));
+      let ld = [n[0] - uh[0] * dn, n[1] - uh[1] * dn, n[2] - uh[2] * dn]; const ll = Math.hypot(ld[0], ld[1], ld[2]) || 1e-9; ld = [ld[0] / ll, ld[1] / ll, ld[2] / ll];
+      const CL = Math.min(c.CLa * al, c.clMax) * (al > 1 ? Math.max(0, 1.6 - al) : 1), CD = c.CD0 + c.K * CL * CL + 1.2 * Math.max(0, al - 0.35), q = 0.5 * RHO * U * U * S;
+      const F = [q * (CL * ld[0] - CD * uh[0]), q * (CL * ld[1] - CD * uh[1]), q * (CL * ld[2] - CD * uh[2]) - G * m];
+      let ax = [uh[1] * n[2] - uh[2] * n[1], uh[2] * n[0] - uh[0] * n[2], uh[0] * n[1] - uh[1] * n[0]]; const al2 = Math.hypot(ax[0], ax[1], ax[2]) || 1e-9, tm = q * c.D * c.CMa * Math.min(al, 0.4) / al2, k = dt / (I * w);
+      n = [n[0] + k * ax[0] * tm, n[1] + k * ax[1] * tm, n[2] + k * ax[2] * tm]; const nl = Math.hypot(n[0], n[1], n[2]); n = [n[0] / nl, n[1] / nl, n[2] / nl];
+      v = [v[0] + dt * F[0] / m, v[1] + dt * F[1] / m, v[2] + dt * F[2] / m]; x = [x[0] + dt * v[0], x[1] + dt * v[1], x[2] + dt * v[2]]; t += dt; w *= 1 - dt * 0.1;
+      if (++step % 8 === 0) path.push([x[0], x[1], Math.max(0, x[2]), deg(al)]);
+    }
+    path.push([x[0], x[1], 0, deg(al)]);
+    const dist = x[0], side = x[1], good = dist > 1.6 * ballistic(th) && Math.abs(side) < 0.3 * Math.max(dist, 1) && al < 0.7 && t > 1;
+    return { dist, side, time: t, lean: deg(al), lean70: deg(al), good, path, vEnd: Math.hypot(v[0], v[1], v[2]) };
   }
 
   /* ---------- glider flight: pitch and glide in the vertical plane ---------- */
@@ -1052,10 +1199,11 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   /* ---------- the average throw, and the ordinary throws around it ---------- */
   const AVG = {
     disc: { V: 14, el: 10, bank: 0, nose: 2, rps: 0, wind: 0, h: 1.4 }, ring: { V: 16, el: 9, bank: 0, nose: 0, rps: 0, wind: 0, h: 1.4 },
+    tube: { V: 13, el: 6, bank: 0, nose: 3, rps: 0, wind: 0, h: 1.5 },
     plane: { V: 11, el: 5, pitch: 0, wind: 0, h: 1.6 }, paper: { V: 9, el: 8, pitch: 0, wind: 0, h: 1.6 }
   };
   function analyse(craft, model, th) {
-    const spin = craft === 'disc' || craft === 'ring', c = spin ? spinCoefs(model.aero) : model.aero, run = t => spin ? simSpin(c, t) : simPlane(c, t);
+    const spin = craft === 'disc' || craft === 'ring' || craft === 'tube', c = spin ? spinCoefs(model.aero) : model.aero, run = t => spin ? simSpin(c, t) : simPlane(c, t);
     const nom = run(th), spread = [];
     for (const fv of [0.82, 1, 1.18]) for (const de of [-5, 0, 5]) for (const dx of spin ? [-8, 0, 8] : [-4, 0, 4]) {
       const t2 = Object.assign({}, th, { V: th.V * fv, el: th.el + de }); if (spin) t2.bank = th.bank + dx; else t2.pitch = (th.pitch || 0) + dx;
@@ -1064,6 +1212,13 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const ds = spread.map(s => s.dist).sort((a, b) => a - b), score = spread.filter(s => s.good).length / spread.length;
     const label = score >= 0.7 ? 'Should fly well' : score >= 0.4 ? 'Should fly, a bit fussy' : score >= 0.15 ? 'Might fly with a careful throw' : 'Unlikely to fly';
     const tone = score >= 0.7 ? 'good' : score >= 0.4 ? 'ok' : score >= 0.15 ? 'amber' : 'bad', why = [], facts = [];
+    if (craft === 'tube') {
+      facts.push(['Spin', (th.rps || 12).toFixed(0) + ' turns a second'], ['Drifts sideways', Math.abs(nom.side).toFixed(1) + ' m'], ['Flight time', nom.time.toFixed(1) + ' s'], ['Lands at', (nom.vEnd * 3.6).toFixed(0) + ' km/h']);
+      if (c.bal > 0.36) why.push('Lift acts about a quarter of the way back. With the balance point behind that, the spin turns the push into a steady sideways veer.');
+      else if (Math.abs(nom.side) > 0.2 * nom.dist) why.push('It drifts ' + (nom.side > 0 ? 'left' : 'right') + ' as it slows. More spin or a heavier front rim holds it straighter.');
+      if (nom.dist < 1.3 * ballistic(th)) why.push('It is not gliding much further than a thrown ball would: try a wider tube or a harder, flatter throw.');
+      return { nom, spread, score, label, tone, dist: nom.dist, lo: ds[5], hi: ds[21], facts, why, c };
+    }
     if (spin) {
       const U = th.V, al0 = rad(th.nose), q = 0.5 * RHO * U * U * c.S, lift = q * (c.CL0 + c.CLa * al0), Mt = q * c.D * (c.CM0 + c.CMa * al0), w = 2 * PI * (th.rps || autoSpin(th.V, c.D));
       facts.push(['Lift at release', (lift / (c.m * G)).toFixed(2) + ' × its weight'], ['Spin', (w / (2 * PI)).toFixed(1) + ' turns a second'], ['Tips over at', Math.abs(deg(Mt / (c.I * w))).toFixed(0) + '° a second'], ['Flight time', nom.time.toFixed(1) + ' s']);
@@ -1092,19 +1247,20 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 <script>
 (function () {
   'use strict';
-  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-04', KEY = 'curiosity.ffo.v1';
-  const $ = id => document.getElementById(id), order = ['disc', 'ring', 'plane', 'paper'];
+  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-05', KEY = 'curiosity.ffo.v1';
+  const $ = id => document.getElementById(id), order = ['disc', 'ring', 'plane', 'paper', 'tube'], isSpin = c => c === 'disc' || c === 'ring' || c === 'tube';
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const ICON = {
     disc: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="17" cy="17" rx="14" ry="6"/><path d="M3 17v3c0 3.3 6.3 6 14 6s14-2.700 14-6v-3"/></svg>',
     ring: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="17" cy="17" rx="14" ry="7"/><ellipse cx="17" cy="17" rx="9.500" ry="4"/></svg>',
     plane: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M17 3v28M3 15l14-4 14 4-14 1zM11 28l6-2 6 2"/></svg>',
+    tube: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="10" cy="17" rx="5" ry="11"/><path d="M10 6h13M10 28h13"/><path d="M23 6c2.8 0 5 4.9 5 11s-2.2 11-5 11"/></svg>',
     paper: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 15 31 5 19 30l-4-10z"/><path d="M15 20 31 5"/></svg>'
   };
 
   /* ---------------- state ---------------- */
   function fresh() {
-    const st = { v: 1, craft: 'disc', mat: 'pla', bed: 260, hand: 'R', p: {}, th: {}, style: {}, deco: {}, spin: { disc: 1, ring: 1 } };
+    const st = { v: 1, craft: 'disc', mat: 'pla', bed: 260, hand: 'R', p: {}, th: {}, style: {}, deco: {}, col: {}, spin: { disc: 1, ring: 1, tube: 1 } };
     for (const c of order) { const k = Object.keys(C[c].styles)[0]; st.p[c] = DF.styleParams(c, k); st.style[c] = k; st.deco[c] = DF.DECO(); st.th[c] = Object.assign({}, S.AVG[c]); }
     st.p.plane.noseW = 0; st.p.plane.noseW = +E.build('plane', st.p.plane, 'pla').needNose.toFixed(1);
     return st;
@@ -1113,12 +1269,14 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const st = fresh(); if (!o || typeof o !== 'object') return st;
     if (order.includes(o.craft)) st.craft = o.craft; if (E.MATS[o.mat]) st.mat = o.mat; if (o.bed >= 150 && o.bed <= 400) st.bed = +o.bed; if (o.hand === 'L') st.hand = 'L';
     for (const c of order) {
-      for (const s of C[c].sliders) { const v = o.p && o.p[c] && +o.p[c][s.k]; if (isFinite(v)) st.p[c][s.k] = Math.min(s.max, Math.max(s.min, v)); }
+      for (const s of C[c].sliders) { const v = o.p && o.p[c] && +o.p[c][s.k]; if (o.p && o.p[c] && o.p[c][s.k] != null && isFinite(v)) st.p[c][s.k] = Math.min(s.max, Math.max(s.min, v)); }
+      for (const m of C[c].modes || []) { const v = o.p && o.p[c] && +o.p[c][m.k]; if (m.opts.some(q => q[0] === v)) st.p[c][m.k] = v; }
+      const oc = o.col && o.col[c]; if (oc && typeof oc === 'object') { st.col[c] = {}; for (const k in oc) if (/^#[0-9a-f]{6}$/i.test(oc[k]) && k.length < 12) st.col[c][k] = oc[k]; }
       for (const k in st.th[c]) { const v = o.th && o.th[c] && +o.th[c][k]; if (isFinite(v)) st.th[c][k] = v; }
-      const d = o.deco && o.deco[c]; if (d && typeof d === 'object') { st.deco[c].text = String(d.text || '').slice(0, 28); for (const k of ['size', 'pos', 'ssize']) if (isFinite(+d[k])) st.deco[c][k] = +d[k]; if (DF.SHAPES.some(s => s[0] === d.shape)) st.deco[c].shape = d.shape; }
+      const d = o.deco && o.deco[c]; if (d && typeof d === 'object') { st.deco[c].text = String(d.text || '').slice(0, 28); for (const k of ['size', 'pos', 'ssize', 'wrep', 'srep']) if (isFinite(+d[k])) st.deco[c][k] = +d[k]; if (DF.SHAPES.some(s => s[0] === d.shape)) st.deco[c].shape = d.shape; }
       if (o.style && C[c].styles[o.style[c]]) st.style[c] = o.style[c]; else if (o.style && o.style[c] === '') st.style[c] = '';
     }
-    for (const c of ['disc', 'ring']) { const v = o.spin && +o.spin[c]; if (v >= 0.5 && v <= 1.6) st.spin[c] = v; }
+    for (const c of ['disc', 'ring', 'tube']) { const v = o.spin && +o.spin[c]; if (v >= 0.5 && v <= 1.6) st.spin[c] = v; }
     return st;
   }
   let st = fresh(), model = null, an = null, view = 'model', tab = 'design', undo = [], redo = [], last = '';
@@ -1302,7 +1460,9 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     SC.key = key; render(); loop();
   }
 
+  const kindKey = () => st.craft === 'paper' && P().solid === 1 ? 'paperSolid' : st.craft;
   const BPCAP = {
+    tube: ['Printed standing on its heavy rim', 'Lift it off and tip it on its side', '', '', 'Ready to throw'], paperSolid: ['Printed standing on its back edge, nose up', 'Lift it off and tip it level', '', '', 'Ready to fly: nothing to fold'],
     disc: ['Printed on the bed', 'Lift it off and turn it over', '', '', 'Ready to throw'], ring: ['Printed flat side down', 'Lift it off the bed', '', '', 'Ready to throw'],
     plane: ['Three flat parts on the bed', 'Stand the body up and line up the wing and tail', 'Slide the wing and tail through their slots', 'Fold the wing tips up', 'Ready to fly'],
     paper: ['One flat sheet on the bed', 'Lift it off and turn it over: the smooth side is the top', '', 'Fold the body, then the wings and back edges', 'Ready to fly']
@@ -1336,7 +1496,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       const M = V3.m4(R, [p.tb[0] + (tf[0] - p.tb[0]) * a, p.tb[1] + (tf[1] - p.tb[1]) * a, p.tb[2] + (tf[2] - p.tb[2]) * a + lift * Math.sin(Math.PI * a)]);
       R3.offset(true); R3.draw(p.fill, M); R3.offset(false); R3.draw(p.edge, M, [0.9, 0.96, 1, 1]);
     }
-    const ph = t < 0.02 ? 0 : a < 1 ? 1 : s < 1 ? 2 : f < 1 ? 3 : 4, cap = BPCAP[st.craft]; $('cap').textContent = cap[ph] || cap[1];
+    const ph = t < 0.02 ? 0 : a < 1 ? 1 : s < 1 ? 2 : f < 1 ? 3 : 4, cap = BPCAP[kindKey()]; $('cap').textContent = cap[ph] || cap[1];
     if (document.activeElement !== $('scrub')) $('scrub').value = Math.round(t * 1000);
     $('play').textContent = bp.playing ? '❚❚' : '▶';
   }
@@ -1375,7 +1535,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   function drawFlight() {
     const cv = $('fl'), dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H || !an) return;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    const spin = st.craft === 'disc' || st.craft === 'ring', flip = st.hand === 'L' ? -1 : 1, all = an.spread.map(s => s.path).concat([an.nom.path]);
+    const spin = isSpin(st.craft), flip = st.hand === 'L' && st.craft !== 'tube' ? -1 : 1, all = an.spread.map(s => s.path).concat([an.nom.path]);
     let xm = 8, zm = 2.5, ym = 2; for (const p of all) for (const q of p) { if (q[0] > xm) xm = q[0]; if (q[2] > zm) zm = q[2]; if (Math.abs(q[1]) > ym) ym = Math.abs(q[1]); }
     xm *= 1.06; zm *= 1.12; ym *= 1.15;
     const L = 34, Rr = 12, top = 64, sideH = (H - top - 24) * (spin ? 0.6 : 1) - 8, gy = top + sideH, sx = (W - L - Rr) / xm, sz = Math.min(sideH / zm, sx * 4), X = x => L + x * sx, Z = z => gy - z * sz;
@@ -1417,7 +1577,8 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   function compute() {
     const c = st.craft; model = E.build(c, P(), st.mat, st.deco[c]);
     if (model.fix) { Object.assign(P(), model.fix); for (const k in model.fix) syncSlider(k); }
-    const th = Object.assign({}, TH()); if (c === 'disc' || c === 'ring') th.rps = S.autoSpin(th.V, model.aero.D) * st.spin[c];
+    const th = Object.assign({}, TH()); if (c === 'tube') th.rps = 12 * st.spin[c]; else if (isSpin(c)) th.rps = S.autoSpin(th.V, model.aero.D) * st.spin[c];
+    for (const p of model.parts) { const hx = st.col[c] && st.col[c][p.name]; if (hx) p.color = [parseInt(hx.slice(1, 3), 16) / 255, parseInt(hx.slice(3, 5), 16) / 255, parseInt(hx.slice(5, 7), 16) / 255]; }
     an = S.analyse(c, model, th);
   }
   function show() {
@@ -1452,11 +1613,12 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   function sliderHTML(s, v, id, mx) { return '<div class="ctl"><label for="' + id + '">' + esc(s.label) + '</label><output id="' + id + '-o">' + esc(fmt(s, v)) + '</output><input type="range" id="' + id + '" min="' + s.min + '" max="' + mx + '" step="' + s.step + '" value="' + v + '" style="' + track(s, mx) + '">' + (s.help ? '<small>' + esc(s.help) + '</small>' : '') + '</div>'; }
   function syncSlider(k) { const s = C[st.craft].sliders.find(x => x.k === k), el = $('s-' + k); if (s && el) { el.value = P()[k]; $('s-' + k + '-o').textContent = fmt(s, P()[k]); } }
   function renderCrafts() { $('crafts').innerHTML = order.map(c => '<button data-craft="' + c + '" aria-pressed="' + (c === st.craft) + '">' + ICON[c] + '<span><b>' + esc(C[c].name) + '</b><small>' + esc(C[c].sub) + '</small></span></button>').join(''); }
-  function renderStyles() { const ss = C[st.craft].styles; $('styles').innerHTML = Object.keys(ss).map(k => '<button class="chip" data-style="' + k + '" aria-pressed="' + (st.style[st.craft] === k) + '">' + esc(ss[k].name) + '</button>').join(''); }
-  const LEAD = { disc: 'A disc flies on spin. The rim and where the weight sits decide whether it stays level.', ring: 'A ring is all wing and almost no drag. The small rim lip is what balances it.', plane: 'Three flat prints: body, wing and tail. Weight and balance matter more than looks.', paper: 'A single thin sheet that folds like paper. It is heavier than paper, so it flies faster.' };
+  function renderStyles() { const ss = C[st.craft].styles; $('styles').innerHTML = Object.keys(ss).filter(k => !ss[k].gal).map(k => '<button class="chip" data-style="' + k + '" aria-pressed="' + (st.style[st.craft] === k) + '">' + esc(ss[k].name) + '</button>').join(''); }
+  const LEAD = { tube: 'A short ring wing with a heavy front rim. Thrown with a spiral, it glides much further than it looks like it should.', disc: 'A disc flies on spin. The rim and where the weight sits decide whether it stays level.', ring: 'A ring is all wing and almost no drag. The small rim lip is what balances it.', plane: 'Three flat prints: body, wing and tail. Weight and balance matter more than looks.', paper: 'A single thin sheet that folds like paper. It is heavier than paper, so it flies faster.' };
   function renderSliders() {
     const p = P(); $('shapeLead').textContent = LEAD[st.craft];
-    $('sliders').innerHTML = C[st.craft].sliders.map(s => { const mx = maxOf(s); if (p[s.k] > mx) p[s.k] = mx; return sliderHTML(s, p[s.k], 's-' + s.k, mx); }).join('');
+    const modes = (C[st.craft].modes || []).map(m => '<div class="mode"><span>' + esc(m.label) + '</span><div class="seg">' + m.opts.map(q => '<button class="chip" data-mode="' + m.k + '" data-val="' + q[0] + '" aria-pressed="' + (p[m.k] === q[0]) + '">' + esc(q[1]) + '</button>').join('') + '</div></div>').join('');
+    $('sliders').innerHTML = modes + C[st.craft].sliders.filter(s => !s.when || s.when(p)).map(s => { const mx = maxOf(s); if (p[s.k] > mx) p[s.k] = mx; return sliderHTML(s, p[s.k], 's-' + s.k, mx); }).join('');
   }
   /* gallery: each button carries a small picture drawn from the real model */
   function thumb(cv, parts, spin) {
@@ -1482,8 +1644,10 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   }
   function galleryModel(g) { return E.build(g.craft, DF.styleParams(g.craft, g.style), 'pla'); }
   function markGallery() { document.querySelectorAll('[data-gal]').forEach((b, i) => { const g = DF.GALLERY[i]; b.setAttribute('aria-pressed', g.craft === st.craft && st.style[g.craft] === g.style); }); }
+  let rsT = 0; function renderSlidersSoon() { clearTimeout(rsT); rsT = setTimeout(() => { if (document.activeElement && document.activeElement.type === 'range') return renderSlidersSoon(); renderSliders(); }, 400); }
   function renderGallery() {
-    $('gal').innerHTML = DF.GALLERY.map((g, i) => '<button data-gal="' + i + '" title="' + esc(g.line) + '"><canvas width="224" height="168" role="img" aria-label="Picture of ' + esc(g.name) + '"></canvas><em>' + esc(C[g.craft].name) + '</em><b>' + esc(g.name) + '</b></button>').join('');
+    const card = (g, i) => '<button data-gal="' + i + '" title="' + esc(g.line) + '"><canvas width="224" height="168" role="img" aria-label="Picture of ' + esc(g.name) + '"></canvas><em>' + esc(C[g.craft].name) + '</em><b>' + esc(g.name) + '</b></button>';
+    $('gal').innerHTML = [['', 'Ready to print'], ['nature', 'From nature and history'], ['new', 'Innovative flying · experimental']].map(gr => '<h3>' + gr[1] + '</h3><div class="gal">' + DF.GALLERY.map((g, i) => (g.group || '') === gr[0] ? card(g, i) : '').join('') + '</div>').join('');
     const cvs = $('gal').querySelectorAll('canvas');
     DF.GALLERY.forEach((g, i) => setTimeout(() => { try { thumb(cvs[i], galleryModel(g).parts, g.craft === 'disc' || g.craft === 'ring'); } catch (e) { } }, 60 + i * 40));
   }
@@ -1497,17 +1661,18 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   const kmh = v => (v * 3.6).toFixed(0) + ' km/h';
   const tfmt = (s, v) => s.k === 'V' || s.k === 'wind' ? kmh(v) : fmt(s, v);
   function renderThrow() {
-    const spin = st.craft === 'disc' || st.craft === 'ring', t = TH(), keys = spin ? ['V', 'el', 'bank', 'wind', 'h'] : ['V', 'el', 'wind', 'h'];
+    const spin = isSpin(st.craft), tube = st.craft === 'tube', t = TH(), keys = spin && !tube ? ['V', 'el', 'bank', 'wind', 'h'] : ['V', 'el', 'wind', 'h'];
     let h = '<div class="card"><h2>The throw</h2><p>The estimate uses an average throw. Change it here to see what a harder, flatter or tilted throw does.</p>';
     h += keys.map(k => sliderHTML(TS[k], t[k], 't-' + k, TS[k].max)).join('');
-    if (spin) h += '<div class="row"><label for="spinSel">Spin</label><select id="spinSel"><option value="0.7">Lazy</option><option value="1">Normal</option><option value="1.35">Snappy</option></select><label for="handSel">Hand</label><select id="handSel"><option value="R">Right</option><option value="L">Left</option></select></div>';
+    if (spin) h += '<div class="row"><label for="spinSel">Spin</label><select id="spinSel"><option value="0.7">Lazy</option><option value="1">Normal</option><option value="1.35">Snappy</option></select>' + (tube ? '' : '<label for="handSel">Hand</label><select id="handSel"><option value="R">Right</option><option value="L">Left</option></select>') + '</div>';
     h += '<div class="row"><button class="btn go" id="avgBtn">Back to the average throw</button></div></div>';
     h += '<div class="card"><h2>How to throw it</h2><ol class="steps">' + HOW[st.craft].map(s => '<li>' + s + '</li>').join('') + '</ol></div>';
     $('tab-throw').innerHTML = h;
     keys.forEach(k => { $('t-' + k + '-o').textContent = tfmt(TS[k], t[k]); });
-    if (spin) { $('spinSel').value = String(st.spin[st.craft]); $('handSel').value = st.hand; }
+    if (spin) { $('spinSel').value = String(st.spin[st.craft]); if (!tube) $('handSel').value = st.hand; }
   }
   const HOW = {
+    tube: ['Hold it with the heavy rim forward, fingers around the back edge.', 'Throw it like a football or a dart, rolling it off your fingers so it spins about its own length.', 'Spin matters more than power. A wobbly throw falls short; a clean spiral glides.', 'Throw it in open space, away from people. It is light, but it is hard plastic.'],
     disc: ['Grip the rim with your thumb on top and fingers curled underneath.', 'Throw backhand, level, and snap the wrist at the end. Spin matters more than power.', 'If it rolls over to one side every time, tilt that edge down a little as you let go.', 'Throw in an open space, away from people, roads and windows. Printed plastic is hard.'],
     ring: ['Hold it like a disc and throw it flat and level, about chest height.', 'Start gently. A balanced ring carries a long way, so give it plenty of open space.', 'Right-handed backhand: if it curves right the lip is too tall, so sand a little off. If it curves left the lip is too short.', 'Never throw it at anyone who is not ready to catch it.'],
     plane: ['Hold the body under the wing, level, nose pointing slightly down.', 'Push it forward smoothly at about walking-to-jogging pace. Do not hurl it.', 'If it swoops up and stalls, add nose weight or throw more gently. If it dives, take weight off.', 'If it turns one way, twist the trailing edge of the opposite wing tip down a touch.'],
@@ -1517,27 +1682,35 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const c = st.craft, lay = E.layout(model.parts, st.bed), chk = model.parts.map(p => E.check(p.print)), ok = chk.every(x => x.ok), tris = chk.reduce((s, x) => s + x.tris, 0);
     let h = '<div class="card"><h2>Printer and plastic</h2><div class="row"><label for="matSel">Plastic</label><select id="matSel">' + Object.keys(E.MATS).map(k => '<option value="' + k + '"' + (k === st.mat ? ' selected' : '') + '>' + esc(E.MATS[k].name) + '</option>').join('') + '</select><label for="bedIn">Bed</label><input type="number" id="bedIn" min="150" max="400" step="5" value="' + st.bed + '"><span>mm square</span></div>';
     h += '<ul class="chk"><li>Fits the bed <b class="' + (lay.fits ? 'y">yes' : 'n">no') + ' · ' + lay.w.toFixed(0) + ' × ' + lay.d.toFixed(0) + ' mm</b></li><li>Watertight mesh <b class="' + (ok ? 'y">yes' : 'n">no') + ' · ' + tris.toLocaleString('en-AU') + ' triangles</b></li><li>Parts <b>' + model.parts.map(p => esc(p.name)).join(', ') + '</b></li><li>Weight <b>' + model.mass.toFixed(1) + ' g</b></li></ul><p class="key" style="margin-top:8px">' + esc(model.note) + '</p></div>';
-    h += '<div class="card"><h2>Print settings</h2><table class="t">' + SET[c].map(r => '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>').join('') + '</table></div>';
-    h += '<div class="card"><h2>Put it together</h2><ol class="steps">' + BUILDSTEPS[c].map(s => '<li>' + s + '</li>').join('') + '</ol></div>';
+    h += '<div class="card"><h2>Print settings</h2><table class="t">' + SET[kindKey()].map(r => '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>').join('') + '</table></div>';
+    h += '<div class="card"><h2>Put it together</h2><ol class="steps">' + BUILDSTEPS[kindKey()].map(s => '<li>' + s + '</li>').join('') + '</ol></div>';
     $('tab-make').innerHTML = h;
   }
   const SET = {
+    tube: [['Layers', '0.2 mm'], ['Walls', 'The thin wall is one line of plastic: 1 wall, or vase mode above the rim'], ['Infill', '100% in the rim'], ['Supports', 'None. Heavy rim on the bed'], ['Plastic', 'PLA is stiff and light. PETG survives more landings']],
+    paperSolid: [['Layers', '0.2 mm'], ['Walls', '1. The wings are a single line of plastic'], ['Brim', 'Yes, 5 mm or more: it stands on a thin edge'], ['Speed', 'Slow, especially near the top where it gets wobbly'], ['Supports', 'None, as long as Tail notch is 0'], ['Plastic', 'PLA for stiffness']],
     disc: [['Layers', '0.2 mm, or 0.12 mm for a smoother top'], ['Walls', '3'], ['Infill', '100%. It is thin, so it is nearly all walls anyway'], ['Supports', 'None when the dome is 0. It prints upside down, top on the bed'], ['Plastic', 'PETG takes knocks better than PLA']],
     ring: [['Layers', '0.12 mm for a clean lip'], ['Walls', '3'], ['Infill', '100%'], ['Supports', 'None. Flat side on the bed'], ['Plastic', 'PLA is stiff and flies true. PETG survives more landings']],
     plane: [['Layers', '0.2 mm, first layer slow'], ['Walls', '2'], ['Infill', '100%. The parts are thin'], ['Supports', 'None. All three parts lie flat'], ['Plastic', 'Light foaming PLA roughly halves the weight and flies much slower']],
     paper: [['Layers', '0.2 mm. The fold lines are exactly one layer'], ['First layer', 'Slow and well stuck. The whole plane is only two layers'], ['Infill', '100%, lines running along the length'], ['Supports', 'None'], ['Plastic', 'PLA folds once and holds. PETG folds more times before it tires']]
   };
   const BUILDSTEPS = {
+    tube: ['Let the bed cool, then lift it off by the rim.', 'Check the thin back edge is round. Warm it and nudge it if it has gone oval.', 'Throw it. If it veers to one side, thicken the front rim a little and print again.'],
+    paperSolid: ['Let it cool fully before you touch it: the wings are thin and still soft when warm.', 'Peel the brim off carefully and sand the back edge smooth.', 'Throw it. To trim, warm the back edge with a hair dryer and bend it up or down a touch.'],
     disc: ['Peel it off once the bed has cooled so the top stays flat.', 'Rub the rim with fine sandpaper so it is kind to hands.', 'Throw it. If it always rolls the same way, try the next size up in rim depth.'],
     ring: ['Print flat side down. Check the lip is even all the way round.', 'Throw it gently and watch which way it curves.', 'Sand the lip a little at a time to trim it. You can take it off but not put it back.'],
     plane: ['Slide the wing through the front slot until it is centred. The smooth bed side faces down.', 'Slide the tail through the back slot.', 'Fold both wing tips up along the printed lines. Warm the line with a hair dryer first so it bends rather than snaps.', 'Press the nose weight on. Balance the plane on a fingertip under the wing: it should sit level at the terracotta marker.', 'When it glides well, lock the wing and tail with a drop of glue.'],
     paper: ['Lay it smooth side down. That side becomes the top of the wings.', 'Fold the centre line so the thick nose pads end up on the outside.', 'Fold each wing out flat along its line, then lift the tips a little so it makes a shallow Y.', 'Tip the back edges up. Add a paper clip to the nose if the tool asks for one.']
   };
   const SRC = '<h3>Where the figures come from</h3><ul><li><a href="https://research.engineering.ucdavis.edu/biosport/?p=87" target="_blank" rel="noopener">Hummel &amp; Hubbard, UC Davis</a>: frisbee flight equations and measured coefficients.</li><li><a href="https://icas.org/ICAS_ARCHIVE/ICAS2000/PAPERS/POSTERS/ICA0212P.PDF" target="_blank" rel="noopener">Potts &amp; Crowther</a>: wind tunnel tests of a spinning disc-wing.</li><li><a href="https://core.ac.uk/download/77595122.pdf" target="_blank" rel="noopener">Kamaruddin, Potts &amp; Crowther</a>: how rim and camber change a disc.</li><li><a href="https://patents.google.com/patent/US4560358" target="_blank" rel="noopener">Alan Adler, gliding ring patent</a>: the rim lip that balances a ring.</li><li><a href="https://web.mit.edu/16.unified/www/SPRING/systems/Lab_Notes/desrules.pdf" target="_blank" rel="noopener">MIT, basic aircraft design rules</a>: stability margin, tail sizes and the spiral rule.</li><li><a href="https://nar.org/?p=2840" target="_blank" rel="noopener">Kevin McKiou, glider trimming tips</a>: hand-launch glider practice.</li><li><a href="https://www.nsf.gov/news/scientists-experiment-paper-planes-study" target="_blank" rel="noopener">Ristroph and colleagues, NYU</a>: why paper planes need their weight forward.</li></ul>';
-  const TRUST = { disc: ['Rough guide', 'The lift, drag and tipping numbers are blended between a flat plate and a classic frisbee measured in wind tunnels. Your rim shape sits somewhere in between.'], ring: ['Fair for the trend', 'The front-to-back balance is solid maths. How much each 0.1 mm of lip changes it is a placeholder until a printed ring has been thrown.'], plane: ['Fair for pitch, blind to roll', 'Standard glider maths for balance, glide speed and the swoop after a hard throw. It does not model rolling or turning.'], paper: ['Rough guide', 'A folded sheet flexes and the folds never sit exactly. Treat the balance advice as the useful part.'] };
+  const TRUST = { tube: ['Rough guide', 'Ring-wing lift and gyroscope maths with an estimated drag figure. No tube from this tool has been thrown yet.'], disc: ['Rough guide', 'The lift, drag and tipping numbers are blended between a flat plate and a classic frisbee measured in wind tunnels. Your rim shape sits somewhere in between.'], ring: ['Fair for the trend', 'The front-to-back balance is solid maths. How much each 0.1 mm of lip changes it is a placeholder until a printed ring has been thrown.'], plane: ['Fair for pitch, blind to roll', 'Standard glider maths for balance, glide speed and the swoop after a hard throw. It does not model rolling or turning.'], paper: ['Rough guide', 'A folded sheet flexes and the folds never sit exactly. Treat the balance advice as the useful part.'] };
   function renderMaths() {
     const c = st.craft, a = model.aero, t = TH(), n = v => +v.toPrecision(3); let h = '<div class="card"><h2>The maths behind the estimate</h2>';
-    if (c === 'disc' || c === 'ring') {
+    if (c === 'tube') {
+      const k = an.c;
+      h += '<h3>A ring is a wing</h3><p>Tilt the tube a few degrees to the air and the whole ring lifts, roughly twice as hard as a flat wing of the same width.</p><div class="eq">lift number = <em>' + n(k.CLa) + '</em> × tilt (in radians) · drag number <em>' + n(k.CD0) + '</em></div>';
+      h += '<h3>Why the heavy front rim</h3><p>Lift acts about a quarter of the way back from the front. If the balance point sits there too, the lift does not try to turn the tube. If it sits behind, the spin turns that push into a sideways veer.</p><div class="eq">balance point <em>' + n(k.bal * 100) + '%</em> back · lift at about <em>25%</em> · spin <em>' + n(12 * st.spin.tube) + ' turns a second</em></div>';
+    } else if (c === 'disc' || c === 'ring') {
       const k = an.c, q = 0.5 * S.RHO * t.V * t.V * k.S, al = (t.nose || 0) * Math.PI / 180, CL = k.CL0 + k.CLa * al, w = 2 * Math.PI * S.autoSpin(t.V, k.D) * st.spin[c], M = q * k.D * (k.CM0 + k.CMa * al);
       h += '<h3>Lift</h3><p>The whole disc is a wing. Lift grows with the square of speed.</p><div class="eq">lift = ½ × 1.2 × <em>' + n(t.V) + '</em>² × <em>' + n(k.S * 1e4) + ' cm²</em> × <em>' + n(CL) + '</em> = <em>' + n(q * CL) + ' N</em> &nbsp;(weight ' + n(k.m * S.G) + ' N)</div>';
       h += '<h3>Drag</h3><div class="eq">drag number = <em>' + n(k.CD0) + '</em> + <em>' + n(k.K) + '</em> × lift number²</div>';
@@ -1554,6 +1727,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     h += '<h3>How far to trust it</h3><table class="t"><tr><th>' + TRUST[c][0] + '</th><td>' + TRUST[c][1] + '</td></tr><tr><th>Rating</th><td>27 ordinary throws around the one you set: slower and faster, higher and lower, tilted each way. A design scores well only if most of them fly.</td></tr></table>' + SRC + '</div>';
     $('tab-maths').innerHTML = h;
   }
+  const decoCard = $('dText').closest('.card');
   const DS = {
     size: { k: 'size', label: 'Letter height', min: 5, max: 30, step: 0.5, unit: 'mm', help: 'Shrinks by itself if the words run out of room.', risk: [] },
     pos: { k: 'pos', label: 'Words sit', min: 20, max: 90, step: 1, unit: '% out from the centre', help: '', risk: [] },
@@ -1564,6 +1738,11 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     $('dSl').innerHTML = sliderHTML(DS.size, d.size, 'd-size', DS.size.max) + (st.craft === 'disc' ? sliderHTML(DS.pos, d.pos, 'd-pos', DS.pos.max) : '');
     $('dShape').innerHTML = DF.SHAPES.map(s => '<option value="' + s[0] + '"' + (s[0] === d.shape ? ' selected' : '') + '>' + s[1] + '</option>').join('');
     $('dSl2').innerHTML = sliderHTML(DS.ssize, d.ssize, 'd-ssize', DS.ssize.max);
+    const round = st.craft === 'disc' || st.craft === 'ring', opt = (list, v) => list.map(q => '<option value="' + q[0] + '"' + (q[0] === v ? ' selected' : '') + '>' + q[1] + '</option>').join('');
+    if (!round) { d.wrep = Math.min(2, d.wrep); d.srep = Math.min(2, d.srep); }
+    $('dWrep').innerHTML = opt(round ? [[1, 'Once'], [2, 'Twice around'], [3, 'Three times around'], [4, 'Four times around']] : [[1, 'On the right wing'], [2, 'On both wings']], d.wrep);
+    $('dSrep').innerHTML = opt(round ? [[1, st.craft === 'disc' ? 'In the middle' : 'Once'], [2, 'Twice around'], [3, 'Three times around'], [4, 'Four times around'], [6, 'Six times around'], [8, 'Eight times around']] : [[1, 'On the left wing'], [2, 'On both wings']], d.srep);
+    decoCard.hidden = st.craft === 'tube';
   }
   function renderAll() { renderCrafts(); renderStyles(); renderSliders(); renderDeco(); renderThrow(); markGallery(); refresh(true); }
 
@@ -1572,12 +1751,13 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   $('crafts').addEventListener('click', e => { const b = e.target.closest('[data-craft]'); if (!b) return; st.craft = b.dataset.craft; renderAll(); commit(); });
   $('styles').addEventListener('click', e => { const b = e.target.closest('[data-style]'); if (!b) return; applyStyle(st.craft, b.dataset.style); renderStyles(); renderSliders(); markGallery(); refresh(true); commit(); });
   $('gal').addEventListener('click', e => { const b = e.target.closest('[data-gal]'); if (!b) return; const g = DF.GALLERY[+b.dataset.gal]; st.craft = g.craft; applyStyle(g.craft, g.style); renderAll(); commit(); });
-  $('sliders').addEventListener('input', e => { const k = e.target.id.slice(2), s = C[st.craft].sliders.find(x => x.k === k); if (!s) return; P()[k] = +e.target.value; $('s-' + k + '-o').textContent = fmt(s, P()[k]); if (st.style[st.craft]) { st.style[st.craft] = ''; renderStyles(); markGallery(); } refresh(); });
+  $('sliders').addEventListener('input', e => { const k = e.target.id.slice(2), s = C[st.craft].sliders.find(x => x.k === k); if (!s) return; P()[k] = +e.target.value; $('s-' + k + '-o').textContent = fmt(s, P()[k]); if (st.style[st.craft]) { st.style[st.craft] = ''; renderStyles(); markGallery(); } if (k === 'foil') renderSlidersSoon(); refresh(); });
   $('sliders').addEventListener('change', commit);
-  const decoCard = $('dText').closest('.card');
+  $('sliders').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; P()[b.dataset.mode] = +b.dataset.val; st.style[st.craft] = ''; renderStyles(); renderSliders(); markGallery(); refresh(true); commit(); });
+
   decoCard.addEventListener('input', e => {
     const d = st.deco[st.craft], id = e.target.id;
-    if (id === 'dText') d.text = e.target.value.slice(0, 28); else if (id === 'dShape') d.shape = e.target.value;
+    if (id === 'dText') d.text = e.target.value.slice(0, 28); else if (id === 'dShape') d.shape = e.target.value; else if (id === 'dWrep') d.wrep = +e.target.value; else if (id === 'dSrep') d.srep = +e.target.value;
     else if (id.slice(0, 2) === 'd-' && DS[id.slice(2)]) { const k = id.slice(2); d[k] = +e.target.value; $(id + '-o').textContent = fmt(DS[k], d[k]); } else return;
     refresh();
   });
@@ -1601,7 +1781,19 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     for (const t of ['design', 'make', 'throw', 'maths']) $('tab-' + t).hidden = t !== tab;
     if (tab === 'make') renderMake(); if (tab === 'maths') renderMaths(); if (tab === 'throw') { renderThrow(); if (view !== 'flight') setView('flight'); }
   });
-  function setView(v) { view = v; document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x.dataset.view === v)); $('fl').hidden = v !== 'flight'; $('gl').hidden = v === 'flight'; if (!R3.ok) $('nogl').hidden = v === 'flight'; const sg = $('stage'); sg.classList.toggle('v-model', v === 'model'); sg.classList.toggle('v-plan', v === 'plan'); $('bpbar').hidden = $('cap').hidden = v !== 'plan'; show(); scene(true); }
+  const SWATCH = ['#b9532f', '#e8632a', '#d62f2f', '#f2b632', '#f4ede0', '#2f7d4a', '#2c7c77', '#3aa7d8', '#2b4f9e', '#6b4ca8', '#e86aa6', '#8a8f98', '#23201a'];
+  const hexOf = c => '#' + c.map(v => ('0' + Math.round(v * 255).toString(16)).slice(-2)).join('');
+  function renderColours() {
+    const names = []; for (const p of model.parts) if (!names.includes(p.name)) names.push(p.name);
+    $('cpanel').innerHTML = names.map(n => { const cur = (st.col[st.craft] || {})[n]; return '<b>' + esc(n) + '</b><div class="sw">' + SWATCH.map(h => '<button data-part="' + esc(n) + '" data-hex="' + h + '" style="background:' + h + '" aria-pressed="' + (cur === h) + '" aria-label="' + esc(n) + ' colour ' + h + '"></button>').join('') + '</div>'; }).join('') + '<button class="rs" id="colReset">Back to the usual colours</button>';
+  }
+  $('cbtn').addEventListener('click', () => { const open = $('cpanel').hidden; $('cpanel').hidden = !open; $('cbtn').setAttribute('aria-expanded', open); if (open) renderColours(); });
+  $('cpanel').addEventListener('click', e => {
+    const b = e.target.closest('[data-hex]'), c = st.craft;
+    if (b) { st.col[c] = st.col[c] || {}; st.col[c][b.dataset.part] = b.dataset.hex; } else if (e.target.id === 'colReset') delete st.col[c]; else return;
+    compute(); show(); scene(); renderColours(); commit();
+  });
+  function setView(v) { view = v; document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x.dataset.view === v)); $('fl').hidden = v !== 'flight'; $('gl').hidden = v === 'flight'; if (!R3.ok) $('nogl').hidden = v === 'flight'; const sg = $('stage'); sg.classList.toggle('v-model', v === 'model'); sg.classList.toggle('v-plan', v === 'plan'); $('bpbar').hidden = $('cap').hidden = v !== 'plan'; $('cbtn').hidden = v !== 'model'; if (v !== 'model') { $('cpanel').hidden = true; $('cbtn').setAttribute('aria-expanded', 'false'); } show(); scene(true); }
   $('play').addEventListener('click', () => { bp.playing = !bp.playing; if (bp.playing && bp.t >= 1) { bp.t = 0; } bp.hold = 0; bp.wrap = false; render(); loop(); });
   $('scrub').addEventListener('input', e => { bp.playing = false; bp.wrap = false; bp.t = +e.target.value / 1000; render(); });
   document.querySelector('.vtabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
