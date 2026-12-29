@@ -322,7 +322,11 @@
   }
   .poly:hover,.poly:focus-visible{transform:rotate(0deg) translateY(-7px) scale(1.035);box-shadow:0 26px 40px -16px rgba(43,39,35,.6);z-index:6;outline:none}
   .poly .photo{display:block;aspect-ratio:1/1;border-radius:2px;overflow:hidden;background:#e4dcc9}
-  .poly .pcanvas{width:100%;height:100%;display:block}
+  .poly .pcanvas{width:100%;height:100%;display:block;object-fit:cover;opacity:0;transition:opacity .4s ease}
+  .poly .pcanvas.ok{opacity:1}
+  .galempty{text-align:center;padding:40px 16px;color:var(--ink-soft)}
+  .galempty p{font-family:'Caveat',cursive;font-size:26px;color:var(--ink);margin:0 0 14px}
+  .btn.sm{font-size:14px;padding:9px 16px}
   .poly .pin{position:absolute;top:-9px;left:50%;width:16px;height:16px;border-radius:50%;
     transform:translateX(-50%);z-index:3;
     background:radial-gradient(circle at 36% 30%,#ff9385,#c0392b 70%);
@@ -724,8 +728,6 @@
   if(rb) rb.addEventListener('click',function(e){ e.stopPropagation(); go(); });
 })();
 </script>
-<script src="assets/vendor/three.min.js"></script>
-<script src="assets/models.js"></script>
 <script src="assets/gallery.js"></script>
 </body>
 </html>
