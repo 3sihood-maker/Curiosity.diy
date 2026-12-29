@@ -298,7 +298,9 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       name: 'Put-together plane', sub: 'Body, wing and tail slot together', bedKeys: ['span', 'len'],
       modes: [
         { k: 'shape', label: 'Wing outline', def: 0, opts: [[0, 'Classic'], [1, 'Bird'], [4, 'Eagle'], [2, 'Bat'], [6, 'Butterfly'], [5, 'Dragonfly'], [3, 'Leonardo'], [7, 'Lilienthal'], [8, 'Hang glider']] },
-        { k: 'wings', label: 'Layers of wings', def: 1, opts: [[1, 'One'], [2, 'Two'], [3, 'Three']] }
+        { k: 'wings', label: 'Layers of wings', def: 1, opts: [[1, 'One'], [2, 'Two'], [3, 'Three']] },
+        { k: 'one', label: 'How to print it', def: 0, opts: [[0, 'Slide-together parts'], [1, 'One piece, ready to fly']] },
+        { k: 'hollow', label: 'Inside the aerofoil wing', def: 1, opts: [[1, 'Ribs and thin skin'], [0, 'Slicer infill']], when: p => p.foil > 0 }
       ],
       sliders: [
         S('span', 'Wingspan', 140, 254, 2, 230, 'mm', 'Long thin wings glide flatter.', []),
@@ -307,11 +309,14 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
         S('sweep', 'Sweep back', 0, 100, 5, 40, '%', 'Share of the taper taken from the leading edge. The wing still slides through its slot.', []),
         S('tipUp', 'Tip rise', 0, 30, 1, 20, '°', 'Fold the tips up along the printed line. Keeps it level without a pilot.', [[0, 8]]),
         S('ribs', 'Stiffening ridges on the wing', 0, 3, 1, 0, '', 'Raised lines along the wing that stop a thin wing flexing and fluttering. They add a little weight.', []),
-        S('foil', 'Aerofoil thickness', 0, 12, 1, 0, '% of chord', 'Zero is a flat plate. Above zero the top of the wing is a real curved aerofoil, printed hollow.', []),
-        S('infill', 'Wing infill', 5, 40, 1, 15, '%', 'Set the same figure in your slicer. Less is lighter.', [], p => p.foil > 0),
+        S('foil', 'Aerofoil thickness', 0, 12, 1, 0, '% of chord', 'Zero is a flat plate. Above zero the top of the wing is a real curved aerofoil, built hollow like a balsa wing.', []),
+        S('infill', 'Wing infill', 5, 40, 1, 15, '%', 'Set the same figure in your slicer. Less is lighter.', [], p => p.foil > 0 && p.hollow === 0),
+        S('skin', 'Wing skin thickness', 0.2, 0.8, 0.04, 0.4, 'mm', 'The top skin of the hollow wing. The bottom skin is half this, never under 0.2 mm. Use a whole number of your layers: 0.2 is one layer, 0.4 is two.', [[0.2, 0.28], [0.64, 0.8]], p => p.foil > 0 && p.hollow !== 0),
+        S('ribGap', 'Space between ribs', 6, 24, 1, 10, 'mm', 'Wider is lighter, but the top skin has further to bridge and sags more.', [[16, 24]], p => p.foil > 0 && p.hollow !== 0),
+        S('fit', 'Slot fit', -0.1, 0.4, 0.05, 0.1, 'mm gap', 'Room between the wing and its slot. Smaller is tighter. Zero or less is a push fit that may need a light sand.', [[-0.1, -0.05], [0.25, 0.4]], p => !(p.one === 1 && p.wings === 1)),
         S('wingT', 'Wing and tail thickness', 0.6, 2, 0.1, 0.7, 'mm', 'The big weight choice. Thin wings fly slower and further.', [[1.4, 2]]),
-        S('inc', 'Wing tilt', 0, 5, 0.5, 2, '°', 'Leading edge up relative to the tail: the built-in up-trim.', [[0, 0.5], [4, 5]]),
-        S('len', 'Body length', 140, 254, 2, 215, 'mm', 'A longer tail arm means steadier pitch.', []),
+        S('inc', 'Wing tilt', 0, 5, 0.5, 2, '°', 'Leading edge up relative to the tail: the built-in up-trim.', [[0, 0.5], [4, 5]], p => !(p.one === 1 && p.wings === 1)),
+        S('len', 'Body length', 140, 340, 2, 250, 'mm', 'A longer tail arm means steadier pitch. The longest it can be is set by your bed size.', [[140, 190]]),
         S('wingAt', 'Wing position', 12, 45, 1, 26, '% back', 'Where the wing sits along the body.', []),
         S('tail', 'Tail size', 12, 40, 1, 24, '% of wing', 'Bigger tails forgive more.', [[12, 16]]),
         S('fin', 'Fin height', 14, 45, 1, 26, 'mm', 'Keeps the nose pointing where it is going.', [[14, 18]]),
@@ -321,9 +326,10 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
         S('noseW', 'Added nose weight', 0, 25, 0.1, 0, 'g', 'Blu Tack, a coin taped on, or a small bolt. A 5c coin is 2.8 g.', [])
       ],
       styles: {
-        classic: { name: 'Classic glider', p: { span: 230, chord: 58, taper: 0.6, sweep: 40, tipUp: 20, wingT: 0.7, inc: 2, len: 215, wingAt: 26, tail: 24, fin: 26, bodyT: 2, nose: 18, boom: 8 } },
+        classic: { name: 'Classic glider', p: { span: 230, chord: 58, taper: 0.6, sweep: 40, tipUp: 20, wingT: 0.7, inc: 2, len: 250, wingAt: 26, tail: 24, fin: 26, bodyT: 2, nose: 18, boom: 8 } },
+        onefoil: { name: 'One-piece glider', p: { one: 1, foil: 9, hollow: 1, skin: 0.4, ribGap: 10, span: 240, chord: 56, taper: 0.6, sweep: 40, tipUp: 18, wingT: 0.7, len: 254, wingAt: 26, tail: 24, fin: 26, bodyT: 2, nose: 20, boom: 8 } },
         jet: { name: 'Swept jet', p: { span: 200, chord: 80, taper: 0.35, sweep: 100, tipUp: 12, wingT: 0.8, inc: 2, len: 220, wingAt: 30, tail: 22, fin: 32, bodyT: 2.4, nose: 20, boom: 8 } },
-        soar: { name: 'Long soarer', p: { span: 254, chord: 46, taper: 0.7, sweep: 30, tipUp: 24, wingT: 0.7, inc: 1.5, len: 236, wingAt: 24, tail: 22, fin: 24, bodyT: 2, nose: 16, boom: 7.5 } },
+        soar: { name: 'Long soarer', p: { span: 254, chord: 46, taper: 0.7, sweep: 30, tipUp: 24, wingT: 0.7, inc: 1.5, len: 254, wingAt: 24, tail: 22, fin: 24, bodyT: 2, nose: 16, boom: 7.5 } },
         stunt: { name: 'Stubby stunt', p: { span: 170, chord: 76, taper: 0.8, sweep: 50, tipUp: 15, wingT: 0.8, inc: 1.5, len: 180, wingAt: 24, tail: 32, fin: 30, bodyT: 2.4, nose: 22, boom: 9 } },
         delta: { name: 'Delta dart', p: { span: 176, chord: 90, taper: 0.3, sweep: 100, tipUp: 10, wingT: 0.9, inc: 1.5, len: 210, wingAt: 30, tail: 18, fin: 34, bodyT: 2.6, nose: 20, boom: 8 } },
         swift: { name: 'Swift wing', gal: 1, p: { shape: 1, span: 240, chord: 62, taper: 0.6, sweep: 60, tipUp: 18, wingT: 0.7, inc: 2, len: 210, wingAt: 26, tail: 22, fin: 24, bodyT: 2, nose: 18, boom: 8 } },
@@ -336,7 +342,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
         hang: { name: 'Hang glider', gal: 1, p: { shape: 8, span: 240, chord: 90, taper: 0.3, sweep: 100, tipUp: 10, wingT: 0.7, inc: 2, len: 214, wingAt: 26, tail: 18, fin: 30, bodyT: 2, nose: 22, boom: 8 } },
         biplane: { name: 'Biplane', gal: 1, p: { wings: 2, span: 200, chord: 44, taper: 0.9, sweep: 50, tipUp: 0, wingT: 0.7, inc: 2, len: 200, wingAt: 22, tail: 26, fin: 26, bodyT: 2, nose: 18, boom: 8 } },
         triplane: { name: 'Triplane', gal: 1, p: { wings: 3, span: 180, chord: 36, taper: 0.95, sweep: 50, tipUp: 0, wingT: 0.7, inc: 2, len: 190, wingAt: 22, tail: 28, fin: 24, bodyT: 2, nose: 18, boom: 8 } },
-        foil: { name: 'Aerofoil glider', gal: 1, p: { foil: 9, infill: 12, span: 240, chord: 56, taper: 0.6, sweep: 40, tipUp: 18, wingT: 0.8, inc: 0.5, len: 220, wingAt: 26, tail: 24, fin: 26, bodyT: 2.2, nose: 20, boom: 8 } },
+        foil: { name: 'Aerofoil glider', gal: 1, p: { foil: 9, infill: 12, span: 240, chord: 56, taper: 0.6, sweep: 40, tipUp: 18, wingT: 0.8, inc: 0.5, len: 250, wingAt: 26, tail: 24, fin: 26, bodyT: 2.2, nose: 20, boom: 8 } },
         heavy: { name: 'Thick and heavy (test)', p: { span: 200, chord: 50, taper: 0.7, sweep: 40, tipUp: 0, wingT: 2, inc: 0, len: 200, wingAt: 30, tail: 14, fin: 16, bodyT: 4, nose: 10, boom: 10 } }
       }
     },
@@ -428,7 +434,8 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     { group: 'new', name: 'Flying tube', craft: 'tube', style: 'classic', line: 'A ring wing thrown like a football.' },
     { group: 'new', name: 'Biplane', craft: 'plane', style: 'biplane', line: 'Two layers of wing: twice the lift on the same span.' },
     { group: 'new', name: 'Triplane', craft: 'plane', style: 'triplane', line: 'Three short wings stacked up.' },
-    { group: 'new', name: 'Aerofoil glider', craft: 'plane', style: 'foil', line: 'A true curved wing section, printed hollow.' },
+    { group: 'new', name: 'Aerofoil glider', craft: 'plane', style: 'foil', line: 'A true curved wing section, hollow with ribs like a balsa wing.' },
+    { group: 'new', name: 'One-piece glider', craft: 'plane', style: 'onefoil', line: 'Prints in one go, ready to fly: nothing to slot together.' },
     { group: 'new', name: 'Curved-wing dart', craft: 'paper', style: 'gull', line: 'Printed in its finished shape with wings that curve like a bird\'s.' }
   ];
   /* a starting shape, with any slider it does not mention set back to its default */
@@ -601,7 +608,8 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const gap = 5; let x = 0, y = 0, rowH = 0, W = 0; const place = [];
     for (const p of parts) {
       if (p.merge || p.inlay) { place.push(null); continue; }
-      const b = bbox(p.print), w = b[3] - b[0], d = b[4] - b[1];
+      const b = bbox(p.print); for (const q of parts) { let r = q; for (let g = 0; g < 3 && r && (r.merge || r.inlay); g++) { const nm = r.merge || r.inlay; r = parts.find(s => s.name === nm); } if (q !== p && r === p && q.print.length) { const c = bbox(q.print); for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], c[k]); b[k + 3] = Math.max(b[k + 3], c[k + 3]); } } }
+      const w = b[3] - b[0], d = b[4] - b[1];
       if (x > 0 && x + w > bed - 2 * gap) { x = 0; y += rowH + gap; rowH = 0; }
       place.push({ dx: x - b[0], dy: y - b[1], w, d }); x += w + gap; rowH = Math.max(rowH, d); W = Math.max(W, x - gap);
     }
@@ -896,11 +904,48 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     return { grid, st, yc, hb, edges, surf: (x, y) => hAt(x, Math.abs(y)) };
   }
 
+  /* ---------- a hollow wing, built like a balsa one: thin skins top and bottom, ribs between, solid edges ----------
+     The hollows are closed shells facing inward, so a slicer prints only the skin and the ribs. */
+  function wingCavities(W, o) {
+    const half = W.grid.slice((W.grid.length - 1) / 2), ya = half.map(r => r[0][1]), hb = W.hb, gmin = 0.5;
+    const rowH = (r, x) => { if (x <= r[0][0]) return r[0][2]; for (let i = 0; i < r.length - 1; i++) if (x <= r[i + 1][0]) return lerp(r[i][2], r[i + 1][2], (x - r[i][0]) / Math.max(1e-9, r[i + 1][0] - r[i][0])); return r[r.length - 1][2]; };
+    const H1 = (x, a) => { let k = 0; while (k < ya.length - 2 && ya[k + 1] < a) k++; return lerp(rowH(half[k], x), rowH(half[k + 1], x), clamp((a - ya[k]) / (ya[k + 1] - ya[k]), 0, 1)); };
+    const H = (x, a) => Math.min(H1(x, a), H1(x, Math.min(hb, a + 0.5)), H1(x, Math.max(0, a - 0.5)), H1(x - 0.5, a), H1(x + 0.5, a));
+    const edge = a => { let k = 0; while (k < ya.length - 2 && ya[k + 1] < a) k++; const u = clamp((a - ya[k]) / (ya[k + 1] - ya[k]), 0, 1), A = half[k], B = half[k + 1], n = A.length - 1; return { le: Math.max(lerp(A[0][0], B[0][0], u), A[0][0], B[0][0]), te: Math.min(lerp(A[n][0], B[n][0], u), A[n][0], B[n][0]) }; };
+    let solid = [[0, o.rootHalf], [hb - 3, hb]]; for (let c = o.rootHalf + o.gap; c < hb - 3; c += o.gap) solid.push([c - o.rt / 2, c + o.rt / 2]);
+    if (W.yc > 0) solid.push([W.yc - 2.8, W.yc + 2.8]);
+    solid.sort((p, q) => p[0] - q[0]); const bays = []; let at = 0; for (const s of solid) { if (s[0] - at >= 2) bays.push([at, s[0]]); at = Math.max(at, s[1]); }
+    const out = [], N = 12; let n = 0;
+    const lens = rows => {
+      const m = new Mesh(), J = rows.length - 1, T = rows.map(r => r.T), B = rows.map(r => r.B);
+      for (let j = 0; j < J; j++) for (let i = 0; i < N; i++) { m.quad(T[j][i], T[j + 1][i], T[j + 1][i + 1], T[j][i + 1]); m.quad(B[j][i], B[j][i + 1], B[j + 1][i + 1], B[j + 1][i]); }
+      for (let j = 0; j < J; j++) { m.quad(B[j][0], B[j + 1][0], T[j + 1][0], T[j][0]); m.quad(B[j + 1][N], B[j][N], T[j][N], T[j + 1][N]); }
+      for (let i = 0; i < N; i++) { m.quad(B[0][i + 1], B[0][i], T[0][i], T[0][i + 1]); m.quad(B[J][i], B[J][i + 1], T[J][i + 1], T[J][i]); }
+      const t = orient(m.t); n++;
+      for (let k = 0; k < t.length; k += 9) out.push(t[k], t[k + 1], t[k + 2], t[k + 6], t[k + 7], t[k + 8], t[k + 3], t[k + 4], t[k + 5]);          /* this side: turned to face inward */
+      for (let k = 0; k < t.length; k += 9) out.push(t[k], -t[k + 1], t[k + 2], t[k + 3], -t[k + 4], t[k + 5], t[k + 6], -t[k + 7], t[k + 8]);     /* mirrored side: already faces inward */
+    };
+    for (const bay of bays) {
+      const as = [bay[0]]; for (const a of ya) if (a > bay[0] + 0.4 && a < bay[1] - 0.4) as.push(a); as.push(bay[1]);
+      let run = [];
+      const flush = () => { if (run.length >= 2 && run[run.length - 1].a - run[0].a >= 1.5) lens(run); run = []; };
+      for (const a of as) {
+        const e = edge(a), c = e.te - e.le, f0 = 2.5 / c, f1 = 1 - 3 / c; let fa = -1, fb = -1;
+        if (c > 12) for (let k = 0; k <= 60; k++) { const f = f0 + (f1 - f0) * k / 60; if (H(e.le + f * c, a) - o.tt - o.tb >= gmin) { if (fa < 0) fa = f; fb = f; } }
+        if (fa < 0 || (fb - fa) * c < 5) { flush(); continue; }
+        const T = [], B = []; for (let i = 0; i <= N; i++) { const x = e.le + (fa + (fb - fa) * i / N) * c; T.push([x, a, Math.max(o.tb + 0.3, H(x, a) - o.tt)]); B.push([x, a, o.tb]); }
+        run.push({ a, T, B });
+      }
+      flush();
+    }
+    return { t: out, n };
+  }
   /* =====================================================================================
      CRAFT 3 — PUT-TOGETHER PLANE (body plate + slide-through wing and tail)
      ===================================================================================== */
   function buildPlane(p, mat, deco) {
-    const rho = MATS[mat].rho / 1000, tf = p.bodyT, b = p.span, cr = p.chord, tw = p.wingT, inc = rad(p.inc);
+    const one = Math.round(p.one || 0) === 1 && Math.round(p.wings || 1) === 1, cl = one ? 0 : clamp(p.fit == null ? 0.1 : p.fit, -0.1, 0.4);
+    const rho = MATS[mat].rho / 1000, tf = p.bodyT, b = p.span, cr = p.chord, tw = p.wingT, inc = one ? 0 : rad(p.inc);
     const safe = p.safe !== 0, nw = clamp(Math.round(p.wings || 1), 1, 3), shp = Math.round(p.shape || 0), foil = clamp((p.foil || 0) / 100, 0, 0.14), infill = clamp((p.infill || 15) / 100, 0.05, 1);
     const nrib = Math.round(p.ribs || 0), decoH = Math.max(nrib ? 0.5 : 0, hasDeco(deco) ? 0.4 : 0);
     const W = wingGrid({ span: b, root: cr, taper: p.taper, sweep: p.sweep / 100, t: tw, fold: p.tipUp > 0.5, foldAt: 0.62, ribs: nrib, ribH: 0.5, pad: { half: tf / 2 + 0.8, h: decoH }, shape: shp, foil, safe });
@@ -910,7 +955,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const pt = planform(Tl.st), L = Math.max(p.len, Math.ceil((cr + ctr + 52) / 2) * 2);
     const xw = clamp(p.wingAt / 100 * L, 12, L - ctr - cr - 30), xt = L - ctr - 5, hf = p.fin, db = Math.max(p.boom, tw + 6), dn = Math.max(p.nose, db);
     const rootT = Math.max(tw + decoH, foil * cr + (hasDeco(deco) ? 0.4 : 0)), gap = nw > 1 ? clamp(0.8 * cr, 24, 56) + rootT : 0;
-    const zs = 1, slotH = rootT + 0.3, slotT = tw + 0.3, x0 = xw - 0.2, x1 = xw + cr + 0.2, rise = (cr / 2 + 0.2) * Math.tan(inc);
+    const zs = 1, slotH = rootT + cl, slotT = tw + cl, x0 = xw - Math.max(0.03, cl * 0.6), x1 = xw + cr + Math.max(0.03, cl * 0.6), rise = (cr / 2 + 0.2) * Math.tan(inc);
     const needT = zs + (nw - 1) * gap + slotH / 2 + rise + 2.6, needB = zs - slotH / 2 - rise - 2.6, needTail = slotT / 2 + 2.6;
     const nL = (safe ? 0.1 : 0.07) * L, finR = safe ? Math.min(9, 0.45 * hf) : 0, xpe = Math.min(L * 0.78, x1 + 0.14 * L), xf0 = L - 1.35 * hf;
     const prof = x => {
@@ -927,17 +972,29 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     if (finR) for (const q of [0.04, 0.12, 0.25, 0.42, 0.62, 0.82]) xs.push(L - finR * q);
     /* each slot is cut to the outline of the part that slides through it: the tallest section anywhere along the span, plus a little clearance */
     const envelope = (G, xl) => { let h = 0.45; for (const s of G.st) if (xl >= s.le - 1e-6 && xl <= s.te + 1e-6) h = Math.max(h, G.surf(xl, s.a)); return h; };
-    const wingTop = xl => envelope(W, clamp(xl, 0, cr)) + (foil > 0 && hasDeco(deco) ? 0.4 : 0) + 0.3, tailTop = xl => envelope(Tl, clamp(xl, 0, ctr)) + 0.3;
+    const wingTop = xl => envelope(W, clamp(xl, 0, cr)) + (foil > 0 && hasDeco(deco) ? 0.4 : 0) + cl, tailTop = xl => envelope(Tl, clamp(xl, 0, ctr)) + cl;
     const lo = (x, k) => zs + k * gap + ((x0 + x1) / 2 - x) * Math.tan(inc) - slotH / 2;
-    const slots = [{ x0: xt - 0.2, x1: xt + ctr + 0.2, f: x => [-slotT / 2, -slotT / 2 + tailTop(x - xt)] }];
+    const slots = [{ x0: xt - Math.max(0.03, cl * 0.6), x1: xt + ctr + Math.max(0.03, cl * 0.6), f: x => [-slotT / 2, -slotT / 2 + tailTop(x - xt)] }];
     for (let k = 0; k < nw; k++) {
       slots.push({ x0, x1, f: x => [lo(x, k), lo(x, k) + wingTop(x - xw)] });
       if (k < nw - 1 && gap - slotH - 2 * rise > 14 && cr > 30) { const wl = zs + k * gap + slotH / 2 + rise + 4.5, wh = zs + (k + 1) * gap - slotH / 2 - rise - 4.5; slots.push({ x0: x0 + 7, x1: x1 - 7, lo0: wl, hi0: wh, lo1: wl, hi1: wh }); }   /* window between wings saves weight */
     }
-    const body = plate(uniq(xs).map(prof), slots, tf);
+    const profOne = x => {
+      const u = Math.min(1, x / nL), nr = Math.max(0.3, Math.sqrt(1 - (1 - u) * (1 - u))), pod = 1 - sstep(xpe - 0.24 * L, xpe, x);
+      let zt = nr * (db + (dn - db) * pod);
+      zt += sstep(x0 - 9, x0 - 2, x) * (1 - sstep(x1 + 2, x1 + 9, x)) * Math.max(0, rootT + 3 - zt);
+      zt += hf * Math.pow(sstep(xf0, xf0 + 0.8 * hf, x), 0.85) * (finR && x > L - finR ? Math.sqrt(Math.max(0, 1 - Math.pow((x - (L - finR)) / finR, 2))) : 1);
+      const zb = Math.max(0, Math.min(3, 3 - x), Math.min(2, x - (L - 2)));          /* 45° chamfers: no sharp bottom corners, and still printable */
+      return { x, zb, zt: Math.max(zt, zb + 1.2) };
+    };
+    if (one) xs.push(1, 2, 3, L - 2, L - 1);
+    const body = one ? plate(uniq(xs).map(profOne), [], tf) : plate(uniq(xs).map(prof), slots, tf);
     const zmin = Math.min.apply(null, body.S.map(s => s.zb));
     /* masses and balance: a thick aerofoil wing is a thin skin with sparse infill, not solid plastic */
-    const wp = sheetProps(W.grid), tp = sheetProps(Tl.grid), skin = 2 * wp.A * 0.45, wingV = foil > 0 ? Math.min(wp.V, skin) + Math.max(0, wp.V - skin) * infill : wp.V, wk = wingV / wp.V;
+    const wp = sheetProps(W.grid), tp = sheetProps(Tl.grid), skin = 2 * wp.A * 0.45;
+    const hollow = foil > 0 && Math.round(p.hollow == null ? 1 : p.hollow) === 1, tsk = clamp(p.skin || 0.4, 0.2, 0.8);
+    const cav = hollow ? wingCavities(W, { tt: tsk, tb: Math.max(0.2, tsk / 2), gap: clamp(p.ribGap || 10, 6, 24), rt: 0.5, rootHalf: tf / 2 + 3 }) : { t: [], n: 0 };
+    const wingV = hollow ? wp.V + volume(cav.t) : foil > 0 ? Math.min(wp.V, skin) + Math.max(0, wp.V - skin) * infill : wp.V, wk = wingV / wp.V;
     let winX = 0, winA = 0; for (const s of slots) { const a = (s.x1 - s.x0) * ((s.hi0 - s.lo0) + (s.hi1 - s.lo1)) / 2; winA += a; winX += a * (s.x0 + s.x1) / 2; }
     const bodyA = body.area, items = [{ m: bodyA * tf * rho, x: body.cx }, { m: nw * wingV * rho, x: xw + wp.cx }, { m: tp.V * rho, x: xt + tp.cx }, { m: p.noseW, x: 6 }];
     const mass = items.reduce((s, i) => s + i.m, 0), xcg = items.reduce((s, i) => s + i.m * i.x, 0) / mass;
@@ -969,14 +1026,16 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       if (p.tipUp > 0.5 && a > W.yc) { const d = a - W.yc, c2 = Math.cos(gam * f), s2 = Math.sin(gam * f); return [x, s * (W.yc + d * c2 - z * s2), d * s2 + z * c2]; }
       return [x, y, z];
     };
-    const place = k => (x, y, z) => [xw + xm + (x - xm) * ci + z * si, y, zs + k * gap - slotH / 2 + 0.15 + z * ci - (x - xm) * si];
-    const bodyBed = (x, y, z) => [x, z - zmin, tf / 2 - y], wingBed = (x, y, z) => [b / 2 - y, x, z], tailBed = (x, y, z) => [bt / 2 - y, x, z], tailPlace = (x, y, z) => [xt + x, y, z - tw / 2];
-    const flatW = sheetMesh(W.grid), foldW = p.tipUp > 0.5 ? sheetMesh(W.grid, tipFold(1)) : flatW, top = nw - 1;
-    const wingAnim = k => ({ bed: wingBed, fin: place(k), slide: [0, b * 0.95 * (k % 2 ? -1 : 1), 0], fold: p.tipUp > 0.5 });
+    const place = k => one ? (x, y, z) => [xw + x, y, z] : (x, y, z) => [xw + xm + (x - xm) * ci + z * si, y, zs + k * gap - slotH / 2 + cl / 2 + z * ci - (x - xm) * si];
+    const tailPlace = one ? (x, y, z) => [xt + x, y, z] : (x, y, z) => [xt + x, y, z - tw / 2];
+    const bodyBed = one ? (x, y, z) => [x, y, z] : (x, y, z) => [x, z - zmin, tf / 2 - y], wingBed = one ? place(0) : (x, y, z) => [b / 2 - y, x, z], tailBed = one ? tailPlace : (x, y, z) => [bt / 2 - y, x, z];
+    const wingAt = f => { const t = f > 0 && p.tipUp > 0.5 ? sheetMesh(W.grid, tipFold(f)) : sheetMesh(W.grid); return cav.t.length ? t.concat(f > 0 && p.tipUp > 0.5 ? moved(cav.t, tipFold(f)) : cav.t) : t; };
+    const flatW = wingAt(0), foldW = p.tipUp > 0.5 ? wingAt(1) : flatW, top = nw - 1;
+    const wingAnim = k => one ? { bed: wingBed, fin: place(0), fold: p.tipUp > 0.5 } : ({ bed: wingBed, fin: place(k), slide: [0, b * 0.95 * (k % 2 ? -1 : 1), 0], fold: p.tipUp > 0.5 });
     const WCOL = [[0.18, 0.5, 0.48], [0.24, 0.6, 0.56], [0.14, 0.42, 0.42]];
     const parts = [{ name: 'Body', color: [0.73, 0.33, 0.18], view: body.t, print: moved(body.t, bodyBed), anim: { local: () => body.t, bed: bodyBed } }];
-    for (let k = top; k >= 0; k--) parts.push({ name: k === top ? 'Wing' : 'Wing ' + (top - k + 1), color: WCOL[top - k], view: moved(foldW, place(k)), print: moved(flatW, wingBed), anim: Object.assign({ local: f => p.tipUp > 0.5 ? sheetMesh(W.grid, tipFold(f)) : flatW }, wingAnim(k)) });
-    parts.push({ name: 'Tail', color: [0.85, 0.66, 0.26], view: sheetMesh(Tl.grid, tailPlace), print: moved(sheetMesh(Tl.grid), tailBed), anim: { local: () => sheetMesh(Tl.grid), bed: tailBed, fin: tailPlace, slide: [0, -bt * 1.3, 0] } });
+    for (let k = top; k >= 0; k--) parts.push({ name: k === top ? 'Wing' : 'Wing ' + (top - k + 1), merge: one ? 'Body' : undefined, color: WCOL[top - k], view: moved(foldW, place(k)), print: moved(flatW, wingBed), anim: Object.assign({ local: f => p.tipUp > 0.5 ? wingAt(f) : flatW }, wingAnim(k)) });
+    parts.push({ name: 'Tail', merge: one ? 'Body' : undefined, color: [0.85, 0.66, 0.26], view: sheetMesh(Tl.grid, tailPlace), print: moved(sheetMesh(Tl.grid), tailBed), anim: one ? { local: () => sheetMesh(Tl.grid), bed: tailBed, fin: tailPlace } : { local: () => sheetMesh(Tl.grid), bed: tailBed, fin: tailPlace, slide: [0, -bt * 1.3, 0] } });
     let decoNote = '';
     if (hasDeco(deco)) {
       const far = p.tipUp > 0.5 ? W.yc - 4 : W.hb * 0.86, near = tf / 2 + 10, span = far - near, wr = deco.wrep > 1, sr2 = deco.srep > 1, hasT = hasText(deco), hasS = deco.shape && deco.shape !== 'none';
@@ -1001,11 +1060,14 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     if (mass / (Stot / 1e6) > 3200) warn.push('Heavy for its wing: it needs a fast throw. Thin the wing or body, or use light foaming PLA.');
     if (L > p.len) warn.push('Body lengthened to ' + L + ' mm so the wing and tail slots both fit.');
     if (tw < 0.65 && b > 220 && !nrib && !foil) warn.push('A long, thin wing may flutter on a hard throw.');
-    if (foil > 0) warn.push('Aerofoil wing: slice it with 2 walls and about ' + Math.round(infill * 100) + '% infill. Printed solid it would weigh ' + (nw * wp.V * rho).toFixed(0) + ' g instead of ' + (nw * wingV * rho).toFixed(0) + ' g.');
+    if (one && foil === 0) warn.push('Printed in one piece, a flat wing sits level with the tail, so nothing holds the nose up and it will dive. Use the aerofoil wing: its curved top gives the lift.');
+    if (Math.round(p.one || 0) === 1 && !one) warn.push('Two or three layers of wings cannot print in one piece: the upper wings would hang in the air. This one is in slide-together parts.');
+    if (hollow) warn.push('Hollow wing: ' + (2 * cav.n) + ' hollows between ribs, a ' + tsk.toFixed(2) + ' mm top skin and a ' + Math.max(0.2, tsk / 2).toFixed(2) + ' mm bottom skin. It weighs ' + (nw * wingV * rho).toFixed(1) + ' g; solid it would be ' + (nw * wp.V * rho).toFixed(0) + ' g. The top skin prints as bridges from rib to rib.');
+    else if (foil > 0) warn.push('Aerofoil wing: slice it with 2 walls and about ' + Math.round(infill * 100) + '% infill. Printed solid it would weigh ' + (nw * wp.V * rho).toFixed(0) + ' g instead of ' + (nw * wingV * rho).toFixed(0) + ' g.');
     return {
       parts, mass, aero, warn, decoNote, needNose, fix: L > p.len ? { len: L } : null, marks: { cg: [xcg, 0, zmin - 4], np: [xnp, 0, zmin - 4] },
       facts: [['Weight', mass.toFixed(1) + ' g'], ['Wing loading', (mass / (Stot / 1e4)).toFixed(1) + ' g per 100 cm²'], ['Balance', (100 * (xcg - xw - pw.xle) / pw.mac).toFixed(0) + '% of wing chord'], ['Safety margin', (100 * sm).toFixed(0) + '%']],
-      note: (nw + 2) + ' flat parts, no supports. Slide the wing' + (nw > 1 ? 's' : '') + ' and tail through the slots; a dot of glue once it flies well.'
+      note: one ? 'One piece, printed the way it flies: wing and tail flat on the bed, body and fin standing up. No supports, nothing to put together.' : (nw + 2) + ' flat parts, no supports. Slide the wing' + (nw > 1 ? 's' : '') + ' and tail through the slots; a dot of glue once it flies well.'
     };
   }
 
@@ -1509,7 +1571,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 <script>
 (function () {
   'use strict';
-  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-12', KEY = 'curiosity.ffo.v1';
+  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-13', KEY = 'curiosity.ffo.v1';
   const $ = id => document.getElementById(id), order = ['disc', 'ring', 'plane', 'paper', 'tube', 'critter'], hasNose = c => c === 'plane' || c === 'critter', isSpin = c => c === 'disc' || c === 'ring' || c === 'tube';
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const ICON = {
@@ -1723,10 +1785,11 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     SC.key = key; render(); loop();
   }
 
-  const kindKey = () => st.craft === 'paper' && P().solid === 1 ? 'paperSolid' : st.craft;
+  const kindKey = () => st.craft === 'paper' && P().solid === 1 ? 'paperSolid' : st.craft === 'plane' && P().one === 1 && P().wings === 1 ? 'planeOne' : st.craft;
   const BPCAP = {
     tube: ['Printed standing on its heavy rim', 'Lift it off and tip it on its side', '', '', 'Ready to throw'], paperSolid: ['Printed standing on its back edge, nose up', 'Lift it off and tip it level', '', '', 'Ready to fly: nothing to fold'],
     disc: ['Printed on the bed', 'Lift it off and turn it over', '', '', 'Ready to throw'], ring: ['Printed flat side down', 'Lift it off the bed', '', '', 'Ready to throw'],
+    planeOne: ['Printed in one piece, the way it flies', 'Lift it off the bed', '', 'Fold the wing tips up', 'Ready to fly'],
     plane: ['Three flat parts on the bed', 'Stand the body up and line up the wing and tail', 'Slide the wing and tail through their slots', 'Fold the wing tips up', 'Ready to fly'],
     paper: ['One flat sheet on the bed', 'Lift it off and turn it over: the smooth side is the top', '', 'Fold the body, then the wings and back edges', 'Ready to fly'],
     critter: ['Printed flat, sculpted side up', 'Lift it off the bed', 'Slide the sail through the pilot', 'Lift the wings and tilt the tail or back edges up', 'Ready to fly']
@@ -1900,7 +1963,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   const LEAD = { tube: 'A short ring wing with a heavy front rim. Thrown with a spiral, it glides much further than it looks like it should.', disc: 'A disc flies on spin. The rim and where the weight sits decide whether it stays level.', ring: 'A ring is all wing and almost no drag. The small rim lip is what balances it.', plane: 'Three flat prints: body, wing and tail. Weight and balance matter more than looks.', paper: 'A single thin sheet that folds like paper. It is heavier than paper, so it flies faster.', critter: 'The whole animal or glider in one flat print: a sculpted body on thin wings that fold up along printed lines. These glide gently, so push them, do not throw them.' };
   function renderSliders() {
     const p = P(); $('shapeLead').textContent = LEAD[st.craft];
-    const modes = (C[st.craft].modes || []).filter(m => !m.hide).map(m => '<div class="mode"><span>' + esc(m.label) + '</span><div class="seg">' + m.opts.map(q => '<button class="chip" data-mode="' + m.k + '" data-val="' + q[0] + '" aria-pressed="' + (p[m.k] === q[0]) + '">' + esc(q[1]) + '</button>').join('') + '</div></div>').join('');
+    const modes = (C[st.craft].modes || []).filter(m => !m.hide && (!m.when || m.when(p))).map(m => '<div class="mode"><span>' + esc(m.label) + '</span><div class="seg">' + m.opts.map(q => '<button class="chip" data-mode="' + m.k + '" data-val="' + q[0] + '" aria-pressed="' + (p[m.k] === q[0]) + '">' + esc(q[1]) + '</button>').join('') + '</div></div>').join('');
     $('sliders').innerHTML = modes + C[st.craft].sliders.filter(s => !s.when || s.when(p)).map(s => { const mx = maxOf(s); if (p[s.k] > mx) p[s.k] = mx; return sliderHTML(s, p[s.k], 's-' + s.k, mx); }).join('');
   }
   /* gallery: each button carries a small picture drawn from the real model */
@@ -1978,7 +2041,8 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     paperSolid: [['Layers', '0.2 mm'], ['Walls', '1. The wings are a single line of plastic'], ['Brim', 'Yes, 5 mm or more: it stands on a thin edge'], ['Speed', 'Slow, especially near the top where it gets wobbly'], ['Supports', 'None, as long as Tail notch is 0'], ['Plastic', 'PLA for stiffness']],
     disc: [['Layers', '0.2 mm, or 0.12 mm for a smoother top'], ['Walls', '3'], ['Infill', '100%. It is thin, so it is nearly all walls anyway'], ['Supports', 'None when the dome is 0. It prints upside down, top on the bed'], ['Plastic', 'PETG takes knocks better than PLA']],
     ring: [['Layers', '0.12 mm for a clean lip'], ['Walls', '3'], ['Infill', '100%'], ['Supports', 'None. Flat side on the bed'], ['Plastic', 'PLA is stiff and flies true. PETG survives more landings']],
-    plane: [['Layers', '0.2 mm, first layer slow'], ['Walls', '2'], ['Infill', '100%. The parts are thin'], ['Supports', 'None. All three parts lie flat'], ['Plastic', 'Light foaming PLA roughly halves the weight and flies much slower']],
+    planeOne: [['Layers', '0.2 mm, first layer slow'], ['Walls', '2'], ['Infill', '15%. Only the body and the solid wing edges have any'], ['Thin walls', 'Turn on thin-wall detection (the Arachne wall generator) so the 0.5 mm ribs print'], ['Supports', 'None. Wing and tail lie on the bed, body and fin stand up'], ['Bridges', 'The top skin bridges from rib to rib. Keep the part fan at 100%'], ['Plastic', 'Light foaming PLA roughly halves the weight and flies much slower']],
+    plane: [['Layers', '0.2 mm, first layer slow'], ['Walls', '2'], ['Infill', '100% for flat wings. A hollow aerofoil wing already has its ribs in the file: slice it as it is'], ['Thin walls', 'For a hollow wing, turn on thin-wall detection (the Arachne wall generator) so the 0.5 mm ribs print'], ['Supports', 'None. All three parts lie flat'], ['Plastic', 'Light foaming PLA roughly halves the weight and flies much slower']],
     critter: [['Layers', '0.2 mm, or 0.12 mm for a smoother body'], ['Walls', '2'], ['Infill', '15% in the body. The wings are solid anyway'], ['Supports', 'None. It prints flat with the body on top'], ['First layer', 'Slow and well stuck: the wings are only a few layers thick'], ['Plastic', 'PLA is fine. Lightweight foaming PLA glides slower and further']],
     paper: [['Layers', '0.2 mm. The fold lines are exactly one layer'], ['First layer', 'Slow and well stuck. The whole plane is only two layers'], ['Infill', '100%, lines running along the length'], ['Supports', 'None'], ['Plastic', 'PLA folds once and holds. PETG folds more times before it tires']]
   };
@@ -1987,6 +2051,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     paperSolid: ['Let it cool fully before you touch it: the wings are thin and still soft when warm.', 'Peel the brim off carefully and sand the back edge smooth.', 'Throw it. To trim, warm the back edge with a hair dryer and bend it up or down a touch.'],
     disc: ['Peel it off once the bed has cooled so the top stays flat.', 'Rub the rim with fine sandpaper so it is kind to hands.', 'Throw it. If it always rolls the same way, try the next size up in rim depth.'],
     ring: ['Print flat side down. Check the lip is even all the way round.', 'Throw it gently and watch which way it curves.', 'Sand the lip a little at a time to trim it. You can take it off but not put it back.'],
+    planeOne: ['Let the bed cool, then lift it off gently by the body, not a wing tip.', 'Fold both wing tips up along the printed lines. Warm the line with a hair dryer first so it bends rather than snaps.', 'Press the nose weight on. Balance the plane on a fingertip under each wing: it should sit level at the terracotta marker.', 'It flies the way it printed: wing underneath, body and fin on top.'],
     plane: ['Slide the wing through the front slot until it is centred. The smooth bed side faces down.', 'Slide the tail through the back slot.', 'Fold both wing tips up along the printed lines. Warm the line with a hair dryer first so it bends rather than snaps.', 'Press the nose weight on. Balance the plane on a fingertip under the wing: it should sit level at the terracotta marker.', 'When it glides well, lock the wing and tail with a drop of glue.'],
     critter: ['Let the bed cool, then peel it off gently so the thin wings stay flat.', 'If it has a pilot, slide the sail through the long slot until it sits in the middle.', 'Fold along the thin lines: lift both wings the same amount, then tilt the tail or back edges up.', 'Press the nose weight under the head: Blu Tack, or a small coin taped on.', 'Balance it on a fingertip under each wing at the marked balance point. It should sit level or slightly nose down.'],
     paper: ['Lay it smooth side down. That side becomes the top of the wings.', 'Fold the centre line so the thick nose pads end up on the outside.', 'Fold each wing out flat along its line, then lift the tips a little so it makes a shallow Y.', 'Tip the back edges up. Add a paper clip to the nose if the tool asks for one.']
