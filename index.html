@@ -384,31 +384,216 @@
   @media(max-width:1340px){.floatcol{display:none}}
   @media(prefers-reduced-motion:reduce){.floatcol{display:none}}
 
+  /* ================= v3: paper on the workbench ================= */
+  body{background:#dcc19b;
+    background-image:
+      repeating-linear-gradient(91deg,rgba(122,82,40,.055) 0 2px,transparent 2px 7px),
+      repeating-linear-gradient(89.4deg,rgba(255,240,210,.10) 0 1px,transparent 1px 23px),
+      linear-gradient(90deg,#e3caa6 0%,#d9bd96 22%,#e4ccaa 47%,#d6b98f 71%,#e1c8a3 100%)}
+  body::before{background:radial-gradient(1200px 700px at 50% -10%,rgba(255,236,190,.35),transparent 65%)}
+  .sheet{position:relative;z-index:1;width:min(1720px,calc(100vw - 2*clamp(22px,3.4vw,84px)));margin:46px auto 70px;padding:6px 0 26px;
+    background-color:#f8f2e4;
+    background-image:
+      linear-gradient(rgba(70,100,120,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(70,100,120,.10) 1px,transparent 1px),
+      linear-gradient(rgba(70,100,120,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(70,100,120,.05) 1px,transparent 1px);
+    background-size:110px 110px,110px 110px,22px 22px,22px 22px;background-position:-1px -1px;
+    border-radius:3px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 2px 3px rgba(60,40,15,.25),0 26px 50px -22px rgba(60,40,15,.55)}
+  .sheet::before{content:"";position:absolute;inset:22px;border:1px solid rgba(70,100,120,.22);pointer-events:none}
+  .deco{position:absolute;pointer-events:none;background-repeat:no-repeat;background-size:contain;mix-blend-mode:multiply}
+  .tape{width:150px;height:44px;opacity:.9}
+  .tape.tl{background-image:url(assets/desk/tape2.webp);left:-34px;top:120px;transform:rotate(-84deg)}
+  .tape.br{background-image:url(assets/desk/tape4.webp);right:-30px;bottom:150px;transform:rotate(88deg)}
+  .ring{opacity:.75}
+  .ring.r1{background-image:url(assets/desk/ring1.webp);width:176px;height:162px;left:calc(50% - 540px - 196px);top:600px;transform:rotate(-12deg)}
+  .ring.r2{background-image:url(assets/desk/ring3.webp);width:210px;height:176px;right:calc(50% - 540px - 236px);top:1500px;transform:rotate(18deg)}
+  .ring.r3{background-image:url(assets/desk/splat.webp);width:92px;height:88px;right:calc(50% - 540px + 6px);bottom:230px;opacity:.6}
+  @media(max-width:1420px){.ring.r1,.ring.r2{display:none}}
+  .benchnote{position:absolute;left:50%;top:-25px;transform:translateX(-50%) rotate(-1.6deg);margin:0;z-index:3;white-space:nowrap;
+    background:url(assets/desk/tape1.webp) center/100% 100% no-repeat;padding:11px 54px 13px;
+    font-family:'Caveat',cursive;font-weight:700;font-size:22px;letter-spacing:.07em;text-transform:uppercase;color:#4a3d2a;
+    filter:drop-shadow(0 3px 3px rgba(60,40,15,.25))}
+
+  header{padding:46px 0 0}
+  .bar{align-items:flex-end;border-bottom:1.5px solid #cdbb98;gap:10px 16px}
+  .mark{font-family:"Bricolage Grotesque",sans-serif;letter-spacing:.04em;font-size:19px;gap:8px;padding-bottom:9px;text-transform:none}
+  .mark img{width:34px;height:34px}
+  .mark b{font-weight:800;line-height:1;display:flex;flex-direction:column;align-items:flex-end}
+  .mark small{font-family:"Space Mono",monospace;font-weight:400;font-size:12px;letter-spacing:.04em;color:var(--ink-soft);margin-top:1px}
+  header nav{gap:6px;align-items:flex-end;flex-wrap:wrap}
+  header nav a{background:#efe5cd;border:1.5px solid #cdbb98;border-bottom:0;border-radius:9px 9px 0 0;padding:8px 15px 7px;color:var(--ink);
+    font-size:14.5px;transition:background .15s,transform .15s}
+  header nav a:hover{background:#fbf6ea;color:var(--teal);transform:translateY(-2px)}
+  header nav a.navcoffee{background:#e2c28f;border-color:#c9a469}
+
+  .hero{padding:22px 0 26px}
+  .wordmark{--h:clamp(44px,8.6vw,104px);gap:calc(var(--h)*.08)}
+  .signboard{padding:0}
+  .wm-hint{margin:6px auto 0;font-size:10px;opacity:.55}
+  .kicker{font-family:'Caveat',cursive;font-size:24px;letter-spacing:.09em;text-transform:uppercase;color:#5d5346;margin:4px 0 8px;
+    display:inline-block;border-bottom:1.5px solid rgba(93,83,70,.45);padding:0 10px 0;transform:rotate(-1.2deg)}
+  .lede{font-size:clamp(20px,2.5vw,27px);max-width:41ch;line-height:1.3}
+  .lede em{white-space:nowrap}
+  .sub{margin-top:10px;font-size:16px;max-width:60ch}
+  .cta-row{margin-top:18px}
+  .btn{border-radius:10px;padding:11px 20px}
+
+  .show-s{display:none}
+  /* ---------- folders ---------- */
+  .folders{padding:8px 0 34px;scroll-margin-top:18px}
+  .foldbar{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;padding:0 14px;position:relative;z-index:3}
+  .ftabs{display:flex;gap:5px;align-items:flex-end;flex-wrap:wrap}
+  .secbtn{border-radius:10px 10px 0 0;border:1.5px solid #c9b388;border-bottom:0;background:#e6d5b1;box-shadow:none;padding:9px 17px 8px;
+    font-size:15px;font-weight:600;color:#4d4436;margin-bottom:0;transform:translateY(3px);transition:transform .18s,background .18s}
+  .secbtn:hover{color:var(--teal);border-color:#c9b388;transform:translateY(0)}
+  .secbtn[aria-pressed="true"],.secbtn.soon[aria-pressed="true"]{background:#f6ecd4;color:var(--ink);border-color:#c9b388;box-shadow:0 -3px 8px -5px rgba(60,40,15,.4);
+    transform:translateY(1px);padding:11px 19px 10px}
+  .soonbadge{font-size:9px;padding:2px 6px}
+  .tier.sub{padding-bottom:8px;gap:8px}
+  .tier.sub.off{visibility:hidden}
+  .filters{background:none;border:0;box-shadow:none;padding:0;gap:6px}
+  .catbtn{font-family:"Space Mono",monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;border-radius:5px;padding:6px 11px;
+    background:#efe6d0;border:1px solid #d3c3a0;color:#4d4436}
+  .catbtn[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#FDF9F1;box-shadow:0 3px 0 -1px var(--teal-deep)}
+  .reshuffle{border-radius:6px;background:#e2c28f;border:1px solid #c9a469;color:#3A2A12;padding:6px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 3px 0 -1px #c9a469}
+  .reshuffle:hover{background:#ecd0a2;color:#3A2A12;border-color:#c9a469}
+
+  .stack{position:relative}
+  .folder{position:relative}
+  .folder + .folder{margin-top:-7px}
+  #gallery,#downloads{padding:0}
+  .folder-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.3,.8,.3,1)}
+  .folder.is-open .folder-body{grid-template-rows:1fr}
+  .folder-in{overflow:hidden;min-height:0}
+  .folder:not(.is-open) .folder-in{visibility:hidden;transition:visibility 0s .5s}
+  .lip{display:flex;align-items:center;gap:14px;width:100%;cursor:pointer;text-align:left;position:relative;z-index:2;
+    padding:13px 22px 15px;border:0;border-radius:11px 11px 5px 5px;color:#2E2A26;
+    box-shadow:0 -7px 14px -8px rgba(40,26,8,.5),0 10px 18px -12px rgba(40,26,8,.5);transition:transform .18s}
+  .lip:hover{transform:translateY(-3px)}
+  .folder.is-open .lip{display:none}
+  .lip b{font-family:"Space Mono",monospace;font-size:14px;letter-spacing:.14em;text-transform:uppercase;
+    background:linear-gradient(#d9d9d6,#b9b9b4);padding:5px 12px;border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.4)}
+  .lip span{font-family:'Caveat',cursive;font-weight:700;font-size:21px;line-height:1;color:#3a2c18;background:rgba(253,249,241,.92);padding:4px 12px 5px;border-radius:3px;transform:rotate(-1deg);box-shadow:0 2px 3px rgba(40,26,8,.3)}
+  .lip i{margin-left:auto;font-style:normal;font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    background:rgba(253,249,241,.9);padding:5px 11px;border-radius:999px}
+  .lip i::after{content:" ▾"}
+  .lip-cork{background-color:#c69a5e;background-image:radial-gradient(rgba(74,48,22,.28) 1px,transparent 1.6px),radial-gradient(rgba(120,82,42,.2) 1px,transparent 1.6px);
+    background-size:7px 7px,13px 13px;background-position:0 0,4px 6px;border-top:9px solid #b98a52}
+  .lip.pegboard{padding:13px 22px 15px;border:0;border-top:9px solid #b07f47;box-shadow:0 -7px 14px -8px rgba(40,26,8,.5),0 10px 18px -12px rgba(40,26,8,.5)}
+  .lip-kraft{background:#cdb086;background-image:repeating-linear-gradient(93deg,rgba(90,60,25,.07) 0 2px,transparent 2px 6px);border-top:9px solid #bb9c6e}
+
+  .corkframe{position:relative;padding:16px 22px 26px;border:14px solid #b98a52;border-radius:6px;
+    border-image:linear-gradient(180deg,#c99a60,#a97a44) 14;
+    background-color:#c69a5e;background-image:radial-gradient(rgba(74,48,22,.28) 1px,transparent 1.6px),radial-gradient(rgba(120,82,42,.2) 1px,transparent 1.6px);
+    background-size:7px 7px,13px 13px;background-position:0 0,4px 6px;
+    box-shadow:inset 0 3px 12px rgba(0,0,0,.32),0 20px 36px -24px rgba(43,39,35,.7)}
+  .boardtitle{text-align:center;font-size:23px;margin:0 0 16px;color:#2b2118;text-shadow:0 1px 0 rgba(255,235,200,.35)}
+  .pinboard{width:auto;margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;column-count:auto;
+    display:grid;grid-template-columns:repeat(5,1fr);gap:24px 18px;align-items:start}
+  .poly{display:block;margin:0;padding:8px 8px 9px}
+  .poly .cap{margin-top:6px}
+  .poly .cap b{font-size:19px}
+  .poly .cap em{font-size:8.5px;margin-top:3px}
+  .poly .pin{width:14px;height:14px;top:-8px}
+  .poly:nth-child(3n) .pin{background:radial-gradient(circle at 36% 30%,#f7e3a0,#b98d2c 70%)}
+  .galempty{grid-column:1/-1}
+  .stickynote{grid-column:-2/-1;grid-row:1;align-self:center;justify-self:center;display:flex;align-items:center;justify-content:center;text-align:center;
+    width:min(100%,150px);aspect-ratio:1/1;padding:14px 12px 10px;background:url(assets/desk/sticky.webp) center/100% 100% no-repeat;
+    font-family:'Caveat',cursive;font-weight:700;font-size:20px;line-height:1.08;color:#3a3220;text-decoration:none;transform:rotate(4deg);
+    filter:drop-shadow(0 8px 8px rgba(40,26,8,.35));transition:transform .2s}
+  .stickynote:hover{transform:rotate(0) scale(1.05)}
+  @media(max-width:1000px){.pinboard{grid-template-columns:repeat(3,1fr)}.stickynote{display:none}}
+  @media(max-width:560px){.pinboard{grid-template-columns:repeat(2,1fr);gap:20px 12px}.corkframe{padding:14px 12px 20px;border-width:10px}}
+
+  .pegframe{padding:24px 24px 34px;border:12px solid #b07f47;border-radius:6px;border-image:linear-gradient(180deg,#c08e55,#a27240) 12;
+    box-shadow:inset 0 3px 14px rgba(0,0,0,.35),0 20px 36px -24px rgba(43,39,35,.7)}
+  .bench{margin-top:0}
+  .bench + .bench{margin-top:34px}
+  .bench[hidden] + .bench{margin-top:0}
+  .bench-label{font-size:17px;padding:11px 20px;margin-bottom:22px;gap:12px}
+  .rack{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:24px 18px}
+  .tool{display:grid;grid-template-columns:92px 1fr;grid-template-areas:"shot title" "shot desc" "foot foot";column-gap:13px;row-gap:3px;
+    align-content:start;padding:13px 14px 11px;min-height:0;border-radius:6px}
+  .tool:not(:has(.shot)){grid-template-columns:1fr;grid-template-areas:"title" "desc" "foot"}
+  .tool::before{left:18px}.tool::after{right:18px}
+  .tool .shot{grid-area:shot;margin:0;aspect-ratio:1/1;border-radius:6px;border:1px solid var(--line);align-self:start}
+  .tool h3{grid-area:title;font-size:18.5px;margin:1px 0 0;line-height:1.15}
+  .tool p{grid-area:desc;font-size:13.5px;line-height:1.42;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+  .tool .foot{grid-area:foot;margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)}
+  .tool .foot > *{grid-area:auto}
+  .status{font-size:10px;padding:3px 8px;border-radius:4px}
+  .open{font-size:13.5px}
+  @media(max-width:560px){.pegframe{padding:18px 12px 24px;border-width:9px}.bench-label{font-size:13px;padding:9px 13px}}
+
+  .kraftframe{background:#d9c19a;background-image:repeating-linear-gradient(93deg,rgba(90,60,25,.06) 0 2px,transparent 2px 6px);
+    border:12px solid #bb9c6e;border-radius:6px;padding:40px 20px 44px;box-shadow:inset 0 3px 12px rgba(0,0,0,.2)}
+  .comingsoon .soon-lead{color:#8a5a12}
+
+  .notes{padding:26px 0 34px}
+  .notes-grid{margin-top:20px;gap:22px}
+  .coffee{position:relative}
+
+  /* ---------- desk props (parallax) ---------- */
+  .desk{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+  .prop{position:absolute;top:0;will-change:transform;filter:drop-shadow(0 9px 8px rgba(50,32,10,.38)) drop-shadow(0 1px 1px rgba(50,32,10,.3));max-width:none;height:auto}
+  .prop.l{left:0}.prop.r{right:0}
+  .prop.mat{background:#2f7f62;border-radius:16px;
+    background-image:
+      linear-gradient(rgba(255,255,255,.34) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(255,255,255,.34) 1.5px,transparent 1.5px),
+      linear-gradient(rgba(255,255,255,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.14) 1px,transparent 1px),
+      linear-gradient(135deg,#348a6b,#2a735a);
+    background-size:20% 12.5%,20% 12.5%,5% 3.125%,5% 3.125%,100% 100%;
+    box-shadow:inset 0 0 0 7px #2a735a,inset 0 0 0 8.5px rgba(255,255,255,.3);filter:drop-shadow(0 10px 10px rgba(50,32,10,.4))}
+  @media(max-width:1239px){.desk{display:none}}
+
+  @media(max-width:720px){
+    .sheet{width:calc(100vw - 14px);margin:34px auto 30px}
+    .sheet::before{inset:8px}
+    .benchnote{font-size:14px;letter-spacing:.03em;padding:7px 24px 9px;top:-16px}
+    .hide-s{display:none}.show-s{display:inline}
+    .mark{padding-bottom:4px}
+    .wm-hint{display:none}
+    .tape{display:none}
+    header{padding-top:30px}
+    .bar{justify-content:center}
+    header nav{justify-content:center;gap:4px}
+    header nav a{font-size:12.5px;padding:6px 9px 5px}
+    .kicker{font-size:16px;letter-spacing:.05em}
+    .sub{font-size:15px}
+    .ftabs{justify-content:center}
+    .foldbar{padding:0 4px;justify-content:center}
+    .secbtn,.secbtn[aria-pressed="true"]{font-size:13px;padding:8px 10px 7px}
+    .tier.sub{justify-content:center;width:100%}
+    .lip{padding:11px 12px 13px;gap:9px}.lip span{display:none}
+  }
+
 </style>
 </head>
 <body>
 
+<div class="desk" id="desk" aria-hidden="true"></div>
+
+<div class="sheet">
+  <p class="benchnote" role="status">Bench note: still tinkering with a few tools…</p>
+  <span class="deco tape tl" aria-hidden="true"></span>
+  <span class="deco tape br" aria-hidden="true"></span>
+  <span class="deco ring r1" aria-hidden="true"></span>
+  <span class="deco ring r2" aria-hidden="true"></span>
+  <span class="deco ring r3" aria-hidden="true"></span>
+
 <header>
   <div class="wrap bar">
-    <a class="mark" href="#top"><span></span>curiosity.diy</a>
-    <nav>
-      <a href="#gallery">Gallery</a>
+    <a class="mark" href="#top"><img src="assets/desk/gear.webp" width="34" height="34" alt=""><b>CURIOSITY<small>.diy</small></b></a>
+    <nav aria-label="Site">
+      <a href="#folders" data-open="gallery">Gallery</a>
+      <a href="#folders" data-open="tools">Maker Tools</a>
       <a href="#notes">Workshop notes</a>
-      <a href="#coffee">Buy me a coffee</a>
+      <a class="navcoffee" href="#coffee"><span class="hide-s">Buy me a coffee</span><span class="show-s">Coffee</span> ☕</a>
     </nav>
   </div>
 </header>
 
-<div class="blueprint l" aria-hidden="true"></div>
-<div class="blueprint r" aria-hidden="true"></div>
-<div class="floatcol l" id="floatL" aria-hidden="true"></div>
-<div class="floatcol r" id="floatR" aria-hidden="true"></div>
-
 <main id="top">
 
-  <div class="notice" role="status">
-    <p class="wrap"><strong>Please note:</strong> This site is in development and tools are still being tested.</p>
-  </div>
 
   <section class="hero wrap">
     <div class="signboard">
@@ -433,51 +618,49 @@
       </button>
     </div>
 
-    <p class="kicker">A home workshop · Free maker tools</p>
-    <p class="lede">Welcome to a workshop of <em>free making tools</em> that help you harness your creativity and design cool things.</p>
+    <p class="kicker">A home workshop · free maker tools</p>
+    <p class="lede">Free tools for your home workshop — tweak the sliders, export the file, <em>make cool things</em>.</p>
     <p class="sub">Everything on the bench is free to use — no sign-up, no watermark, no catch. If a tool earns its keep, you can shout me a coffee.</p>
 
     <div class="cta-row">
-      <a class="btn" href="#gallery">See what you could make</a>
-      <a class="btn btn-coffee" href="https://buymeacoffee.com/Curiositydiy" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+      <a class="btn" href="#folders" data-open="gallery">See what you could make</a>
+      <a class="btn btn-coffee" href="https://buymeacoffee.com/Curiositydiy" target="_blank" rel="noopener">☕ Shout me a coffee</a>
     </div>
   </section>
 
-  <nav class="toolbar wrap" aria-label="Browse the workshop">
-    <div class="tier primary" role="group" aria-label="Section">
-      <button class="secbtn" data-section="gallery" aria-pressed="true">Gallery</button>
-      <button class="secbtn" data-section="tools" aria-pressed="false">Maker Tools</button>
-      <button class="secbtn soon" data-section="downloads" aria-pressed="false">Ready-Made Downloads<span class="soonbadge">Coming soon</span></button>
-    </div>
-    <div class="tier sub" id="subfilters" role="group" aria-label="Filter by type">
-      <div class="filters">
-        <button class="catbtn" data-cat="all" aria-pressed="true">All</button>
-        <button class="catbtn" data-cat="threed" aria-pressed="false">3D Printer</button>
-        <button class="catbtn" data-cat="laser" aria-pressed="false">Laser</button>
-        <button class="catbtn" data-cat="design" aria-pressed="false">Design</button>
+  <section class="folders wrap" id="folders" aria-label="Browse the workshop">
+    <div class="foldbar">
+      <div class="ftabs" role="group" aria-label="Section">
+        <button class="secbtn" data-section="gallery" aria-pressed="true">Gallery</button>
+        <button class="secbtn" data-section="tools" aria-pressed="false">Maker Tools</button>
+        <button class="secbtn soon" data-section="downloads" aria-pressed="false"><span class="hide-s">Ready-Made</span>Downloads<span class="soonbadge">Soon</span></button>
       </div>
-      <button class="reshuffle" id="reshuffle" type="button" title="Shuffle the board">↻ Shuffle</button>
+      <div class="tier sub" id="subfilters" role="group" aria-label="Filter by type">
+        <div class="filters">
+          <button class="catbtn" data-cat="all" aria-pressed="true">All</button>
+          <button class="catbtn" data-cat="threed" aria-pressed="false">3D Printer</button>
+          <button class="catbtn" data-cat="laser" aria-pressed="false">Laser</button>
+          <button class="catbtn" data-cat="design" aria-pressed="false">Design</button>
+        </div>
+        <button class="reshuffle" id="reshuffle" type="button" title="Shuffle the board">⤮ Shuffle</button>
+      </div>
     </div>
-  </nav>
 
-  <section id="gallery">
-    <div class="galintro wrap">
-      <h2>Fresh from the <strong>workshop</strong></h2>
-      <p>A handful of things you could make today — a new mix every visit. Tap any photo to open the tool that makes it.</p>
-    </div>
-    <div id="pinboard" class="pinboard" aria-live="polite"></div>
-  </section>
+    <div class="stack">
+      <section class="folder is-open" id="gallery" data-section="gallery">
+        <button class="lip lip-cork" type="button" data-section="gallery"><b>Gallery</b><span>Things you could make today</span><i>Open</i></button>
+        <div class="folder-body"><div class="folder-in">
+          <div class="corkframe">
+            <h2 class="boardtitle">Fresh from the workshop</h2>
+            <div id="pinboard" class="pinboard" aria-live="polite"></div>
+          </div>
+        </div></div>
+      </section>
 
-  <section id="downloads" hidden>
-    <div class="comingsoon wrap">
-      <h2>Ready-Made <strong>Downloads</strong></h2>
-      <p class="soon-lead">Coming soon</p>
-      <p>A growing shelf of finished files — laser-ready SVGs and print-ready 3D models you can send straight to the machine, no tweaking required. We're building it now; check back soon.</p>
-    </div>
-  </section>
-
-  <section class="pegboard" id="tools" hidden>
-    <div class="wrap">
+      <section class="folder" id="tools" data-section="tools">
+        <button class="lip pegboard lip-peg" type="button" data-section="tools"><b>Maker Tools</b><span>17 free tools on the pegboard</span><i>Open</i></button>
+        <div class="folder-body"><div class="folder-in">
+          <div class="pegboard pegframe">
 
       <div class="bench" data-cat="laser">
         <p class="bench-label"><span class="tag">Bench 01</span> Laser Cutting &amp; Engraving Tools</p>
@@ -543,7 +726,7 @@
           </a>
 
           <a class="tool wip" href="/clever-contraptions.html?tool=movements">
-            <span class="shot"><img src="assets/gallery/g02.webp" alt="" loading="lazy" decoding="async"></span>
+            <span class="shot"><img src="assets/gallery/g41.webp" alt="" loading="lazy" decoding="async"></span>
             <h3>Making Mechanical Movements</h3>
             <p>Design a single laser-cut movement — cam, crank, scotch yoke, rack and pinion — dial in the geometry and lay it out flat to cut.</p>
             <div class="foot">
@@ -570,6 +753,7 @@
         <div class="rack">
 
           <a class="tool" href="/Repeating-Pattern-studio.html">
+            <span class="shot"><img src="assets/gallery/g42.webp" alt="" loading="lazy" decoding="async"></span>
             <h3>Repeating Pattern Studio</h3>
             <p>Build seamless tiling patterns for engraving, wallpaper, fabric or wrapping paper. Preview the tile, tweak the repeat, download the artwork.</p>
             <div class="foot">
@@ -579,6 +763,7 @@
           </a>
 
           <a class="tool" href="/the-svg-image-tracer.html">
+            <span class="shot"><img src="assets/gallery/g43.webp" alt="" loading="lazy" decoding="async"></span>
             <h3>The SVG Image Tracer</h3>
             <p>Turn a photo or sketch into clean vector paths — set the threshold, recolour or hide layers, export the SVG. Good for design work and ready to send straight to the laser cutter.</p>
             <div class="foot">
@@ -667,6 +852,20 @@
         </div>
       </div>
 
+          </div>
+        </div></div>
+      </section>
+
+      <section class="folder" id="downloads" data-section="downloads">
+        <button class="lip lip-kraft" type="button" data-section="downloads"><b>Ready-Made Downloads</b><span>Coming soon</span><i>Peek</i></button>
+        <div class="folder-body"><div class="folder-in">
+          <div class="comingsoon kraftframe">
+            <h2>Ready-Made <strong>Downloads</strong></h2>
+            <p class="soon-lead">Coming soon</p>
+            <p>A growing shelf of finished files — laser-ready SVGs and print-ready 3D models you can send straight to the machine, no tweaking required. We're building it now; check back soon.</p>
+          </div>
+        </div></div>
+      </section>
     </div>
   </section>
 
@@ -706,6 +905,7 @@
     <span>Curiosity.diy — made in a home workshop</span>
   </div>
 </footer>
+</div><!-- /sheet -->
 
 
 <script>
