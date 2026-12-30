@@ -421,6 +421,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     name: 'Creatures and gliders', sub: 'Shaped like the real thing', bedKeys: ['span'],
     modes: [
       { k: 'kind', label: 'Which one', def: 0, hide: 1, opts: [[0, 'Swallow'], [1, 'Eagle'], [2, 'Bat'], [3, 'Butterfly'], [4, 'Dragonfly'], [5, 'Hang glider'], [6, 'Lilienthal'], [7, 'Leonardo']] },
+      { k: 'grip', label: 'Throwing tab underneath', def: 1, opts: [[1, 'On'], [0, 'Off']], when: p => p.kind !== 5 && p.kind !== 6 },
       { k: 'detail', label: 'Pattern and texture', def: 2, opts: [[2, 'Full pattern'], [1, 'Main lines only'], [0, 'Plain']] }
     ],
     sliders: [
@@ -1385,7 +1386,9 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   function buildCritter(p, mat) {
     const rho = MATS[mat].rho / 1000, kind = clamp(Math.round(p.kind || 0), 0, CRIT.length - 1), K = CRIT[kind], b = p.span, hb = b / 2, L = K.asp * b * (p.len / 100), t = p.sheet, tf = 2, plateOn = !!K.plate;
     const half = smoothPath(K.out.map(q => [q[0] * L, q[1] * hb]), 5); half[0][1] = 0; half[half.length - 1][1] = 0;
-    const poly = half.concat(half.slice(1, -1).reverse().map(q => [q[0], -q[1]])), sd = polySD(poly), F = (x, y) => sd(x, Math.abs(y));
+    /* throwing tab: a small flat grip pushed up through a slot at the balance point. Shape it once without the tab to find that point. */
+    const gripOn = !plateOn && Math.round(p.grip == null ? 1 : p.grip) === 1, gk = 1.6, gsl = clamp(0.1 * L, 10, 20), gxc = gripOn ? buildCritter(Object.assign({}, p, { grip: 0, detail: 0 }), mat).xT : 0, gsw = gk + 0.2;
+    const poly = half.concat(half.slice(1, -1).reverse().map(q => [q[0], -q[1]])), sd = polySD(poly), F0 = (x, y) => sd(x, Math.abs(y)), F = gripOn ? (x, y) => Math.min(F0(x, y), Math.max(Math.abs(x - gxc) - gsl / 2, Math.abs(y) - gsw / 2)) : F0;
     let xmin = 1e9, xmax = -1e9; for (const q of half) { if (q[0] < xmin) xmin = q[0]; if (q[0] > xmax) xmax = q[0]; }
     const ac = Math.max(K.ac * hb, plateOn ? tf / 2 + 3 : 6), xcut = K.cut * L, xf = K.flap[0] * L, fa1 = Math.max(K.flap[1] * hb, K.flap[1] > 0 ? ac + 2.5 : 0), fa2 = K.flap[2] * hb, gam = rad(p.wingsUp), du = rad(p.tilt), xs2 = K.split ? K.split * L : 1e9, gB = K.split ? rad(p.backUp == null ? 0 : p.backUp) : gam, foldOn = Math.abs(gam) > 0.01 || Math.abs(gB) > 0.01, lvl = Math.round(p.detail == null ? 2 : p.detail);
     const inFlap = (x, a) => x > xf && a >= fa1 - 1e-6 && a <= fa2 + 1e-6, inWing = (x, a) => a > ac && x < xcut;
@@ -1402,6 +1405,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const g = clamp(b / 115, 1.5, 2.2), xs = [], ysH = [0];
     for (let x = xmin - 2 * g; x <= xmax + 2 * g + 0.01; x += g) xs.push(x); for (let y = g; y <= hb + 2 * g + 0.01; y += g) ysH.push(y);
     xs.push(xf - 1.4, xf - 0.6, xf + 0.6, xf + 1.4); ysH.push(ac - 1.4, ac - 0.6, ac + 0.6, ac + 1.4);
+    if (gripOn) { for (const s of [-1, 1]) xs.push(gxc + s * (gsl / 2 - 0.4), gxc + s * (gsl / 2 + 0.4)); ysH.push(gsw / 2 - 0.35, gsw / 2 + 0.35); }
     const ux = uniq(xs), uy = uniq(ysH), ys = uy.slice(1).reverse().map(v => -v).concat(uy);
     const fm = fieldMesh(ux, ys, F, hAt), flat = fm.t;
     /* folds: tilt the tail or back edge up, then lift the wings */
@@ -1445,10 +1449,18 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       }
       body = plate(st, slots, tf); zminP = Math.min.apply(null, body.S.map(s => s.zb)); plateM = body.area * tf * rho; plateX = body.cx; zSail = -sh / 2 + 0.15;
     }
+    let grip = null, gzmin = 0;
+    if (gripOn) {
+      let th = 0; for (let x = gxc - gsl / 2; x <= gxc + gsl / 2; x += 1) th = Math.max(th, hAt(x, gsw / 2 + 0.5)); th = Math.max(1.2, th - 0.1);
+      const gl = gsl + 9, gd = clamp(0.085 * b, 12, 20), st = [], xsg = [];
+      for (let k = 0; k <= 24; k++) xsg.push(-gl / 2 + gl * k / 24); for (const s of [-1, 1]) xsg.push(s * (gsl / 2 - 0.1), s * (gsl / 2 - 0.04));
+      for (const x of uniq(xsg)) { const u = Math.abs(2 * x / gl); st.push({ x: gxc + x, zb: -Math.max(1.4, gd * Math.pow(Math.max(0, 1 - u * u * u * u), 0.5)), zt: Math.abs(x) <= gsl / 2 - 0.1 ? th : 0 }); }
+      grip = plate(st, [], gk); gzmin = Math.min.apply(null, grip.S.map(s => s.zb)); plateM = grip.area * gk * rho; plateX = grip.cx;
+    }
     /* raised detail: bones, veins, feather lines, battens. Broken wherever it would cross a fold or run off the sheet */
     let det = [];
     if (lvl >= 1) {
-      const items = [], okPt = (x, y) => { const a = Math.abs(y); if (F(x, y) < 1.6) return false; if (foldOn && x < xcut + 2 && Math.abs(a - ac) < 2) return false; if (du > 0.01 && Math.abs(x - xf) < 2 && a >= fa1 - 2 && a <= fa2 + 2) return false; if (plateOn && a < tf / 2 + 2.4) return false; return true; };
+      const items = [], okPt = (x, y) => { const a = Math.abs(y); if (F0(x, y) < 1.6) return false; if (gripOn && Math.abs(x - gxc) < gsl / 2 + 1.4 && a < gsw / 2 + 1.4) return false; if (foldOn && x < xcut + 2 && Math.abs(a - ac) < 2) return false; if (du > 0.01 && Math.abs(x - xf) < 2 && a >= fa1 - 2 && a <= fa2 + 2) return false; if (plateOn && a < tf / 2 + 2.4) return false; return true; };
       /* lay a raised line along a path, breaking it wherever it would cross a fold or run off the sheet */
       const trace = (dense, w, ok) => {
         let cur = [];
@@ -1498,13 +1510,14 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       surf: tw ? [{ S: tw.SFp / 1e6, a: tw.aF, AR: tw.ARf, xle: (tw.xF - 0.25 * tw.SFp / tw.bF) / 1000, mac: tw.SFp / tw.bF / 1000, inc: 0, fac: 0.25, clmax: 0.8, cd0: 0.034, wing: true },
         { S: tw.SHp / 1e6, a: tw.aH, AR: tw.ARh, xle: (tw.xH - 0.25 * tw.SHp / tw.bH) / 1000, mac: tw.SHp / tw.bH / 1000, inc: 0, fac: 0.25, clmax: 0.8, cd0: 0.034, eta: 0.9 }]
         : [{ S: Sp / 1e6, a: a0, AR, xle: (xac - fac * mac) / 1000, mac: mac / 1000, inc: 0, fac, clmax: AR < 2.5 ? 0.9 : 0.78, cd0: 0.034, wing: true }],
-      dEps: tw ? tw.dE : 0, cd0Body: 0.012 + (plateOn ? 0.03 : 0.008) + 0.002 * depth, elev: { cm: (tw ? tw.aH : a0) * tauF * du * (xfc - xcg) / mac, dcl: -(tw ? tw.aH : a0) * tauF * du },
+      dEps: tw ? tw.dE : 0, cd0Body: 0.012 + (plateOn ? 0.03 : 0.008) + (gripOn ? 0.006 : 0) + 0.002 * depth, elev: { cm: (tw ? tw.aH : a0) * tauF * du * (xfc - xcg) / mac, dcl: -(tw ? tw.aH : a0) * tauF * du },
       xnp: xnp / 1000, sm, Vh: 0, Vv: 0, lvb: 0.3, tandem: tw, dihEff: (tw ? (p.wingsUp * tw.SFp + (p.backUp || 0) * tw.SHp) / (tw.SFp + tw.SHp) : p.wingsUp) + (plateOn ? 6 : 2)
     };
     const up = (x, y, z) => [x, y, z + zSail], toBed = (x, y, z) => [y + hb, xmax - x, z], main = plateOn ? 'Sail' : K.name, viewF = fold(1), vt = moved(flat, viewF);
     const slide = plateOn ? [0, b * 0.95, 0] : null, anim = t3 => ({ local: f => moved(t3, fold(f)), bed: toBed, fin: plateOn ? up : null, slide, fold: foldOn || du > 0.01 });
     parts.push({ name: main, color: [[0.2, 0.3, 0.5], [0.5, 0.36, 0.22], [0.3, 0.26, 0.3], [0.93, 0.55, 0.15], [0.18, 0.55, 0.5], [0.85, 0.3, 0.2], [0.9, 0.84, 0.68], [0.87, 0.78, 0.6]][kind], view: plateOn ? moved(vt, up) : vt, print: moved(flat, toBed), anim: anim(flat) });
     if (det.length) parts.push({ name: 'Detail', color: [[0.93, 0.9, 0.82], [0.95, 0.9, 0.78], [0.62, 0.5, 0.52], [0.16, 0.13, 0.12], [0.1, 0.2, 0.25], [0.2, 0.2, 0.22], [0.45, 0.3, 0.18], [0.42, 0.27, 0.15]][kind], merge: main, view: plateOn ? moved(moved(det, viewF), up) : moved(det, viewF), print: moved(det, toBed), anim: anim(det) });
+    if (grip) { const gb = (x, y, z) => [x, z - gzmin, gk / 2 - y]; parts.push({ name: 'Throwing tab', color: [0.2, 0.2, 0.24], view: grip.t, print: moved(grip.t, gb), anim: { local: () => grip.t, bed: gb, slide: [0, 0, -26] } }); }
     if (body) { const pb = (x, y, z) => [x, z - zminP, tf / 2 - y]; parts.push({ name: 'Pilot', color: [0.2, 0.2, 0.24], view: body.t, print: moved(body.t, pb), anim: { local: () => body.t, bed: pb } }); }
     const warn = [];
     if (sm < 0.02) warn.push('Balance point is too far back: it will flutter or flip. Add weight at the nose (about ' + needNose.toFixed(1) + ' g in total), or deepen the body.');
@@ -1515,9 +1528,9 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       warn.push('Front and back pairs sit ' + tw.gapV.toFixed(0) + ' mm apart in height on average, so the back pair keeps ' + (100 * (1 - tw.dE)).toFixed(0) + '% of its lift in the front pair\'s wake. The further apart the two pairs sit in height, the flatter the glide.');
     } else if (p.wingsUp < 4 && !plateOn) warn.push('Flat wings roll off into a turn. Lift them 10° or more.');
     return {
-      parts, mass, aero, warn, decoNote: '', needNose, marks: { cg: [xcg, 0, (plateOn ? zminP : 0) - 5], np: [xac, 0, (plateOn ? zminP : 0) - 5] },
+      parts, mass, aero, warn, decoNote: '', needNose, xT, grip: gripOn, marks: { cg: [xcg, 0, (plateOn ? zminP : 0) - 5], np: [xac, 0, (plateOn ? zminP : 0) - 5] },
       facts: [['Weight', mass.toFixed(1) + ' g'], ['Wing loading', (mass / (Sp / 1e4)).toFixed(1) + ' g per 100 cm²'], ['Wingspan', b.toFixed(0) + ' mm'], ['Safety margin', (100 * sm).toFixed(0) + '%']],
-      note: (plateOn ? 'Two flat parts, no supports. Slide the sail through the pilot, then fold. ' : 'One flat print, sculpted side up, no supports. ') + 'Fold along the thin lines: wings up, then tilt the ' + (K.flap[1] > 0 ? 'back edges' : 'tail') + ' up.'
+      note: (plateOn ? 'Two flat parts, no supports. Slide the sail through the pilot, then fold. ' : gripOn ? 'Two flat parts, no supports: the creature, sculpted side up, and a small throwing tab that pushes up through the slot at the balance point. ' : 'One flat print, sculpted side up, no supports. ') + 'Fold along the thin lines: wings up, then tilt the ' + (K.flap[1] > 0 ? 'back edges' : 'tail') + ' up.'
     };
   }
 
@@ -1739,7 +1752,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 <script>
 (function () {
   'use strict';
-  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-16', KEY = 'curiosity.ffo.v1';
+  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-17', KEY = 'curiosity.ffo.v1';
   const $ = id => document.getElementById(id), order = ['disc', 'ring', 'plane', 'paper', 'tube', 'critter'], hasNose = c => c === 'plane' || c === 'critter', isSpin = c => c === 'disc' || c === 'ring' || c === 'tube';
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const ICON = {
@@ -1961,7 +1974,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     planeOne: ['Printed in one piece, the way it flies', 'Lift it off the bed', '', 'Fold the wing tips up', 'Ready to fly'],
     plane: ['Three flat parts on the bed', 'Stand the body up and line up the wing and tail', 'Slide the wing and tail through their slots', 'Fold the wing tips up', 'Ready to fly'],
     paper: ['One flat sheet on the bed', 'Lift it off and turn it over: the smooth side is the top', '', 'Fold the body, then the wings and back edges', 'Ready to fly'],
-    critter: ['Printed flat, sculpted side up', 'Lift it off the bed', 'Slide the sail through the pilot', 'Lift the wings and tilt the tail or back edges up', 'Ready to fly']
+    critter: ['Printed flat, sculpted side up', 'Lift it off the bed', 'Fit the throwing tab, or slide the sail through the pilot', 'Lift the wings and tilt the tail or back edges up', 'Ready to fly']
   };
   function render() {
     if (!R3.ok || view === 'flight' || !SC.box) return;
@@ -2195,7 +2208,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     disc: ['Grip the rim with your thumb on top and fingers curled underneath.', 'Throw backhand, level, and snap the wrist at the end. Spin matters more than power.', 'If it rolls over to one side every time, tilt that edge down a little as you let go.', 'Throw in an open space, away from people, roads and windows. Printed plastic is hard.'],
     ring: ['Hold it like a disc and throw it flat and level, about chest height.', 'Start gently. A balanced ring carries a long way, so give it plenty of open space.', 'Right-handed backhand: if it curves right the lip is too tall, so sand a little off. If it curves left the lip is too short.', 'Never throw it at anyone who is not ready to catch it.'],
     plane: ['Hold the body under the wing, level, nose pointing slightly down.', 'Push it forward smoothly at about walking-to-jogging pace. Do not hurl it.', 'If it swoops up and stalls, add nose weight or throw more gently. If it dives, take weight off.', 'If it turns one way, twist the trailing edge of the opposite wing tip down a touch.'],
-    critter: ['Add the nose weight under the head first. Without it, it flips.', 'Lift the wings and tilt the tail or back edges up to the angles shown.', 'Hold it under the body with finger and thumb. Push it forward gently and level, like a dart in slow motion. Do not throw it hard.', 'Dives: tilt the tail or back edges up more. Climbs, stops and drops: tilt them down a little, or add a touch more nose weight.', 'Turns one way: lift the wing on that side slightly more.'],
+    critter: ['Add the nose weight under the head first. Without it, it flips.', 'Lift the wings and tilt the tail or back edges up to the angles shown.', 'Pinch the throwing tab underneath between finger and thumb (or the pilot on the two gliders, or the body if the tab is off). Push it forward gently and level, like a dart in slow motion. Do not throw it hard.', 'Dives: tilt the tail or back edges up more. Climbs, stops and drops: tilt them down a little, or add a touch more nose weight.', 'Turns one way: lift the wing on that side slightly more.'],
     paper: ['Fold the centre line first, then the two wing lines, so it looks like a Y from behind.', 'Tip the back edge of each wing up along its fold line by about the angle shown.', 'Pinch the body fold near the front and throw level, a firm push.', 'Dives: bend the back edges up more. Climbs then drops: bend them down a little.']
   };
   function renderMake() {
@@ -2289,6 +2302,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       if (model.bsplit) s.unshift('Lay the two body halves flat on a table and press the jigsaw joint together sideways, with a drop of glue. Let it set before adding the wing.');
       if (model.formed) s = s.map(x => x.indexOf('Fold both wing tips') === 0 ? 'The wing tips are already angled up. Snap the supports off from underneath them.' : x);
     }
+    if (st.craft === 'critter' && model && model.grip) s.splice(1, 0, 'Push the throwing tab up through the slot from underneath until its shoulders sit against the body. A drop of glue holds it for good.');
     return s;
   }
   function applyStyle(c, k) { const keep = { clip: st.p[c].clip }; st.p[c] = DF.styleParams(c, k); if (c === 'paper' && !('clip' in C[c].styles[k].p)) st.p[c].clip = keep.clip; st.style[c] = k; if (hasNose(c)) { st.p[c].noseW = 0; st.p[c].noseW = Math.min(c === 'plane' ? 40 : 30, +E.build(c, st.p[c], st.mat).needNose.toFixed(1)); } }
