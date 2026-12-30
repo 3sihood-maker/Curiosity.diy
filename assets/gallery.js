@@ -69,17 +69,17 @@ function polaroidEl(item,rot){
 function emptyEl(){
   const d=document.createElement('div'); d.className='galempty';
   d.innerHTML='<p>Fresh photos for these tools are on the way.</p>'+
-    '<button type="button" class="btn sm" data-jump="tools">Browse all the tools \u2192</button>';
-  d.querySelector('button').addEventListener('click',()=>setMode('tools'));
+    '<button type="button" class="btn sm">Browse the maker tools \u2192</button>';
+  d.querySelector('button').addEventListener('click',()=>setSection('tools'));
   return d;
 }
 
-let board, currentMode='gallery', renderToken=0;
-function render(mode){
+let board, section='gallery', cat='all', renderToken=0;
+
+function renderGallery(){
   const my=++renderToken;
-  currentMode=mode;
-  let list = (mode==='gallery') ? shuffle(ITEMS).slice(0,GALLERY_N)
-                                : shuffle(ITEMS.filter(i=>i.cat===mode));
+  const list = (cat==='all') ? shuffle(ITEMS).slice(0,GALLERY_N)
+                             : shuffle(ITEMS.filter(i=>i.cat===cat));
   board.innerHTML='';
   if(!list.length){ board.appendChild(emptyEl()); return; }
   list.forEach((item,idx)=>{
@@ -90,22 +90,70 @@ function render(mode){
   });
 }
 
-function setMode(mode){
-  const gal=document.getElementById('gallery'), tools=document.getElementById('tools');
-  document.querySelectorAll('.filterbtn').forEach(b=>b.setAttribute('aria-pressed', b.dataset.mode===mode?'true':'false'));
-  if(mode==='tools'){ gal.hidden=true; tools.hidden=false; tools.scrollIntoView({behavior:'smooth',block:'start'}); return; }
-  tools.hidden=true; gal.hidden=false;
-  render(mode);
+function filterBenches(){
+  document.querySelectorAll('#tools .bench').forEach(b=>{
+    b.hidden = !(cat==='all' || b.dataset.cat===cat);
+  });
+}
+
+function applyCat(){
+  if(section==='gallery') renderGallery();
+  else if(section==='tools') filterBenches();
+}
+
+function setCat(c){
+  cat=c;
+  document.querySelectorAll('.catbtn').forEach(b=>b.setAttribute('aria-pressed', b.dataset.cat===c?'true':'false'));
+  applyCat();
+}
+
+function setSection(sec){
+  section=sec;
+  document.querySelectorAll('.secbtn').forEach(b=>b.setAttribute('aria-pressed', b.dataset.section===sec?'true':'false'));
+  const gal=document.getElementById('gallery'),
+        tools=document.getElementById('tools'),
+        dl=document.getElementById('downloads'),
+        sub=document.getElementById('subfilters'),
+        resh=document.getElementById('reshuffle');
+  gal.hidden   = sec!=='gallery';
+  tools.hidden = sec!=='tools';
+  if(dl) dl.hidden = sec!=='downloads';
+  if(sub) sub.hidden = (sec==='downloads');
+  if(resh) resh.style.display = (sec==='gallery') ? '' : 'none';
+  applyCat();
+}
+
+function floatCols(){
+  const cols=[document.getElementById('floatL'),document.getElementById('floatR')].filter(Boolean);
+  if(!cols.length) return;
+  const srcs=shuffle(ITEMS.map(i=>i.src));
+  let k=0, N=6;
+  cols.forEach(col=>{
+    col.innerHTML='';
+    for(let i=0;i<N;i++){
+      const d=36+Math.random()*22;              // 36–58s fall
+      const delay=-((i/N)*d + Math.random()*4);  // staggered across the cycle
+      const rot=(Math.random()*10-5).toFixed(1);
+      const left=(38+Math.random()*24).toFixed(1);
+      const fp=document.createElement('div'); fp.className='floatpoly';
+      fp.style.cssText='--d:'+d.toFixed(1)+'s;--delay:'+delay.toFixed(1)+'s;--rot:'+rot+'deg;left:'+left+'%';
+      const img=document.createElement('img');
+      img.src=G+srcs[k++ % srcs.length]; img.alt=''; img.loading='lazy'; img.decoding='async';
+      fp.appendChild(img); col.appendChild(fp);
+    }
+  });
 }
 
 function init(){
   board=document.getElementById('pinboard');
   if(!board) return;
-  document.querySelectorAll('.filterbtn').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
-  const reshuffle=document.getElementById('reshuffle');
-  if(reshuffle) reshuffle.addEventListener('click',()=>{ if(currentMode==='tools') setMode('gallery'); else render(currentMode); });
-  render('gallery');
+  floatCols();
+  document.querySelectorAll('.secbtn').forEach(b=>b.addEventListener('click',()=>setSection(b.dataset.section)));
+  document.querySelectorAll('.catbtn').forEach(b=>b.addEventListener('click',()=>setCat(b.dataset.cat)));
+  const resh=document.getElementById('reshuffle');
+  if(resh) resh.addEventListener('click',()=>{ if(section!=='gallery') setSection('gallery'); else renderGallery(); });
+  setSection('gallery');
 }
-window.setMode=window.setMode||setMode;
+window.setSection=window.setSection||setSection;
 if(document.readyState!=='loading') init(); else document.addEventListener('DOMContentLoaded',init);
 })();

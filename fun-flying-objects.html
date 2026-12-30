@@ -43,6 +43,14 @@ h1 .fly{color:var(--terra);font-style:italic}
 </header>
 
 <style>
+.bedbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel)}
+.bedbar label{font-weight:600;font-size:15px}
+.bedbar input{width:5.2em;min-height:40px;padding:6px 8px}
+.bedbar .u{color:var(--mute);font-size:14px}
+.bedbar .bedq{display:flex;flex-wrap:wrap;gap:6px}
+.bedbar .chip{min-height:36px;padding:0 11px;font:500 13px "JetBrains Mono",monospace}
+.bedbar .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.bedbar .note{color:#3f4a52;font-size:13.5px;flex:1 1 220px}
 .crafts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px}
 @media(max-width:1100px){.crafts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.crafts{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -54,6 +62,15 @@ h1 .fly{color:var(--terra);font-style:italic}
 .crafts button[aria-pressed=true] small{color:#d9cdb6}
 .crafts button[aria-pressed=true] svg{color:#f0b08a}
 </style>
+<div class="bedbar" id="bedBar">
+  <label for="bedTop">Your print bed</label>
+  <input type="number" id="bedTop" min="120" max="500" step="5" inputmode="numeric" aria-describedby="bedNote">
+  <span class="u">mm square</span>
+  <span class="bedq" role="group" aria-label="Common bed sizes">
+    <button type="button" class="chip" data-bed="180">180</button><button type="button" class="chip" data-bed="220">220</button><button type="button" class="chip" data-bed="256">256</button><button type="button" class="chip" data-bed="300">300</button><button type="button" class="chip" data-bed="350">350</button>
+  </span>
+  <span class="note" id="bedNote"></span>
+</div>
 <nav class="crafts" id="crafts" aria-label="What to make"></nav>
 
 <div class="grid">
@@ -300,10 +317,14 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
         { k: 'shape', label: 'Wing outline', def: 0, opts: [[0, 'Classic'], [1, 'Bird'], [4, 'Eagle'], [2, 'Bat'], [6, 'Butterfly'], [5, 'Dragonfly'], [3, 'Leonardo'], [7, 'Lilienthal'], [8, 'Hang glider']] },
         { k: 'wings', label: 'Layers of wings', def: 1, opts: [[1, 'One'], [2, 'Two'], [3, 'Three']] },
         { k: 'one', label: 'How to print it', def: 0, opts: [[0, 'Slide-together parts'], [1, 'One piece, ready to fly']] },
+        { k: 'formed', label: 'Wing tips', def: 0, opts: [[0, 'Print flat, fold up after'], [1, 'Print already angled up (needs supports)']], when: p => p.one === 1 && p.wings === 1 },
+        { k: 'split', label: 'Wing', def: 0, opts: [[0, 'One part'], [1, 'Two halves with a joiner']], when: p => p.one !== 1 && p.wings === 1 },
+        { k: 'bsplit', label: 'Body', def: 0, opts: [[0, 'One part'], [1, 'Two halves, jigsaw joint']], when: p => p.one !== 1 },
+        { k: 'hook', label: 'Launch hook', def: 0, opts: [[0, 'None'], [1, 'Hook under the nose']] },
         { k: 'hollow', label: 'Inside the aerofoil wing', def: 1, opts: [[1, 'Ribs and thin skin'], [0, 'Slicer infill']], when: p => p.foil > 0 }
       ],
       sliders: [
-        S('span', 'Wingspan', 140, 254, 2, 230, 'mm', 'Long thin wings glide flatter.', []),
+        S('span', 'Wingspan', 140, 500, 2, 230, 'mm', 'Long thin wings glide flatter. A wing in two halves can be twice as long as your bed.', []),
         S('chord', 'Wing width at the body', 35, 90, 1, 58, 'mm', '', []),
         S('taper', 'Tip width', 0.3, 1, 0.05, 0.6, '× root', 'How wide the tip is compared with the root.', []),
         S('sweep', 'Sweep back', 0, 100, 5, 40, '%', 'Share of the taper taken from the leading edge. The wing still slides through its slot.', []),
@@ -316,18 +337,19 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
         S('fit', 'Slot fit', -0.1, 0.4, 0.05, 0.1, 'mm gap', 'Room between the wing and its slot. Smaller is tighter. Zero or less is a push fit that may need a light sand.', [[-0.1, -0.05], [0.25, 0.4]], p => !(p.one === 1 && p.wings === 1)),
         S('wingT', 'Wing and tail thickness', 0.6, 2, 0.1, 0.7, 'mm', 'The big weight choice. Thin wings fly slower and further.', [[1.4, 2]]),
         S('inc', 'Wing tilt', 0, 5, 0.5, 2, '°', 'Leading edge up relative to the tail: the built-in up-trim.', [[0, 0.5], [4, 5]], p => !(p.one === 1 && p.wings === 1)),
-        S('len', 'Body length', 140, 340, 2, 250, 'mm', 'A longer tail arm means steadier pitch. The longest it can be is set by your bed size.', [[140, 190]]),
+        S('len', 'Body length', 140, 500, 2, 250, 'mm', 'A longer tail arm means steadier pitch. A body in two halves can be twice as long as your bed.', [[140, 190]]),
         S('wingAt', 'Wing position', 12, 45, 1, 26, '% back', 'Where the wing sits along the body.', []),
         S('tail', 'Tail size', 12, 40, 1, 24, '% of wing', 'Bigger tails forgive more.', [[12, 16]]),
         S('fin', 'Fin height', 14, 45, 1, 26, 'mm', 'Keeps the nose pointing where it is going.', [[14, 18]]),
         S('bodyT', 'Body thickness', 1.6, 4, 0.2, 2, 'mm', '', [[3.4, 4]]),
         S('nose', 'Nose depth', 8, 34, 1, 18, 'mm', 'A deeper nose puts printed weight where you want it.', []),
         S('boom', 'Tail boom depth', 7, 14, 0.5, 8, 'mm', '', []),
-        S('noseW', 'Added nose weight', 0, 25, 0.1, 0, 'g', 'Blu Tack, a coin taped on, or a small bolt. A 5c coin is 2.8 g.', [])
+        S('noseW', 'Added nose weight', 0, 40, 0.1, 0, 'g', 'Blu Tack, a coin taped on, or a small bolt. A 5c coin is 2.8 g.', [])
       ],
       styles: {
         classic: { name: 'Classic glider', p: { span: 230, chord: 58, taper: 0.6, sweep: 40, tipUp: 20, wingT: 0.7, inc: 2, len: 250, wingAt: 26, tail: 24, fin: 26, bodyT: 2, nose: 18, boom: 8 } },
         onefoil: { name: 'One-piece glider', p: { one: 1, foil: 9, hollow: 1, skin: 0.4, ribGap: 10, span: 240, chord: 56, taper: 0.6, sweep: 40, tipUp: 18, wingT: 0.7, len: 254, wingAt: 26, tail: 24, fin: 26, bodyT: 2, nose: 20, boom: 8 } },
+        glider: { name: 'Long-distance glider', p: { split: 1, bsplit: 1, hook: 1, foil: 8, hollow: 1, skin: 0.4, ribGap: 10, span: 440, chord: 58, taper: 0.55, sweep: 30, tipUp: 14, wingT: 0.7, inc: 0, len: 400, wingAt: 32, tail: 18, fin: 30, bodyT: 2.4, nose: 22, boom: 12 } },
         jet: { name: 'Swept jet', p: { span: 200, chord: 80, taper: 0.35, sweep: 100, tipUp: 12, wingT: 0.8, inc: 2, len: 220, wingAt: 30, tail: 22, fin: 32, bodyT: 2.4, nose: 20, boom: 8 } },
         soar: { name: 'Long soarer', p: { span: 254, chord: 46, taper: 0.7, sweep: 30, tipUp: 24, wingT: 0.7, inc: 1.5, len: 254, wingAt: 24, tail: 22, fin: 24, bodyT: 2, nose: 16, boom: 7.5 } },
         stunt: { name: 'Stubby stunt', p: { span: 170, chord: 76, taper: 0.8, sweep: 50, tipUp: 15, wingT: 0.8, inc: 1.5, len: 180, wingAt: 24, tail: 32, fin: 30, bodyT: 2.4, nose: 22, boom: 9 } },
@@ -435,6 +457,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     { group: 'new', name: 'Biplane', craft: 'plane', style: 'biplane', line: 'Two layers of wing: twice the lift on the same span.' },
     { group: 'new', name: 'Triplane', craft: 'plane', style: 'triplane', line: 'Three short wings stacked up.' },
     { group: 'new', name: 'Aerofoil glider', craft: 'plane', style: 'foil', line: 'A true curved wing section, hollow with ribs like a balsa wing.' },
+    { group: 'new', name: 'Long-distance glider', craft: 'plane', style: 'glider', line: 'Wing and body each in two halves: 440 mm of wing, with a launch hook.' },
     { group: 'new', name: 'One-piece glider', craft: 'plane', style: 'onefoil', line: 'Prints in one go, ready to fly: nothing to slot together.' },
     { group: 'new', name: 'Curved-wing dart', craft: 'paper', style: 'gull', line: 'Printed in its finished shape with wings that curve like a bird\'s.' }
   ];
@@ -564,12 +587,13 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const lohi = (sl, x) => { if (sl.f) return sl.f(clamp(x, sl.x0, sl.x1)); const u = (x - sl.x0) / (sl.x1 - sl.x0); return [lerp(sl.lo0, sl.lo1, u), lerp(sl.hi0, sl.hi1, u)]; };
     for (const s of S) { s.pts = [s.zb, s.zt]; for (const sl of slots) if (s.x >= sl.x0 - 1e-9 && s.x <= sl.x1 + 1e-9) s.pts.push.apply(s.pts, lohi(sl, s.x)); s.pts.sort((a, b) => a - b); }
     const m = new Mesh(); let area = 0, mx = 0;
+    const la0 = (A, op) => op ? lohi(op, A.x)[1] : A.zb;
     const cap = (a, b, c) => { m.tri([a[0], -h, a[1]], [b[0], -h, b[1]], [c[0], -h, c[1]]); m.tri([a[0], h, a[1]], [c[0], h, c[1]], [b[0], h, b[1]]); const ar = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2; area += ar; mx += ar * (a[0] + b[0] + c[0]) / 3; };
     const wall = (a, b) => m.quad([a[0], -h, a[1]], [a[0], h, a[1]], [b[0], h, b[1]], [b[0], -h, b[1]]);
     for (let k = 0; k < S.length - 1; k++) {
       const A = S[k], Bn = S[k + 1];
       const sls = slots.filter(s => A.x >= s.x0 - 1e-9 && Bn.x <= s.x1 + 1e-9).sort((p, q) => lohi(p, A.x)[0] - lohi(q, A.x)[0]);
-      const bands = []; let la = A.zb, lb = Bn.zb;
+      const op = slots.find(s => s.open1 && Math.abs(s.x1 - A.x) < 1e-9), bands = []; let la = op ? lohi(op, A.x)[1] : A.zb, lb = Bn.zb;
       for (const sl of sls) { const a = lohi(sl, A.x), b = lohi(sl, Bn.x); bands.push([la, a[0], lb, b[0]]); la = a[1]; lb = b[1]; }
       bands.push([la, A.zt, lb, Bn.zt]);
       for (const bd of bands) {
@@ -580,13 +604,15 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
           if (fr <= fl) { cap([A.x, Lc[i]], [Bn.x, Rc[j]], [Bn.x, Rc[j + 1]]); j++; } else { cap([A.x, Lc[i]], [Bn.x, Rc[j]], [A.x, Lc[i + 1]]); i++; }
         }
       }
-      wall([A.x, A.zb], [Bn.x, Bn.zb]); wall([Bn.x, Bn.zt], [A.x, A.zt]);
+      wall([A.x, la0(A, op)], [Bn.x, Bn.zb]); wall([Bn.x, Bn.zt], [A.x, A.zt]); if (op) wall([A.x, A.zb], [A.x, lohi(op, A.x)[0]]);
       for (const sl of sls) { const a = lohi(sl, A.x), b = lohi(sl, Bn.x); wall([Bn.x, b[0]], [A.x, a[0]]); wall([A.x, a[1]], [Bn.x, b[1]]); }
     }
     const F = S[0], Lst = S[S.length - 1];
-    wall([F.x, F.zt], [F.x, F.zb]); wall([Lst.x, Lst.zb], [Lst.x, Lst.zt]);
-    for (const sl of slots) { const a = lohi(sl, sl.x0), b = lohi(sl, sl.x1); wall([sl.x0, a[0]], [sl.x0, a[1]]); wall([sl.x1, b[1]], [sl.x1, b[0]]); }
-    return { t: orient(m.t), area, cx: mx / area, S };
+    const o0 = slots.find(s => s.open0);
+    if (o0) { const a = lohi(o0, F.x); wall([F.x, F.zt], [F.x, a[1]]); wall([F.x, a[0]], [F.x, F.zb]); } else wall([F.x, F.zt], [F.x, F.zb]);
+    wall([Lst.x, Lst.zb], [Lst.x, Lst.zt]);
+    for (const sl of slots) { const a = lohi(sl, sl.x0), b = lohi(sl, sl.x1); if (!sl.open0) wall([sl.x0, a[0]], [sl.x0, a[1]]); if (!sl.open1) wall([sl.x1, b[1]], [sl.x1, b[0]]); }
+    return { t: slots.some(s => s.open0 || s.open1) ? consist(m.t) : orient(m.t), area, cx: mx / area, S };
   }
 
   /* ---------- binary STL ---------- */
@@ -848,6 +874,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     for (let k = 0; k <= 18; k++) ys.push(hb * Math.sin(PI * k / 36));
     if (o.fold) ys.push(yc - cw / 2 - cr - 3, yc - cw / 2 - cr, yc - cw / 2, yc + cw / 2, yc + cw / 2 + cr, yc + cw / 2 + cr + 3);
     if (padH > 0) ys.push(padA, padA + 1.5, padA + 7.5);
+    if (o.mark) ys.push(o.mark - 0.5, o.mark, o.mark + 0.5);
     ys.push(hb * 0.86, hb * 0.93, hb * 0.965, hb * 0.985);
     const shp = o.shape || 0, nf = shp === 3 ? 4 : 3;
     if (shp >= 4) for (let j = 1; j < 48; j++) ys.push(hb * j / 48);
@@ -892,11 +919,12 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       let h = Math.max(0.4, (o.t + padH * (1 - clamp((a - padA) / 1.5, 0, 1))) * bev);
       if (o.foil) h = Math.max(h, o.foil * c * Math.sqrt(f) * Math.pow(1 - f, 1.1) / 0.37);
       if (nr && c > 24) { const ev = env(a); if (ev > 0) for (const fc of ribF) h += rh * ev * clamp(1 - (Math.abs(x - (e.le + fc * c)) - wr / 2) / rr, 0, 1); }
-      if (o.fold) h = lerp(h, Math.min(h, 0.2), 1 - clamp((Math.abs(a - yc) - cw / 2) / cr, 0, 1));
+      if (o.mark && Math.abs(a - o.mark) < 0.5) h = Math.max(0.35, h - 0.25 * (1 - Math.abs(a - o.mark) / 0.5));          /* a fine groove each side of the body shows where the part sits */
+      if (o.fold && o.crease !== false) h = lerp(h, Math.min(h, 0.2), 1 - clamp((Math.abs(a - yc) - cw / 2) / cr, 0, 1));
       return h;
     };
     const grid = all.map(y => {
-      const a = Math.abs(y), e = edges(a), c = e.te - e.le, fr = BASEF.slice();
+      const a = Math.abs(y), e = edges(a), c = e.te - e.le, fr = BASEF.slice(); for (const xc of o.cuts || []) fr.push(xc / o.root);
       for (const fc of ribF) { if (c > 24) fr.push(fc - (wr / 2 + rr) / c, fc - wr / 2 / c, fc + wr / 2 / c, fc + (wr / 2 + rr) / c); else fr.push(fc - 0.02, fc - 0.01, fc + 0.01, fc + 0.02); }
       return fracs(fr).map(f => { const x = e.le + f * c; return [x, y, hAt(x, a)]; });
     });
@@ -904,6 +932,54 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     return { grid, st, yc, hb, edges, surf: (x, y) => hAt(x, Math.abs(y)) };
   }
 
+  /* ---------- helpers for parts that join: consistent facing, a plain box, a mirror, and half a wing with a joiner pocket ---------- */
+  function consist(t) {
+    const n = t.length / 9, key = i => Math.round(t[i] * 2000) + ',' + Math.round(t[i + 1] * 2000) + ',' + Math.round(t[i + 2] * 2000), vk = [], em = new Map();
+    for (let i = 0; i < n; i++) vk.push([key(i * 9), key(i * 9 + 3), key(i * 9 + 6)]);
+    const ek = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+    for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) { const a = vk[i][e], b = vk[i][(e + 1) % 3], k = ek(a, b); let l = em.get(k); if (!l) { l = []; em.set(k, l); } l.push([i, a < b]); }
+    const flip = new Uint8Array(n), seen = new Uint8Array(n);
+    for (let s = 0; s < n; s++) {
+      if (seen[s]) continue; seen[s] = 1; const st = [s];
+      while (st.length) {
+        const i = st.pop();
+        for (let e = 0; e < 3; e++) {
+          const a = vk[i][e], b = vk[i][(e + 1) % 3], l = em.get(ek(a, b)); if (l.length !== 2 || l[0][0] === l[1][0]) continue;
+          const me = l[0][0] === i ? l[0] : l[1], ot = l[0][0] === i ? l[1] : l[0]; if (seen[ot[0]]) continue;
+          flip[ot[0]] = ((me[1] !== !!flip[i]) === ot[1]) ? 1 : 0; seen[ot[0]] = 1; st.push(ot[0]);
+        }
+      }
+    }
+    const o = t.slice(); for (let i = 0; i < n; i++) if (flip[i]) for (let k = 0; k < 3; k++) { o[i * 9 + 3 + k] = t[i * 9 + 6 + k]; o[i * 9 + 6 + k] = t[i * 9 + 3 + k]; }
+    return orient(o);
+  }
+  function mirrorY(t) { const o = new Array(t.length); for (let i = 0; i < t.length; i += 9) { o[i] = t[i]; o[i + 1] = -t[i + 1]; o[i + 2] = t[i + 2]; o[i + 3] = t[i + 6]; o[i + 4] = -t[i + 7]; o[i + 5] = t[i + 8]; o[i + 6] = t[i + 3]; o[i + 7] = -t[i + 4]; o[i + 8] = t[i + 5]; } return o; }
+  function boxMesh(x0, x1, y0, y1, z0, z1) {
+    const m = new Mesh(), P = (i, j, k) => [i ? x1 : x0, j ? y1 : y0, k ? z1 : z0];
+    m.quad(P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)); m.quad(P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1));
+    m.quad(P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1)); m.quad(P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1));
+    m.quad(P(0, 0, 0), P(0, 1, 0), P(0, 1, 1), P(0, 0, 1)); m.quad(P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1));
+    return consist(m.t);
+  }
+  /* the right-hand half of a wing (root at y = 0), with a square pocket in the root face for the joiner */
+  function halfWing(rows, pk) {
+    const m = new Mesh(), J = rows.length - 1, I = rows[0].length - 1, T = rows, B = rows.map(r => r.map(g => [g[0], g[1], 0]));
+    for (let j = 0; j < J; j++) for (let i = 0; i < I; i++) { m.quad(T[j][i], T[j + 1][i], T[j + 1][i + 1], T[j][i + 1]); m.quad(B[j][i], B[j][i + 1], B[j + 1][i + 1], B[j + 1][i]); }
+    for (let j = 0; j < J; j++) { m.quad(B[j][0], B[j + 1][0], T[j + 1][0], T[j][0]); m.quad(B[j + 1][I], B[j][I], T[j][I], T[j + 1][I]); }
+    for (let i = 0; i < I; i++) m.quad(B[J][i], B[J][i + 1], T[J][i + 1], T[J][i]);
+    const P = (i, z, y) => [T[0][i][0], y || 0, z], fan = pts => { for (let k = 1; k < pts.length - 1; k++) m.tri(pts[0], pts[k], pts[k + 1]); };
+    for (let i = 0; i < I; i++) {
+      if (!pk || i < pk.ia - 1 || i > pk.ib) m.quad(B[0][i + 1], B[0][i], T[0][i], T[0][i + 1]);
+      else if (i === pk.ia - 1) fan([B[0][i], B[0][i + 1], P(i + 1, pk.za), P(i + 1, pk.zb), T[0][i + 1], T[0][i]]);
+      else if (i === pk.ib) fan([B[0][i + 1], T[0][i + 1], T[0][i], P(i, pk.zb), P(i, pk.za), B[0][i]]);
+      else { m.quad(B[0][i], B[0][i + 1], P(i + 1, pk.za), P(i, pk.za)); m.quad(P(i, pk.zb), P(i + 1, pk.zb), T[0][i + 1], T[0][i]); }
+    }
+    if (pk) {
+      for (let i = pk.ia; i < pk.ib; i++) { m.quad(P(i, pk.za), P(i + 1, pk.za), P(i + 1, pk.za, pk.d), P(i, pk.za, pk.d)); m.quad(P(i, pk.zb), P(i + 1, pk.zb), P(i + 1, pk.zb, pk.d), P(i, pk.zb, pk.d)); m.quad(P(i, pk.za, pk.d), P(i + 1, pk.za, pk.d), P(i + 1, pk.zb, pk.d), P(i, pk.zb, pk.d)); }
+      for (const i of [pk.ia, pk.ib]) m.quad(P(i, pk.za), P(i, pk.za, pk.d), P(i, pk.zb, pk.d), P(i, pk.zb));
+    }
+    return consist(m.t);
+  }
   /* ---------- a hollow wing, built like a balsa one: thin skins top and bottom, ribs between, solid edges ----------
      The hollows are closed shells facing inward, so a slicer prints only the skin and the ribs. */
   function wingCavities(W, o) {
@@ -914,8 +990,9 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const edge = a => { let k = 0; while (k < ya.length - 2 && ya[k + 1] < a) k++; const u = clamp((a - ya[k]) / (ya[k + 1] - ya[k]), 0, 1), A = half[k], B = half[k + 1], n = A.length - 1; return { le: Math.max(lerp(A[0][0], B[0][0], u), A[0][0], B[0][0]), te: Math.min(lerp(A[n][0], B[n][0], u), A[n][0], B[n][0]) }; };
     let solid = [[0, o.rootHalf], [hb - 3, hb]]; for (let c = o.rootHalf + o.gap; c < hb - 3; c += o.gap) solid.push([c - o.rt / 2, c + o.rt / 2]);
     if (W.yc > 0) solid.push([W.yc - 2.8, W.yc + 2.8]);
+    if (o.box) solid.push([o.box.y1 - 0.25, o.box.y1 + 0.25]);
     solid.sort((p, q) => p[0] - q[0]); const bays = []; let at = 0; for (const s of solid) { if (s[0] - at >= 2) bays.push([at, s[0]]); at = Math.max(at, s[1]); }
-    const out = [], N = 12; let n = 0;
+    const out = [], outL = [], N = 12; let n = 0;
     const lens = rows => {
       const m = new Mesh(), J = rows.length - 1, T = rows.map(r => r.T), B = rows.map(r => r.B);
       for (let j = 0; j < J; j++) for (let i = 0; i < N; i++) { m.quad(T[j][i], T[j + 1][i], T[j + 1][i + 1], T[j][i + 1]); m.quad(B[j][i], B[j][i + 1], B[j + 1][i + 1], B[j + 1][i]); }
@@ -923,22 +1000,23 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       for (let i = 0; i < N; i++) { m.quad(B[0][i + 1], B[0][i], T[0][i], T[0][i + 1]); m.quad(B[J][i], B[J][i + 1], T[J][i + 1], T[J][i]); }
       const t = orient(m.t); n++;
       for (let k = 0; k < t.length; k += 9) out.push(t[k], t[k + 1], t[k + 2], t[k + 6], t[k + 7], t[k + 8], t[k + 3], t[k + 4], t[k + 5]);          /* this side: turned to face inward */
-      for (let k = 0; k < t.length; k += 9) out.push(t[k], -t[k + 1], t[k + 2], t[k + 3], -t[k + 4], t[k + 5], t[k + 6], -t[k + 7], t[k + 8]);     /* mirrored side: already faces inward */
+      for (let k = 0; k < t.length; k += 9) outL.push(t[k], -t[k + 1], t[k + 2], t[k + 3], -t[k + 4], t[k + 5], t[k + 6], -t[k + 7], t[k + 8]);     /* mirrored side: already faces inward */
     };
-    for (const bay of bays) {
+    const doBay = (bay, xlo, xhi) => {
       const as = [bay[0]]; for (const a of ya) if (a > bay[0] + 0.4 && a < bay[1] - 0.4) as.push(a); as.push(bay[1]);
       let run = [];
       const flush = () => { if (run.length >= 2 && run[run.length - 1].a - run[0].a >= 1.5) lens(run); run = []; };
       for (const a of as) {
-        const e = edge(a), c = e.te - e.le, f0 = 2.5 / c, f1 = 1 - 3 / c; let fa = -1, fb = -1;
-        if (c > 12) for (let k = 0; k <= 60; k++) { const f = f0 + (f1 - f0) * k / 60; if (H(e.le + f * c, a) - o.tt - o.tb >= gmin) { if (fa < 0) fa = f; fb = f; } }
+        const e = edge(a), c = e.te - e.le, f0 = Math.max(2.5 / c, (xlo - e.le) / c), f1 = Math.min(1 - 3 / c, (xhi - e.le) / c); let fa = -1, fb = -1;
+        if (c > 12 && f1 > f0) for (let k = 0; k <= 60; k++) { const f = f0 + (f1 - f0) * k / 60; if (H(e.le + f * c, a) - o.tt - o.tb >= gmin) { if (fa < 0) fa = f; fb = f; } }
         if (fa < 0 || (fb - fa) * c < 5) { flush(); continue; }
         const T = [], B = []; for (let i = 0; i <= N; i++) { const x = e.le + (fa + (fb - fa) * i / N) * c; T.push([x, a, Math.max(o.tb + 0.3, H(x, a) - o.tt)]); B.push([x, a, o.tb]); }
         run.push({ a, T, B });
       }
       flush();
-    }
-    return { t: out, n };
+    };
+    for (const bay of bays) { if (o.box && bay[1] <= o.box.y1 + 1e-6) { doBay(bay, -1e9, o.box.x0); doBay(bay, o.box.x1, 1e9); } else doBay(bay, -1e9, 1e9); }
+    return { t: out.concat(outL), R: out, L: outL, n, H: H1 };
   }
   /* =====================================================================================
      CRAFT 3 — PUT-TOGETHER PLANE (body plate + slide-through wing and tail)
@@ -948,10 +1026,12 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const rho = MATS[mat].rho / 1000, tf = p.bodyT, b = p.span, cr = p.chord, tw = p.wingT, inc = one ? 0 : rad(p.inc);
     const safe = p.safe !== 0, nw = clamp(Math.round(p.wings || 1), 1, 3), shp = Math.round(p.shape || 0), foil = clamp((p.foil || 0) / 100, 0, 0.14), infill = clamp((p.infill || 15) / 100, 0.05, 1);
     const nrib = Math.round(p.ribs || 0), decoH = Math.max(nrib ? 0.5 : 0, hasDeco(deco) ? 0.4 : 0);
-    const W = wingGrid({ span: b, root: cr, taper: p.taper, sweep: p.sweep / 100, t: tw, fold: p.tipUp > 0.5, foldAt: 0.62, ribs: nrib, ribH: 0.5, pad: { half: tf / 2 + 0.8, h: decoH }, shape: shp, foil, safe });
+    const formed = one && Math.round(p.formed || 0) === 1 && p.tipUp > 0.5, wantSplit = Math.round(p.split || 0) === 1 && !one, bsplitWant = Math.round(p.bsplit || 0) === 1 && !one, hookWant = Math.round(p.hook || 0) === 1;
+    const jxa = 0.31 * cr - 1.6, jxb = 0.31 * cr + 1.6, jd = clamp(0.1 * b, 22, 45), trySplit = wantSplit && nw === 1 && foil > 0;
+    const W = wingGrid({ span: b, root: cr, taper: p.taper, sweep: p.sweep / 100, t: tw, fold: p.tipUp > 0.5, crease: !formed, foldAt: 0.62, ribs: nrib, ribH: 0.5, pad: { half: tf / 2 + 0.8, h: decoH }, shape: shp, foil, safe, mark: one || trySplit ? 0 : tf / 2 + 0.6, cuts: trySplit ? [jxa, jxb] : null });
     const pw = planform(W.st), Sw = pw.S, ARw = b * b / Sw;
     const St = p.tail / 100 * Sw, bt = Math.sqrt(3.2 * St), ctr = (St / bt) * 2 / 1.65;
-    const Tl = wingGrid({ span: bt, root: ctr, taper: 0.65, sweep: shp === 5 ? 0.5 : 1, t: tw, fold: false, shape: shp === 5 ? 5 : 0, safe });   /* a dragonfly's back wings match its front ones */
+    const Tl = wingGrid({ span: bt, root: ctr, taper: 0.65, sweep: shp === 5 ? 0.5 : 1, t: tw, fold: false, shape: shp === 5 ? 5 : 0, safe, mark: one ? 0 : tf / 2 + 0.6 });   /* a dragonfly's back wings match its front ones */
     const pt = planform(Tl.st), L = Math.max(p.len, Math.ceil((cr + ctr + 52) / 2) * 2);
     const xw = clamp(p.wingAt / 100 * L, 12, L - ctr - cr - 30), xt = L - ctr - 5, hf = p.fin, db = Math.max(p.boom, tw + 6), dn = Math.max(p.nose, db);
     const rootT = Math.max(tw + decoH, foil * cr + (hasDeco(deco) ? 0.4 : 0)), gap = nw > 1 ? clamp(0.8 * cr, 24, 56) + rootT : 0;
@@ -988,15 +1068,38 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       return { x, zb, zt: Math.max(zt, zb + 1.2) };
     };
     if (one) xs.push(1, 2, 3, L - 2, L - 1);
-    const body = one ? plate(uniq(xs).map(profOne), [], tf) : plate(uniq(xs).map(prof), slots, tf);
+    const baseProf = one ? profOne : prof, xh = Math.max(18, nL + 14), qh = baseProf(xh - 6), hookOn = hookWant && xh + 13 < x0 - 10 && qh.zt - qh.zb >= 11;
+    const profH = x => { const q = baseProf(x); if (hookOn && x > xh + 1e-6) q.zb += 4.2 * (1 - sstep(xh, xh + 12, x)); return q; };
+    /* launch hook: a slot under the nose, slanting up and forward and open at the back, so a ring or band holds while it pulls and slips off as the plane leaves */
+    const allSlots = () => (one ? [] : slots.map(s => Object.assign({}, s))).concat(hookOn ? [{ x0: xh - 6, x1: xh, open1: true, f: x => { const z = baseProf(x).zb, u = 0.7 * (xh - x); return [z + 1.2 + u, z + 4.2 + u]; } }] : []);
+    if (hookOn) xs.push(xh - 6, xh - 4, xh - 2, xh, xh + 0.5, xh + 1.5, xh + 3);
+    const stn = uniq(xs), body = plate(stn.map(profH), allSlots(), tf);
+    const fl = 13, xjLo = x1 + (nw > 1 ? 0.6 * (nw - 1) * gap : 9) + 6, xjHi = xt - 9.2 - fl - cl - 6, bsplit = bsplitWant && xjHi > xjLo, xj = clamp(Math.round(L / 2), xjLo, xjHi);
+    const jr = u => u < 4 ? 0.17 : u < 8 ? 0.17 + 0.13 * (u - 4) / 4 : 0.3, hjoint = bsplit ? profH(xj).zt - profH(xj).zb : 0;
+    let bodyF = null, bodyR = null;
+    if (bsplit) {                                                                    /* front half ends in a jigsaw tongue; the rear half has the matching socket; press them together sideways */
+      const tongue = x => { const q = profH(x), mid = (q.zb + q.zt) / 2, hh = (q.zt - q.zb) * jr(x - xj); return { x, zb: mid - hh, zt: mid + hh }; };
+      const sF = stn.filter(x => x < xj - 0.06).map(profH).concat([profH(xj)]), sR = [profH(xj)];
+      for (const u of [0.07, 1, 2, 3, 4, 5, 6, 7, 8, 10, fl]) sF.push(tongue(xj + u));
+      for (const x of uniq(stn.filter(x => x > xj + 0.06).concat([xj + 4, xj + 8, xj + fl + cl]))) if (x > xj + 0.06) sR.push(profH(x));
+      bodyF = plate(sF, allSlots().filter(s => s.x1 < xj), tf);
+      bodyR = plate(sR, allSlots().filter(s => s.x0 > xj).concat([{ x0: xj, x1: xj + fl + cl, open0: true, f: x => { const q = profH(x), mid = (q.zb + q.zt) / 2, hh = (q.zt - q.zb) * jr(x - xj) + cl / 2; return [mid - hh, mid + hh]; } }]), tf);
+    }
     const zmin = Math.min.apply(null, body.S.map(s => s.zb));
     /* masses and balance: a thick aerofoil wing is a thin skin with sparse infill, not solid plastic */
     const wp = sheetProps(W.grid), tp = sheetProps(Tl.grid), skin = 2 * wp.A * 0.45;
     const hollow = foil > 0 && Math.round(p.hollow == null ? 1 : p.hollow) === 1, tsk = clamp(p.skin || 0.4, 0.2, 0.8);
-    const cav = hollow ? wingCavities(W, { tt: tsk, tb: Math.max(0.2, tsk / 2), gap: clamp(p.ribGap || 10, 6, 24), rt: 0.5, rootHalf: tf / 2 + 3 }) : { t: [], n: 0 };
-    const wingV = hollow ? wp.V + volume(cav.t) : foil > 0 ? Math.min(wp.V, skin) + Math.max(0, wp.V - skin) * infill : wp.V, wk = wingV / wp.V;
+    const cav = hollow ? wingCavities(W, { tt: tsk, tb: Math.max(0.2, tsk / 2), gap: clamp(p.ribGap || 10, 6, 24), rt: 0.5, rootHalf: tf / 2 + 3, box: trySplit ? { y1: jd + 1, x0: jxa - 1, x1: jxb + 1 } : null }) : { t: [], R: [], L: [], n: 0 };
+    const rowsR = W.grid.slice((W.grid.length - 1) / 2); let pk = null;
+    if (trySplit) {
+      const r0 = rowsR[0], near = x => { let bi = 0; for (let i = 1; i < r0.length; i++) if (Math.abs(r0[i][0] - x) < Math.abs(r0[bi][0] - x)) bi = i; return bi; }, ia = near(jxa), ib = near(jxb);
+      let zr = 1e9; for (let a = 0; a <= jd + 0.5; a += 1.5) for (const x of [jxa, (jxa + jxb) / 2, jxb]) zr = Math.min(zr, W.surf(x, a));
+      if (zr - 0.7 - 0.5 >= 2 && ib > ia && Math.abs(r0[ia][0] - jxa) < 0.2 && Math.abs(r0[ib][0] - jxb) < 0.2) pk = { ia, ib, za: 0.5, zb: zr - 0.7, d: jd };
+    }
+    const split = !!pk, halfFlat = split ? halfWing(rowsR, pk) : null, jl = 2 * jd - 1.2, jt = split ? boxMesh(jxa + 0.08, jxb - 0.08, -jl / 2, jl / 2, pk.za + 0.08, pk.zb - 0.08) : null, jV = split ? volume(jt) : 0;
+    const wingV = split && hollow ? 2 * volume(halfFlat) + volume(cav.t) : hollow ? wp.V + volume(cav.t) : foil > 0 ? Math.min(wp.V, skin) + Math.max(0, wp.V - skin) * infill : wp.V, wk = wingV / wp.V;
     let winX = 0, winA = 0; for (const s of slots) { const a = (s.x1 - s.x0) * ((s.hi0 - s.lo0) + (s.hi1 - s.lo1)) / 2; winA += a; winX += a * (s.x0 + s.x1) / 2; }
-    const bodyA = body.area, items = [{ m: bodyA * tf * rho, x: body.cx }, { m: nw * wingV * rho, x: xw + wp.cx }, { m: tp.V * rho, x: xt + tp.cx }, { m: p.noseW, x: 6 }];
+    const bodyA = body.area, items = [{ m: jV * rho, x: xw + 0.31 * cr }, { m: bodyA * tf * rho, x: body.cx }, { m: nw * wingV * rho, x: xw + wp.cx }, { m: tp.V * rho, x: xt + tp.cx }, { m: p.noseW, x: 6 }];
     const mass = items.reduce((s, i) => s + i.m, 0), xcg = items.reduce((s, i) => s + i.m * i.x, 0) / mass;
     let Iyy = p.noseW * (6 - xcg) * (6 - xcg);
     for (const c of wp.cells) Iyy += nw * wk * c[1] * rho * Math.pow(xw + c[0] - xcg, 2);
@@ -1023,6 +1126,11 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const xm = cr / 2, ci = Math.cos(inc), si = Math.sin(inc);
     const tipFold = f => (x, y, z) => {
       const a = Math.abs(y), s = y < 0 ? -1 : 1;
+      if (formed && a > W.yc) {                                                      /* printed in its final shape: a smooth curve up, no crease */
+        const d = a - W.yc, g2 = gam * f, R = Math.max(12, 1.5 * rootT), w = R * g2;
+        if (d <= w) { const ph = d / R; return [x, s * (W.yc + (R - z) * Math.sin(ph)), R - (R - z) * Math.cos(ph)]; }
+        return [x, s * (W.yc + R * Math.sin(g2) + (d - w) * Math.cos(g2) - z * Math.sin(g2)), R * (1 - Math.cos(g2)) + (d - w) * Math.sin(g2) + z * Math.cos(g2)];
+      }
       if (p.tipUp > 0.5 && a > W.yc) { const d = a - W.yc, c2 = Math.cos(gam * f), s2 = Math.sin(gam * f); return [x, s * (W.yc + d * c2 - z * s2), d * s2 + z * c2]; }
       return [x, y, z];
     };
@@ -1030,11 +1138,18 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     const tailPlace = one ? (x, y, z) => [xt + x, y, z] : (x, y, z) => [xt + x, y, z - tw / 2];
     const bodyBed = one ? (x, y, z) => [x, y, z] : (x, y, z) => [x, z - zmin, tf / 2 - y], wingBed = one ? place(0) : (x, y, z) => [b / 2 - y, x, z], tailBed = one ? tailPlace : (x, y, z) => [bt / 2 - y, x, z];
     const wingAt = f => { const t = f > 0 && p.tipUp > 0.5 ? sheetMesh(W.grid, tipFold(f)) : sheetMesh(W.grid); return cav.t.length ? t.concat(f > 0 && p.tipUp > 0.5 ? moved(cav.t, tipFold(f)) : cav.t) : t; };
-    const flatW = wingAt(0), foldW = p.tipUp > 0.5 ? wingAt(1) : flatW, top = nw - 1;
-    const wingAnim = k => one ? { bed: wingBed, fin: place(0), fold: p.tipUp > 0.5 } : ({ bed: wingBed, fin: place(k), slide: [0, b * 0.95 * (k % 2 ? -1 : 1), 0], fold: p.tipUp > 0.5 });
+    const flatW = split ? [] : wingAt(formed ? 1 : 0), foldW = split ? [] : p.tipUp > 0.5 ? wingAt(1) : flatW, top = nw - 1, foldOn = p.tipUp > 0.5 && !formed;
+    const halfAt = (sd, f) => { const h = sd > 0 ? halfFlat : mirrorY(halfFlat), c = sd > 0 ? cav.R : cav.L, F = tipFold(f); return f > 0 && p.tipUp > 0.5 ? moved(h, F).concat(moved(c, F)) : h.concat(c); };
+    const wingAnim = k => one ? { bed: wingBed, fin: place(0), fold: p.tipUp > 0.5 && !formed } : ({ bed: wingBed, fin: place(k), slide: [0, b * 0.95 * (k % 2 ? -1 : 1), 0], fold: p.tipUp > 0.5 });
     const WCOL = [[0.18, 0.5, 0.48], [0.24, 0.6, 0.56], [0.14, 0.42, 0.42]];
-    const parts = [{ name: 'Body', color: [0.73, 0.33, 0.18], view: body.t, print: moved(body.t, bodyBed), anim: { local: () => body.t, bed: bodyBed } }];
-    for (let k = top; k >= 0; k--) parts.push({ name: k === top ? 'Wing' : 'Wing ' + (top - k + 1), merge: one ? 'Body' : undefined, color: WCOL[top - k], view: moved(foldW, place(k)), print: moved(flatW, wingBed), anim: Object.assign({ local: f => p.tipUp > 0.5 ? wingAt(f) : flatW }, wingAnim(k)) });
+    const BCOL = [0.73, 0.33, 0.18], parts = bsplit ? [{ name: 'Body', color: BCOL, view: bodyF.t, print: moved(bodyF.t, bodyBed), anim: { local: () => bodyF.t, bed: bodyBed, slide: [-18, 0, 0] } }, { name: 'Body rear', color: [0.62, 0.27, 0.15], view: bodyR.t, print: moved(bodyR.t, bodyBed), anim: { local: () => bodyR.t, bed: bodyBed, slide: [18, 0, 0] } }]
+      : [{ name: 'Body', color: BCOL, view: body.t, print: moved(body.t, bodyBed), anim: { local: () => body.t, bed: bodyBed } }];
+    if (split) {
+      for (const sd of [1, -1]) parts.push({ name: sd > 0 ? 'Wing' : 'Wing left', color: WCOL[sd > 0 ? 0 : 1], view: moved(halfAt(sd, 1), place(0)), print: moved(halfAt(sd, 0), wingBed), anim: { local: f => halfAt(sd, f), bed: wingBed, fin: place(0), slide: [0, sd * b * 0.4, 0], fold: p.tipUp > 0.5 } });
+      const jBed = (x, y, z) => [y + jl / 2, z, x - jxa];
+      parts.push({ name: 'Joiner', color: [0.2, 0.2, 0.24], view: moved(jt, place(0)), print: moved(jt, jBed), anim: { local: () => jt, bed: jBed, fin: place(0), slide: [0, 0, 28] } });
+    }
+    for (let k = split ? -1 : top; k >= 0; k--) parts.push({ name: k === top ? 'Wing' : 'Wing ' + (top - k + 1), merge: one ? 'Body' : undefined, color: WCOL[top - k], view: moved(foldW, place(k)), print: moved(flatW, wingBed), anim: Object.assign({ local: f => foldOn ? wingAt(f) : flatW }, wingAnim(k)) });
     parts.push({ name: 'Tail', merge: one ? 'Body' : undefined, color: [0.85, 0.66, 0.26], view: sheetMesh(Tl.grid, tailPlace), print: moved(sheetMesh(Tl.grid), tailBed), anim: one ? { local: () => sheetMesh(Tl.grid), bed: tailBed, fin: tailPlace } : { local: () => sheetMesh(Tl.grid), bed: tailBed, fin: tailPlace, slide: [0, -bt * 1.3, 0] } });
     let decoNote = '';
     if (hasDeco(deco)) {
@@ -1046,11 +1161,12 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
       const sr = Math.min(deco.ssize / 2, 0.3 * chAt(sC(1) + 4), 0.3 * chAt(sC(-1) + 4), (both(1) || both(-1) ? span * 0.16 : span / 2));
       const tm = s => (u, v) => [xAt(tC(s)) - (v - th / 2), s * tC(s) + u], sm2 = s => (u, v) => [xAt(sC(s)) - v, s * sC(s) + u];
       const one = (maps, isText) => decoItems(isText ? { text: deco.text, bmp: deco.bmp, shape: 'none' } : { text: '', shape: deco.shape }, { th, sr, tmap: maps[0], smaps: maps });
-      let items = [];
-      if (hasT) { items = items.concat(one([tm(1)], true)); if (wr) items = items.concat(one([tm(-1)], true)); }
-      if (hasS) items = items.concat(one(sr2 ? [sm2(-1), sm2(1)] : [sm2(-1)], false));
-      const t = decoTris(items, W.surf, -0.25, 0.4);
-      addWords(parts, { name: 'Words', color: CREAM, merge: 'Wing', view: moved(moved(t, tipFold(1)), place(top)), print: moved(t, wingBed), anim: Object.assign({ local: f => moved(t, tipFold(f)) }, wingAnim(top)) });
+      let itR = [], itL = [];
+      if (hasT) { itR = itR.concat(one([tm(1)], true)); if (wr) itL = itL.concat(one([tm(-1)], true)); }
+      if (hasS) { itL = itL.concat(one([sm2(-1)], false)); if (sr2) itR = itR.concat(one([sm2(1)], false)); }
+      const put = (its, name, par, an) => { const t = decoTris(its, W.surf, -0.25, 0.4), f0 = formed ? 1 : 0; addWords(parts, { name, color: CREAM, merge: par, view: moved(moved(t, tipFold(1)), place(top)), print: moved(f0 ? moved(t, tipFold(1)) : t, wingBed), anim: Object.assign({ local: f => moved(t, tipFold(formed ? 1 : f)) }, an) }); };
+      if (split) { const an = sd => ({ bed: wingBed, fin: place(0), slide: [0, sd * b * 0.4, 0], fold: p.tipUp > 0.5 }); if (itR.length) put(itR, 'Words', 'Wing', an(1)); if (itL.length) put(itL, itR.length ? 'Words left' : 'Words', 'Wing left', an(-1)); }
+      else put(itR.concat(itL), 'Words', 'Wing', wingAnim(top));
       decoNote = 'Raised 0.4 mm on the ' + (nw > 1 ? 'top ' : '') + 'wing. The slot is cut a little taller so the wing still slides through.';
     }
     const warn = [];
@@ -1062,12 +1178,18 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     if (tw < 0.65 && b > 220 && !nrib && !foil) warn.push('A long, thin wing may flutter on a hard throw.');
     if (one && foil === 0) warn.push('Printed in one piece, a flat wing sits level with the tail, so nothing holds the nose up and it will dive. Use the aerofoil wing: its curved top gives the lift.');
     if (Math.round(p.one || 0) === 1 && !one) warn.push('Two or three layers of wings cannot print in one piece: the upper wings would hang in the air. This one is in slide-together parts.');
+    if (formed) warn.push('Wing tips are printed already curved up, so turn supports on for the tips. Tree supports touching the bed only are easiest to remove.');
+    if (wantSplit && !split) warn.push(nw > 1 ? 'A wing in two halves only works with one layer of wings.' : foil === 0 ? 'A wing in two halves needs the aerofoil wing: a flat sheet is too thin to hold the joiner.' : 'This wing is too thin at the body to hold the joiner. Raise the aerofoil thickness or the wing width.');
+    if (split) warn.push('Wing in two halves: a ' + jl.toFixed(0) + ' mm joiner, ' + (jxb - jxa - 0.16).toFixed(1) + ' × ' + (pk.zb - pk.za - 0.16).toFixed(1) + ' mm, pushes into a pocket in each root. The roots meet inside the body slot.');
+    if (bsplitWant && !bsplit) warn.push('No room for a body joint between the wing and the tail. Make the body longer.');
+    if (bsplit && hjoint < 9) warn.push('The body joint sits where the body is only ' + hjoint.toFixed(1) + ' mm deep. Deepen the tail boom to 11 mm or more for a stronger joint.');
+    if (hookWant && !hookOn) warn.push('No room for the launch hook. Deepen the nose to 14 mm or more, or move the wing back.');
     if (hollow) warn.push('Hollow wing: ' + (2 * cav.n) + ' hollows between ribs, a ' + tsk.toFixed(2) + ' mm top skin and a ' + Math.max(0.2, tsk / 2).toFixed(2) + ' mm bottom skin. It weighs ' + (nw * wingV * rho).toFixed(1) + ' g; solid it would be ' + (nw * wp.V * rho).toFixed(0) + ' g. The top skin prints as bridges from rib to rib.');
     else if (foil > 0) warn.push('Aerofoil wing: slice it with 2 walls and about ' + Math.round(infill * 100) + '% infill. Printed solid it would weigh ' + (nw * wp.V * rho).toFixed(0) + ' g instead of ' + (nw * wingV * rho).toFixed(0) + ' g.');
     return {
       parts, mass, aero, warn, decoNote, needNose, fix: L > p.len ? { len: L } : null, marks: { cg: [xcg, 0, zmin - 4], np: [xnp, 0, zmin - 4] },
       facts: [['Weight', mass.toFixed(1) + ' g'], ['Wing loading', (mass / (Stot / 1e4)).toFixed(1) + ' g per 100 cm²'], ['Balance', (100 * (xcg - xw - pw.xle) / pw.mac).toFixed(0) + '% of wing chord'], ['Safety margin', (100 * sm).toFixed(0) + '%']],
-      note: one ? 'One piece, printed the way it flies: wing and tail flat on the bed, body and fin standing up. No supports, nothing to put together.' : (nw + 2) + ' flat parts, no supports. Slide the wing' + (nw > 1 ? 's' : '') + ' and tail through the slots; a dot of glue once it flies well.'
+      launch: hookOn, split, bsplit, formed, note: one ? 'One piece, printed the way it flies: wing and tail flat on the bed, body and fin standing up. No supports, nothing to put together.' : (nw + 2) + ' flat parts, no supports. Slide the wing' + (nw > 1 ? 's' : '') + ' and tail through the slots; a dot of glue once it flies well.' + (split ? ' The wing halves push onto the joiner from each side.' : '') + (bsplit ? ' The two body halves press together sideways like a jigsaw; glue that joint.' : '') + (hookOn ? ' Launch hook under the nose.' : '')
     };
   }
 
@@ -1571,7 +1693,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
 <script>
 (function () {
   'use strict';
-  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-13', KEY = 'curiosity.ffo.v1';
+  const E = FlyEngine, S = FlySim, DF = FlyDefs, C = DF.CRAFTS, BUILD = 'build ffo-15', KEY = 'curiosity.ffo.v1';
   const $ = id => document.getElementById(id), order = ['disc', 'ring', 'plane', 'paper', 'tube', 'critter'], hasNose = c => c === 'plane' || c === 'critter', isSpin = c => c === 'disc' || c === 'ring' || c === 'tube';
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const ICON = {
@@ -1592,7 +1714,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   }
   function adopt(o) {
     const st = fresh(); if (!o || typeof o !== 'object') return st;
-    if (order.includes(o.craft)) st.craft = o.craft; if (E.MATS[o.mat]) st.mat = o.mat; if (o.bed >= 150 && o.bed <= 400) st.bed = +o.bed; if (o.hand === 'L') st.hand = 'L'; if (o.safe === false) st.safe = false;
+    if (order.includes(o.craft)) st.craft = o.craft; if (E.MATS[o.mat]) st.mat = o.mat; if (o.bed >= 120 && o.bed <= 500) st.bed = +o.bed; if (o.hand === 'L') st.hand = 'L'; if (o.safe === false) st.safe = false;
     for (const c of order) {
       for (const s of C[c].sliders) { const v = o.p && o.p[c] && +o.p[c][s.k]; if (o.p && o.p[c] && o.p[c][s.k] != null && isFinite(v)) st.p[c][s.k] = Math.min(s.max, Math.max(s.min, v)); }
       for (const m of C[c].modes || []) { const v = o.p && o.p[c] && +o.p[c][m.k]; if (m.opts.some(q => q[0] === v)) st.p[c][m.k] = v; }
@@ -1606,7 +1728,8 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   }
   let st = fresh(), model = null, an = null, view = 'model', tab = 'design', undo = [], redo = [], last = '';
   const P = () => st.p[st.craft], TH = () => st.th[st.craft];
-  const maxOf = s => C[st.craft].bedKeys.includes(s.k) ? Math.min(s.max, Math.floor((st.bed - 6) / s.step) * s.step) : s.max;
+  const twoPart = s => { const p = P(); return st.craft === 'plane' && p.one !== 1 && ((s.k === 'span' && p.split === 1 && p.wings === 1 && p.foil > 0) || (s.k === 'len' && p.bsplit === 1)) ? 2 : 1; };
+  const maxOf = s => C[st.craft].bedKeys.includes(s.k) ? Math.min(s.max, Math.floor(twoPart(s) * (st.bed - 6) / s.step) * s.step) : s.max;
   function commit() {
     const now = JSON.stringify(st); if (now === last) return;
     if (last) { undo.push(last); if (undo.length > 80) undo.shift(); } redo = []; last = now;
@@ -2016,6 +2139,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     if (spin) h += '<div class="row"><label for="spinSel">Spin</label><select id="spinSel"><option value="0.7">Lazy</option><option value="1">Normal</option><option value="1.35">Snappy</option></select>' + (tube ? '' : '<label for="handSel">Hand</label><select id="handSel"><option value="R">Right</option><option value="L">Left</option></select>') + '</div>';
     h += '<div class="row"><button class="btn go" id="avgBtn">Back to the average throw</button></div></div>';
     h += '<div class="card"><h2>How to throw it</h2><ol class="steps">' + HOW[st.craft].map(s => '<li>' + s + '</li>').join('') + '</ol></div>';
+    if (model && model.launch) h += '<div class="card"><h2>Launching from the hook</h2><ol class="steps">' + ['Tie a loop of rubber band, or a small ring on a short elastic, to the end of a rod about 30 cm long.', 'Hook the loop into the slot under the nose. Hold the rod out in front and slightly up with one hand.', 'Hold the plane by the tail end of the body, pull it back to stretch the band, keep the wings level and the nose a little up, and let go.', 'Start with a short stretch. A hard launch needs a little less up-trim, so add a touch of nose weight if it loops.', 'Keep faces and other people well clear of the line of flight, and never aim at anyone.'].map(s => '<li>' + s + '</li>').join('') + '</ol><p>To see what a faster launch does to the estimate, raise the speed and angle sliders above.</p></div>';
     $('tab-throw').innerHTML = h;
     keys.forEach(k => { $('t-' + k + '-o').textContent = tfmt(TS[k], t[k]); });
     if (spin) { $('spinSel').value = String(st.spin[st.craft]); if (!tube) $('handSel').value = st.hand; }
@@ -2030,10 +2154,10 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   };
   function renderMake() {
     const c = st.craft, lay = E.layout(model.parts, st.bed), chk = model.parts.map(p => E.check(p.print)), ok = chk.every(x => x.ok), tris = chk.reduce((s, x) => s + x.tris, 0);
-    let h = '<div class="card"><h2>Printer and plastic</h2><div class="row"><label for="matSel">Plastic</label><select id="matSel">' + Object.keys(E.MATS).map(k => '<option value="' + k + '"' + (k === st.mat ? ' selected' : '') + '>' + esc(E.MATS[k].name) + '</option>').join('') + '</select><label for="bedIn">Bed</label><input type="number" id="bedIn" min="150" max="400" step="5" value="' + st.bed + '"><span>mm square</span></div>';
+    let h = '<div class="card"><h2>Printer and plastic</h2><div class="row"><label for="matSel">Plastic</label><select id="matSel">' + Object.keys(E.MATS).map(k => '<option value="' + k + '"' + (k === st.mat ? ' selected' : '') + '>' + esc(E.MATS[k].name) + '</option>').join('') + '</select><label for="bedIn">Bed</label><input type="number" id="bedIn" min="120" max="500" step="5" value="' + st.bed + '"><span>mm square</span></div>';
     h += '<ul class="chk"><li>Fits the bed <b class="' + (lay.fits ? 'y">yes' : 'n">no') + ' · ' + lay.w.toFixed(0) + ' × ' + lay.d.toFixed(0) + ' mm</b></li><li>Watertight mesh <b class="' + (ok ? 'y">yes' : 'n">no') + ' · ' + tris.toLocaleString('en-AU') + ' triangles</b></li><li>Parts <b>' + model.parts.map(p => esc(p.name)).join(', ') + '</b></li><li>Weight <b>' + model.mass.toFixed(1) + ' g</b></li></ul><p class="key" style="margin-top:8px">' + esc(model.note) + '</p></div>';
     h += '<div class="card"><h2>Print settings</h2><table class="t">' + SET[kindKey()].map(r => '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>').join('') + '</table></div>';
-    h += '<div class="card"><h2>Put it together</h2><ol class="steps">' + BUILDSTEPS[kindKey()].map(s => '<li>' + s + '</li>').join('') + '</ol></div>';
+    h += '<div class="card"><h2>Put it together</h2><ol class="steps">' + buildSteps().map(s => '<li>' + s + '</li>').join('') + '</ol></div>';
     $('tab-make').innerHTML = h;
   }
   const SET = {
@@ -2052,7 +2176,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     disc: ['Peel it off once the bed has cooled so the top stays flat.', 'Rub the rim with fine sandpaper so it is kind to hands.', 'Throw it. If it always rolls the same way, try the next size up in rim depth.'],
     ring: ['Print flat side down. Check the lip is even all the way round.', 'Throw it gently and watch which way it curves.', 'Sand the lip a little at a time to trim it. You can take it off but not put it back.'],
     planeOne: ['Let the bed cool, then lift it off gently by the body, not a wing tip.', 'Fold both wing tips up along the printed lines. Warm the line with a hair dryer first so it bends rather than snaps.', 'Press the nose weight on. Balance the plane on a fingertip under each wing: it should sit level at the terracotta marker.', 'It flies the way it printed: wing underneath, body and fin on top.'],
-    plane: ['Slide the wing through the front slot until it is centred. The smooth bed side faces down.', 'Slide the tail through the back slot.', 'Fold both wing tips up along the printed lines. Warm the line with a hair dryer first so it bends rather than snaps.', 'Press the nose weight on. Balance the plane on a fingertip under the wing: it should sit level at the terracotta marker.', 'When it glides well, lock the wing and tail with a drop of glue.'],
+    plane: ['Slide the wing through the front slot until the two fine grooves on top sit one each side of the body. The smooth bed side faces down.', 'Slide the tail through the back slot and centre it on its grooves the same way.', 'Fold both wing tips up along the printed lines. Warm the line with a hair dryer first so it bends rather than snaps.', 'Press the nose weight on. Balance the plane on a fingertip under the wing: it should sit level at the terracotta marker.', 'When it glides well, lock the wing and tail with a drop of glue.'],
     critter: ['Let the bed cool, then peel it off gently so the thin wings stay flat.', 'If it has a pilot, slide the sail through the long slot until it sits in the middle.', 'Fold along the thin lines: lift both wings the same amount, then tilt the tail or back edges up.', 'Press the nose weight under the head: Blu Tack, or a small coin taped on.', 'Balance it on a fingertip under each wing at the marked balance point. It should sit level or slightly nose down.'],
     paper: ['Lay it smooth side down. That side becomes the top of the wings.', 'Fold the centre line so the thick nose pads end up on the outside.', 'Fold each wing out flat along its line, then lift the tips a little so it makes a shallow Y.', 'Tip the back edges up. Add a paper clip to the nose if the tool asks for one.']
   };
@@ -2099,10 +2223,29 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
     $('dSrep').innerHTML = opt(round ? [[1, st.craft === 'disc' ? 'In the middle' : 'Once'], [2, 'Twice around'], [3, 'Three times around'], [4, 'Four times around'], [6, 'Six times around'], [8, 'Eight times around']] : [[1, 'On the left wing'], [2, 'On both wings']], d.srep);
     decoCard.hidden = st.craft === 'tube' || st.craft === 'critter';
   }
-  function renderAll() { renderCrafts(); renderStyles(); renderSliders(); renderDeco(); renderThrow(); markGallery(); refresh(true); }
+  function renderAll() { renderCrafts(); renderStyles(); renderSliders(); renderDeco(); renderThrow(); markGallery(); refresh(true); syncBed(); }
 
   /* ---------------- events ---------------- */
-  function applyStyle(c, k) { const keep = { clip: st.p[c].clip }; st.p[c] = DF.styleParams(c, k); if (c === 'paper' && !('clip' in C[c].styles[k].p)) st.p[c].clip = keep.clip; st.style[c] = k; if (hasNose(c)) { st.p[c].noseW = 0; st.p[c].noseW = Math.min(c === 'plane' ? 25 : 30, +E.build(c, st.p[c], st.mat).needNose.toFixed(1)); } }
+  /* the bed size is set once, near the top, and caps every size slider */
+  function syncBed() {
+    const bi = $('bedTop'); if (document.activeElement !== bi) bi.value = st.bed;
+    document.querySelectorAll('#bedBar [data-bed]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.bed === st.bed)));
+    const big = st.bed - 6, two = st.craft === 'plane';
+    $('bedNote').textContent = 'Biggest single part: ' + big + ' mm.' + (two ? ' A plane wing or body in two halves can reach ' + Math.min(500, 2 * big) + ' mm.' : '');
+  }
+  function setBed(v) { st.bed = Math.max(120, Math.min(500, Math.round(+v) || 260)); renderSliders(); refresh(true); commit(); if (!$('tab-make').hidden) renderMake(); syncBed(); }
+  $('bedTop').addEventListener('change', e => setBed(e.target.value));
+  $('bedBar').addEventListener('click', e => { const b = e.target.closest('[data-bed]'); if (b) setBed(b.dataset.bed); });
+  function buildSteps() {
+    let s = BUILDSTEPS[kindKey()].slice();
+    if (st.craft === 'plane' && model) {
+      if (model.split) s[0] = 'Push the joiner half-way into one wing half. Slide that wing root into the body slot from its side, then push the other half onto the joiner from the other side until the two roots meet inside the slot. Glue the joiner once it flies well.';
+      if (model.bsplit) s.unshift('Lay the two body halves flat on a table and press the jigsaw joint together sideways, with a drop of glue. Let it set before adding the wing.');
+      if (model.formed) s = s.map(x => x.indexOf('Fold both wing tips') === 0 ? 'The wing tips are already angled up. Snap the supports off from underneath them.' : x);
+    }
+    return s;
+  }
+  function applyStyle(c, k) { const keep = { clip: st.p[c].clip }; st.p[c] = DF.styleParams(c, k); if (c === 'paper' && !('clip' in C[c].styles[k].p)) st.p[c].clip = keep.clip; st.style[c] = k; if (hasNose(c)) { st.p[c].noseW = 0; st.p[c].noseW = Math.min(c === 'plane' ? 40 : 30, +E.build(c, st.p[c], st.mat).needNose.toFixed(1)); } }
   $('crafts').addEventListener('click', e => { const b = e.target.closest('[data-craft]'); if (!b) return; st.craft = b.dataset.craft; renderAll(); commit(); });
   $('styles').addEventListener('click', e => { const b = e.target.closest('[data-style]'); if (!b) return; applyStyle(st.craft, b.dataset.style); renderStyles(); renderSliders(); markGallery(); refresh(true); commit(); });
   $('gal').addEventListener('click', e => { const tb = e.target.closest('[data-gtab]'); if (tb) { showGalTab(tb.dataset.gtab); return; } const b = e.target.closest('[data-gal]'); if (!b) return; const g = DF.GALLERY[+b.dataset.gal]; st.craft = g.craft; applyStyle(g.craft, g.style); renderAll(); commit(); });
@@ -2121,7 +2264,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   $('safeKeep').addEventListener('click', () => { $('safeWarn').hidden = true; });
   $('safeOff').addEventListener('click', () => { st.safe = false; $('safeWarn').hidden = true; refresh(); commit(); });
   $('autoBal').addEventListener('click', () => {
-    if (hasNose(st.craft)) { P().noseW = Math.min(st.craft === 'plane' ? 25 : 30, +model.needNose.toFixed(1)); syncSlider('noseW'); }
+    if (hasNose(st.craft)) { P().noseW = Math.min(st.craft === 'plane' ? 40 : 30, +model.needNose.toFixed(1)); syncSlider('noseW'); }
     else { P().clip = Math.min(10, +model.needClip.toFixed(1)); syncSlider('clip'); }
     refresh(); commit();
   });
@@ -2130,7 +2273,7 @@ table.t th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;let
   $('tab-throw').addEventListener('click', e => { if (e.target.id === 'avgBtn') { st.th[st.craft] = Object.assign({}, S.AVG[st.craft]); if (st.spin[st.craft]) st.spin[st.craft] = 1; renderThrow(); refresh(); commit(); } });
   $('tab-make').addEventListener('change', e => {
     if (e.target.id === 'matSel') st.mat = e.target.value;
-    if (e.target.id === 'bedIn') { st.bed = Math.max(150, Math.min(400, +e.target.value || 260)); renderSliders(); }
+    if (e.target.id === 'bedIn') { setBed(e.target.value); return; }
     refresh(true); commit();
   });
   document.querySelector('.gtabs').addEventListener('click', e => {
