@@ -50,7 +50,8 @@ const ITEMS=[
  {src:'g41.webp',title:'Gear drawing machine',tool:'Making Mechanical Movements',href:'/clever-contraptions.html?tool=movements',cat:'laser'},
  /* ---- DESIGN ---- */
  {src:'g42.webp',title:'Hand-printed tea towel',tool:'Repeating Pattern Studio',href:'/Repeating-Pattern-studio.html',cat:'design'},
- {src:'g43.webp',title:'Traced swallow motif',tool:'The SVG Image Tracer',href:'/the-svg-image-tracer.html',cat:'design'}
+ {src:'g43.webp',title:'Traced swallow motif',tool:'The SVG Image Tracer',href:'/the-svg-image-tracer.html',cat:'design'},
+ {src:'g44.webp',title:'Striped delta glider',tool:'Fun Flying Objects',href:'/fun-flying-objects.html',cat:'threed'}
 ];
 function galleryN(){ return window.matchMedia('(max-width:560px)').matches ? 8 : 9; }
 
