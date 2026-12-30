@@ -531,6 +531,25 @@
   }
   @media (max-width:900px){ .p3d-plates{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:420px){ .p3d-stats{grid-template-columns:repeat(2,minmax(0,1fr))} .p3d-pal{grid-template-columns:1fr} }
+  /* exploded view bar + colour popover */
+  .stage{position:relative}
+  .p3d-exbar{position:absolute;left:10px;bottom:10px;z-index:5;display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:12px;background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--line-2);backdrop-filter:blur(6px);max-width:calc(100% - 70px)}
+  .p3d-exbar button{border-radius:9px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font:600 12.5px/1 inherit;padding:8px 11px;cursor:pointer;white-space:nowrap}
+  .p3d-exbar button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  .p3d-exbar input[type=range]{width:96px;accent-color:var(--ink)}
+  .p3d-exbar input[type=range]:disabled{display:none}
+  .p3d-exhint{font-size:11.5px;color:var(--ink-soft,#6b6257);white-space:nowrap}
+  @media (max-width:560px){ .p3d-exhint{display:none} .p3d-exbar input[type=range]{width:70px} }
+  .p3d-pop{position:absolute;z-index:8;width:232px;padding:10px 12px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line-2);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+  .p3d-pop-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:13px;line-height:1.25}
+  .p3d-pop-x{border:0;background:none;font-size:20px;line-height:.8;cursor:pointer;color:inherit;padding:2px 4px}
+  .p3d-pop-l{font-size:11.5px;margin:9px 0 4px;color:var(--ink-soft,#6b6257)}
+  .p3d-pop .p3d-sw{display:flex;flex-wrap:wrap;gap:4px}
+  .p3d-pop-r{margin-top:10px;width:100%}
+  .p3d-range{display:flex;align-items:center;gap:8px}
+  .p3d-range input{width:120px;accent-color:var(--ink)}
+  .p3d-range output{font-variant-numeric:tabular-nums;font-size:12.5px;min-width:68px;text-align:right}
+  body:not([data-view3d]) .p3d-exbar{}
 </style>
 </head>
 <body>
@@ -5832,7 +5851,7 @@ function sceneFromComplex(){
     shConv[(Math.round(g.x*10))+'_'+(Math.round(g.y*10))]=1; });
   Object.entries(shafts).forEach(([sk,s])=>{ const ext=shConv[sk]?(t*3.1+1):0;
     const h=(s.max-s.min)*LG+t*2.4+ext, yOff=-(s.max)*LG-t*0.7-ext/2;
-    parts.push({tris:plateMesh([flipY(circleLoop(Math.max(boreDia()/2,1.5),18))],0,0,h,yOff),col:'#3a3226',hw:1,spin:{x:s.x-ox,z:s.y-oy,phase:0,rate:0}}); });
+    parts.push({tris:plateMesh([flipY(circleLoop(Math.max(boreDia()/2,1.5),18))],0,0,h,yOff),col:'#3a3226',hw:1,p3k:'ax',spin:{x:s.x-ox,z:s.y-oy,phase:0,rate:0}}); });
   // baseplate behind everything — tiled to fit the laser bed
   const pl=cxBoardPlan(c), bw=pl.bw, bh=pl.bh;
   const mKey=cxMotorShaftKey(c);
@@ -5873,7 +5892,7 @@ function sceneFromComplex(){
   if(S.cx.bearing&&S.cx.bearing.mode==='seat'){ const od=S.cx.bearing.od, rOut=od/2, rIn=Math.max(cxBore()/2,1.5);
     Object.values(shafts).forEach(s=>parts.push({tris:plateMesh([flipY(circleLoop(rOut,28)),flipY(circleLoop(rIn,18))],0,0,t*0.9,(t+2.4)),col:'#2b2620',hw:1,spin:{x:s.x-ox,z:s.y-oy,phase:0,rate:0}})); }
   if(c.pen){ c.pen.pins.forEach(pn=>{ const g=c.byId[pn.g]; if(!g)return; const r=pn.r, yo=-(g.layer)*LG-t*0.7;
-      parts.push({tris:plateMesh([flipY(circleLoop(Math.max(t*0.7,2.6),16))],0,0,t*1.7,yo),col:'#bf3a2b',hw:1,pose:s=>{const th=cxTheta(g,s);return {x:(g.x-ox)+r*Math.cos(th),z:(g.y-oy)+r*Math.sin(th),rot:0};}}); });
+      parts.push({tris:plateMesh([flipY(circleLoop(Math.max(t*0.7,2.6),16))],0,0,t*1.7,yo),col:'#bf3a2b',hw:1,p3k:'cp',pose:s=>{const th=cxTheta(g,s);return {x:(g.x-ox)+r*Math.cos(th),z:(g.y-oy)+r*Math.sin(th),rot:0};}}); });
     /* The pen rides on the carriage, which stands well outboard of the gear train, so the paper
        has to be out there with it. Left on the linkage plane it sat some 40mm short and the pen
        could never touch it. In carriage mode the whole pen-and-paper assembly moves out to sit
@@ -5904,10 +5923,10 @@ function sceneFromComplex(){
           if(local>-ovS+o.r*0.5&&local<pc.len+ovE-o.r*0.5)loops.push(flipY(circleLoop(o.r,18).map(p=>[p[0]+local,p[1]]))); });
         pc.aligns.forEach(d=>loops.push(flipY(circleLoop(Math.max(cxBore()/2,1.2),12).map(p=>[p[0]+d,p[1]]))));
         const armMesh=plateMesh(loops,0,0,t*0.55,yLink-(pc.idx||0)*0.4);
-        parts.push({tris:armMesh,col:'#8a6a3c',label:cxHasPen()?'pen arm':'linkage arm',pose:s=>{ const st=cxPenAt(c,s); if(!st)return {x:OFF,z:OFF,rot:0}; const A=cxNodePos(ref,st.pinPos,st.jointPos), B=st.jointPos[ji]; if(!A||!B)return {x:OFF,z:OFF,rot:0}; const ang=Math.atan2(B[1]-A[1],B[0]-A[0]); return {x:A[0]+Math.cos(ang)*(pc.start-extMM)-ox,z:A[1]+Math.sin(ang)*(pc.start-extMM)-oy,rot:ang}; }});
+        parts.push({tris:armMesh,col:'#8a6a3c',label:cxHasPen()?'pen arm':'linkage arm',mem:'j'+ji+side,pose:s=>{ const st=cxPenAt(c,s); if(!st)return {x:OFF,z:OFF,rot:0}; const A=cxNodePos(ref,st.pinPos,st.jointPos), B=st.jointPos[ji]; if(!A||!B)return {x:OFF,z:OFF,rot:0}; const ang=Math.atan2(B[1]-A[1],B[0]-A[0]); return {x:A[0]+Math.cos(ang)*(pc.start-extMM)-ox,z:A[1]+Math.sin(ang)*(pc.start-extMM)-oy,rot:ang}; }});
         if(S.cx.armDouble)parts.push({tris:armMesh,col:'#8a6a3c',cutOnly:1,label:(cxHasPen()?'pen arm':'linkage arm')+' (2nd ply)'}); }); }); });
     c.pen.joints.forEach((j,ji)=>{ const isLast=ji===c.pen.joints.length-1;
-      parts.push({tris:plateMesh([flipY(circleLoop(Math.max(t*0.6,2.2),14))],0,0,t*1.2,yLink-t*0.3),col:'#5a4632',hw:1,pose:s=>{ const st=cxPenAt(c,s), J=st?st.jointPos[ji]:null; if(!J)return {x:OFF,z:OFF,rot:0}; return {x:J[0]-ox,z:J[1]-oy,rot:0}; }}); });
+      parts.push({tris:plateMesh([flipY(circleLoop(Math.max(t*0.6,2.2),14))],0,0,t*1.2,yLink-t*0.3),col:'#5a4632',hw:1,p3k:'jt',pose:s=>{ const st=cxPenAt(c,s), J=st?st.jointPos[ji]:null; if(!J)return {x:OFF,z:OFF,rot:0}; return {x:J[0]-ox,z:J[1]-oy,rot:0}; }}); });
     const MGW=cxArmMerges(c.pen).merged;
     (c.pen.welds||[]).forEach((w,wi)=>{ const L0=w.len||100, bw2=barW*0.9, ov2=bw2*0.85;
       if(!MGW[wi]){
@@ -5918,8 +5937,8 @@ function sceneFromComplex(){
         flipY(isPenW?cxPenHoleLoop(L0,0,cxPenAF()):circleLoop(Math.max(cxRodBore()/2,1),16).map(p=>[p[0]+L0,p[1]]))];
       const brMesh=plateMesh(bl,0,0,t*0.5,yLink-0.6);
       if(S.cx.armDouble)parts.push({tris:brMesh,col:'#a3763a',cutOnly:1,label:(cxHasPen()?'pen mount arm':'branch arm')+' (2nd ply)'});
-      parts.push({tris:brMesh,col:'#a3763a',label:cxHasPen()?'pen mount arm':'branch arm',pose:s=>{ const st=cxPenAt(c,s); if(!st)return {x:OFF,z:OFF,rot:0}; const base=cxRefPos(w.base,st.pinPos,st.jointPos,c.pen.joints,st.weldPos,c.pen.welds), d=cxArmDir(w.base,st.pinPos,st.jointPos,c.pen.joints,st.weldPos,c.pen.welds); if(!base||d==null)return {x:OFF,z:OFF,rot:0}; return {x:base[0]-ox,z:base[1]-oy,rot:d+(w.ang==null?90:w.ang)*Math.PI/180}; }}); }
-      parts.push({tris:plateMesh([flipY(circleLoop(Math.max(t*0.7,2.4),14))],0,0,t*1.3,yLink-t*0.4),col:'#c79a63',hw:1,pose:s=>{ const st=cxPenAt(c,s), T=st?st.weldPos[wi]:null; if(!T)return {x:OFF,z:OFF,rot:0}; return {x:T[0]-ox,z:T[1]-oy,rot:0}; }}); });
+      parts.push({tris:brMesh,col:'#a3763a',label:cxHasPen()?'pen mount arm':'branch arm',mem:'w'+wi,pose:s=>{ const st=cxPenAt(c,s); if(!st)return {x:OFF,z:OFF,rot:0}; const base=cxRefPos(w.base,st.pinPos,st.jointPos,c.pen.joints,st.weldPos,c.pen.welds), d=cxArmDir(w.base,st.pinPos,st.jointPos,c.pen.joints,st.weldPos,c.pen.welds); if(!base||d==null)return {x:OFF,z:OFF,rot:0}; return {x:base[0]-ox,z:base[1]-oy,rot:d+(w.ang==null?90:w.ang)*Math.PI/180}; }}); }
+      parts.push({tris:plateMesh([flipY(circleLoop(Math.max(t*0.7,2.4),14))],0,0,t*1.3,yLink-t*0.4),col:'#c79a63',hw:1,p3k:'wd',pose:s=>{ const st=cxPenAt(c,s), T=st?st.weldPos[wi]:null; if(!T)return {x:OFF,z:OFF,rot:0}; return {x:T[0]-ox,z:T[1]-oy,rot:0}; }}); });
     /* sliding arms: pinned at A, a slot rides the pin at B, pen fixed at len from A */
     (c.pen.sliders||[]).forEach((sl,si)=>{ const R=cxSliderRange(c,si); if(!R)return;
       const hr=Math.max(cxRodBore()/2,1), isPen=(c.pen.penRef==='s'+si);
@@ -5955,10 +5974,10 @@ function sceneFromComplex(){
       else hang(L);
       const slMesh=plateMesh(loops,0,0,t*0.5,yLink+2.2+2.6*si);
       if(S.cx.armDouble)parts.push({tris:slMesh,col:'#96743f',cutOnly:1,label:'sliding arm (2nd ply)'});
-      parts.push({tris:slMesh,col:'#96743f',label:'sliding arm',pose:s=>{ const st=cxPenAt(c,s), S2=st&&st.slider?st.slider[si]:null;
+      parts.push({tris:slMesh,col:'#96743f',label:'sliding arm',mem:'s'+si,pose:s=>{ const st=cxPenAt(c,s), S2=st&&st.slider?st.slider[si]:null;
         if(!S2)return {x:OFF,z:OFF,rot:0};
         return {x:S2.A[0]-ox,z:S2.A[1]-oy,rot:Math.atan2(S2.B[1]-S2.A[1],S2.B[0]-S2.A[0])}; }}); });
-    if(cxHasPen())parts.push({tris:plateMesh([flipY(circleLoop(Math.max(t*0.8,2.9),16))],0,0,t*1.5,yLink-t*0.5),col:'#bf3a2b',hw:1,pose:s=>{ const st=cxPenAt(c,s); if(!st||!st.pen)return {x:OFF,z:OFF,rot:0}; return {x:st.pen[0]-ox,z:st.pen[1]-oy,rot:0}; }});
+    if(cxHasPen())parts.push({tris:plateMesh([flipY(circleLoop(Math.max(t*0.8,2.9),16))],0,0,t*1.5,yLink-t*0.5),col:'#bf3a2b',hw:1,p3k:'pen',pose:s=>{ const st=cxPenAt(c,s); if(!st||!st.pen)return {x:OFF,z:OFF,rot:0}; return {x:st.pen[0]-ox,z:st.pen[1]-oy,rot:0}; }});
     { const B=cxPaperBoard(c);
       if(B){ const g=(B.gear!=null)?c.byId[B.gear]:null;
         // A sheet on a turntable is centred on its gear. A FIXED sheet has to sit under the
@@ -7305,6 +7324,7 @@ function makeGL(cv){
     let x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];let xl=Math.hypot(...x)||1;x[0]/=xl;x[1]/=xl;x[2]/=xl;
     const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
     return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),-(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),-(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]),1];}
+  let pickQ=null;
   function setScene(scene){
     parts.forEach(p=>{gl.deleteBuffer(p.pos);gl.deleteBuffer(p.nrm);if(p.line)gl.deleteBuffer(p.line);});
     parts=[];zTop=-1e9;zBot=1e9;reach=scene.reach||200;floorZ=scene.floorZ||-100;
@@ -7321,7 +7341,7 @@ function makeGL(cv){
       const buf=arr=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);return b;};
       const c=[parseInt(colHex.slice(1,3),16)/255,parseInt(colHex.slice(3,5),16)/255,parseInt(colHex.slice(5,7),16)/255];
       parts.push({pos:buf(pos),nrm:buf(nrm),line:lines.length?buf(new Float32Array(lines)):null,nV:tris.length*3,nL:lines.length/3,col:c,alpha:(alpha==null?1:alpha),spin:spin||null,pose:pose||null,ax:ax||[0,1,0]});};
-    scene.parts.forEach(p=>{ if(p.cutOnly)return; push(p.tris,p.col,p.spin,p.pose,p.alpha,p.ax); });
+    scene.parts.forEach(p=>{ if(p.cutOnly)return; const n0=parts.length; push(p.tris,p.col,p.spin,p.pose,p.alpha,p.ax); if(parts.length>n0)parts[n0].sp=p; }); P3D_EX.scene=scene;
     shadowR=reach*0.6;const seg=48,arr=new Float32Array((seg+2)*3);arr[0]=0;arr[1]=0;arr[2]=floorZ;
     for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2;arr[3+i*3]=Math.cos(a)*shadowR;arr[4+i*3]=Math.sin(a)*shadowR;arr[5+i*3]=floorZ;}
     gl.bindBuffer(gl.ARRAY_BUFFER,shadowBuf);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);}
@@ -7334,12 +7354,13 @@ function makeGL(cv){
     const tgt=[panX,0,panZ];
     const eye=[tgt[0]+Math.sin(az)*Math.cos(e)*dist,tgt[1]-Math.cos(az)*Math.cos(e)*dist,tgt[2]+Math.sin(e)*dist];
     const P=perspective(0.8,cv.width/cv.height,reach*0.05,reach*12),V=lookAt(eye,tgt,[0,0,1]);
-    const models=parts.map(p=>{
+    const models=parts.map(p=>p3dExM(p.sp,(p=>{
       if(p.pose){const q=p.pose(spinAngle);if(q.m)return q.m;return m4mul(m4T(q.x,0,q.z||0),m4RotY(-(q.rot||0)));}
       if(!p.spin)return m4id();
       // an oscillating part supplies its angle as a function, since it has no constant rate
       const th=p.spin.theta?p.spin.theta(spinAngle):(p.spin.phase+p.spin.rate*spinAngle);
-      return m4mul(m4T(p.spin.x,0,p.spin.z||0),m4RotY(-th));});
+      return m4mul(m4T(p.spin.x,0,p.spin.z||0),m4RotY(-th));})(p)));
+    pickQ={P:P,V:V,models:models,parts:parts,W:W,H:H};
     gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(pShadow);gl.uniformMatrix4fv(lShadow.uP,false,P);gl.uniformMatrix4fv(lShadow.uV,false,V);
     gl.uniform2f(lShadow.uC,0,0);gl.uniform1f(lShadow.uR,shadowR);
@@ -7362,7 +7383,7 @@ function makeGL(cv){
       gl.bindBuffer(gl.ARRAY_BUFFER,p.line);gl.enableVertexAttribArray(lLine.aPos);gl.vertexAttribPointer(lLine.aPos,3,gl.FLOAT,false,0,0);
       gl.drawArrays(gl.LINES,0,p.nL*2);});}
   function frame(now){const dt=Math.min((now-last)/1000,0.05);last=now;if(playing)spinAngle+=dir*dt*0.6;draw();raf=requestAnimationFrame(frame);}
-  return {ok:true,setScene,draw,start(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}},stop(){if(raf){cancelAnimationFrame(raf);raf=null;}},
+  return {ok:true,setScene,draw,pickState(){return pickQ;},view(a,e){if(a!=null)az=a;if(e!=null)el=e;},start(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}},stop(){if(raf){cancelAnimationFrame(raf);raf=null;}},
     setPlaying(v){playing=v;},setDir(d){dir=d;},orbit(dx,dy){az+=dx*0.01;el+=dy*0.01;},zoomBy(f){zoom=Math.max(0.3,Math.min(9,zoom*f));},
     pan(dx,dy){const k=(reach*2.0/zoom)*0.0012;panX+=(-dx*Math.cos(az)-0)*k;panZ+=(-dy-dx*Math.sin(az))*k;},
     reset(){az=-0.32;el=0.24;zoom=1;panX=0;panZ=0;}};
@@ -9342,7 +9363,7 @@ document.getElementById('shrinkBtn').addEventListener('click',()=>{const on=docu
    Hardware rule carried over from the laser tool: clearances are ABSOLUTE millimetres and
    never scale with the machine.
    ========================================================================================== */
-var P3D_BUILD='printgear-02';
+var P3D_BUILD='printgear-03';
 var P3D_CLASSES=[
   {k:'gear', name:'Gears',               slot:2},
   {k:'arm',  name:'Arms',                slot:3},
@@ -9361,7 +9382,7 @@ var P3D_BEDS={ '220':[220,220,'220 × 220 — Ender 3'], '256':[256,256,'256 × 
 var P3D_MEMO=null, P3D_STEP='design';
 
 function p3dCfg(){ var d={ pinD:5, press:0.10, free:0.35, slot:0.30, t:4, armT:3, paperT:2.4, collarH:3,
-    bed:'260', bedW:260, bedH:260, gap:4, fuse:true, packBy:'colour', size:0.6, holder:false, finish:'std',
+    bed:'260', bedW:260, bedH:260, gap:4, fuse:true, packBy:'colour', size:0.6, holder:false, finish:'std', clips:true, snap:0.3,
     palette:P3D_PALETTE0.map(function(p){return {name:p[0],hex:p[1]};}), cls:{}, over:{} };
   if(!S.p3d||typeof S.p3d!=='object')S.p3d={};
   var P=S.p3d; for(var k in d){ if(P[k]==null)P[k]=d[k]; }
@@ -9438,7 +9459,7 @@ function p3dSlotFor(key,cls){ var P=p3dCfg(); var o=key&&P.over[key];
   return (o>=1&&o<=8)?o:(P.cls[cls]||1); }
 function p3dGloss(){ var f=(S.p3d&&S.p3d.finish)||'std'; return f==='matte'?0.05:f==='silk'?1.0:0.45; }
 function p3dHex(slot){ var P=p3dCfg(), e=P.palette[(slot||1)-1]; return (e&&/^#[0-9a-f]{6}$/i.test(e.hex))?e.hex:'#cccccc'; }
-function p3dTint(scene){ try{ p3dKeyScene(scene); p3dSceneExtras(scene);
+function p3dTint(scene){ try{ p3dKeyScene(scene); p3dSceneReal(scene); p3dSceneExtras(scene); p3dSceneLift(scene);
     scene.parts.forEach(function(p){ if(p.fixedCol||(p.col==='#fbf7ec'&&p.alpha))return;           /* the paper sheet itself stays paper */
       var cls=p.p3dx?p.cls:p3dClassOf(p); p.col=p3dHex(p3dSlotFor(p._pk,cls)); });
   }catch(e){ p3dSay('⚠ colour preview failed: '+e.message); }
@@ -9499,11 +9520,11 @@ function p3dTri2(tr){ return (tr[1][0]-tr[0][0])*(tr[2][1]-tr[0][1])-(tr[2][0]-t
 /* Flat loops → a closed solid standing on z=0. `posts` are round pins rising from the top face
    (fused pins); their footprints are cut into the top cap as holes that the post walls then
    rise from, so the result is ONE edge-manifold shell, not two shells pushed together. */
-function p3dSolid(loops,h,posts){ var best=null;
+function p3dSolid(loops,h,posts,profs){ var best=null;
   /* the ear-clipper very occasionally bridges two holes badly (seen with a rectangular slot next
      to a round pin). Its bridges depend on where the outline starts, so a failed solid is simply
      rebuilt from a different starting corner. */
-  for(var k=0;k<5;k++){ var r=p3dSolidOnce(loops,h,posts,k); if(!best)best=r; if(!r.bad&&p3dManifold(r.tris)===0)return r; }
+  for(var k=0;k<5;k++){ var r=p3dSolidOnce(loops,h,posts,k,profs); if(!best)best=r; if(!r.bad&&p3dManifold(r.tris)===0)return r; }
   best.bad=best.bad||1; return best; }
 /* triangulate in a frame turned by `al` radians, handing back the ORIGINAL points, so every
    triangle corner is bit-identical to the wall vertices it must share */
@@ -9512,7 +9533,7 @@ function p3dTriTurn(outer,holes,al){ if(!al)return triFaceMulti(outer,holes);
   var turn=function(L){ return L.map(function(p){ var q=[p[0]*c-p[1]*s,p[0]*s+p[1]*c]; back.set(q[0]+','+q[1],p); return q; }); };
   var T=triFaceMulti(turn(outer),holes.map(turn));
   return T.map(function(f){ return f.map(function(q){ var o=back.get(q[0]+','+q[1]); return o||[q[0]*c+q[1]*s,-q[0]*s+q[1]*c]; }); }); }
-function p3dSolidOnce(loops,h,posts,shift){ var tris=[], bad=0, al=(shift||0)*0.37;
+function p3dSolidOnce(loops,h,posts,shift,profs){ var tris=[], bad=0, al=(shift||0)*0.37;
   var clean=loops.map(p3dClean).filter(function(l){return l.length>=3;});
   var comps=groupLoops(clean);
   var put=function(a,b,c,za,zb,zc){ tris.push([[a[0],a[1],za],[b[0],b[1],zb],[c[0],c[1],zc]]); };
@@ -9523,12 +9544,24 @@ function p3dSolidOnce(loops,h,posts,shift){ var tris=[], bad=0, al=(shift||0)*0.
     if(shift>2)H.reverse();
     var mine=(posts||[]).filter(function(p){ return pointInPoly2(p.rings?p.rings[0].loop[0]:[p.x,p.y],O); });
     var rings=mine.map(function(p){ return p.rings?p.rings[0].loop:p3dCirc(p.r,36,p.x,p.y); });               /* CCW */
-    var bot=p3dTriTurn(O,H,al), top=p3dTriTurn(O,H.concat(rings.map(function(r){return r.slice().reverse();})),al);
+    /* stepped / square holes and raised bosses: the hole is a stack of outlines, wider at the
+       bottom where a snap pin's barb sits; a boss is a ring standing on the top face round it */
+    var pm=(profs||[]).filter(function(pf){ return pointInPoly2([pf.x,pf.y],O); }), rev=function(L){ return L.slice().reverse(); };
+    pm.forEach(function(pf){ pf._r=pf.rings.map(function(zr){ return rev(p3dShapeLoop(pf.shape||'c',zr[1],pf.x,pf.y,pf.ang||0)); }); pf._b=pf.boss?p3dCirc(pf.boss.r,36,pf.x,pf.y):null; });
+    var Hb=H.concat(pm.map(function(pf){ return pf._r[0]; })), Ht=H.concat(rings.map(rev),pm.map(function(pf){ return pf._b?rev(pf._b):pf._r[pf._r.length-1]; }));
+    var bot=p3dTriTurn(O,Hb,al), top=p3dTriTurn(O,Ht,al);
     var need=function(nO,holes){ var n=nO; holes.forEach(function(x){ n+=x.length+2; }); return n-2; };
-    if(bot.length!==need(O.length,H))bad++;
-    if(top.length!==need(O.length,H.concat(rings)))bad++;
+    if(bot.length!==need(O.length,Hb))bad++;
+    if(top.length!==need(O.length,Ht))bad++;
     bot.forEach(function(f){ if(p3dTri2(f)>0)put(f[0],f[2],f[1],0,0,0); else put(f[0],f[1],f[2],0,0,0); });
     top.forEach(function(f){ if(p3dTri2(f)>0)put(f[0],f[1],f[2],h,h,h); else put(f[0],f[2],f[1],h,h,h); });
+    pm.forEach(function(pf){ var n=pf._r.length;
+      for(var s=0;s<n-1;s++){ var A=pf._r[s], B=pf._r[s+1], za=pf.rings[s][0], zb=pf.rings[s+1][0];
+        for(var i=0;i<A.length;i++){ var j=(i+1)%A.length; tris.push([[A[i][0],A[i][1],za],[A[j][0],A[j][1],za],[B[j][0],B[j][1],zb]]); tris.push([[A[i][0],A[i][1],za],[B[j][0],B[j][1],zb],[B[i][0],B[i][1],zb]]); } }
+      if(pf._b){ var zB=h+pf.boss.h, Bc=pf._b, Lr=pf._r[n-1];
+        for(var i2=0;i2<Bc.length;i2++){ var a=Bc[i2], b=Bc[(i2+1)%Bc.length]; put(a,b,b,h,h,zB); put(a,b,a,h,zB,zB); }
+        var capB=p3dTriTurn(Bc,[Lr],al); if(capB.length!==Bc.length+Lr.length)bad++;
+        capB.forEach(function(f){ if(p3dTri2(f)>0)put(f[0],f[1],f[2],zB,zB,zB); else put(f[0],f[2],f[1],zB,zB,zB); }); } });
     [O].concat(H).forEach(function(R){ for(var i=0;i<R.length;i++){ var p=R[i], q=R[(i+1)%R.length];
       put(p,q,q,0,0,h); put(p,q,p,0,h,h); } });
     mine.forEach(function(p,pi){ if(p.rings){            /* any standing shape: footprint ring, then rings above it, closed on top */
@@ -9613,6 +9646,10 @@ function p3dPinPlan(c){ var P=p3dCfg(), t=P.t, LG=2*t, aT=P.armT, cH=P.collarH, 
       if(tk.posts.length)out.posts.push({label:'rack guide post',len:Math.round(g.layer*LG+t*3.4),qty:tk.posts.length}); });
     var pp=cxPaperPosts(c).length; if(pp)out.posts.push({label:'paper standoff post',len:Math.round(c.layers*LG+t+6),qty:pp});
   }catch(e){ out.warn.push('Could not size the posts for a converter or rack ('+e.message+') — measure those from the preview.'); }
+  /* axles, crank pins, joints and branch arms are click pins now, sized by the stack (p3dStack);
+     what is left here is the slide-block pin and the posts of converters, racks and fixed paper */
+  out.axles=[]; out.gearPins=[]; out.sleeves=[]; out.pivots=out.pivots.filter(function(p){ return /slide block/.test(p.label); });
+  out.posts=out.posts.filter(function(p){ return !/locating pin/.test(p.label); }); out.collars=out.pivots.length;
   /* fuse a pin into its host only where a standing printed post is short enough to be strong */
   if(P.fuse){ out.axles.forEach(function(a){ a.fuse=a.above<=lim; });
     out.gearPins.forEach(function(p){ p.fuse=p.above<=lim&&p.rise===0; }); }
@@ -9622,7 +9659,9 @@ function p3dPinPlan(c){ var P=p3dCfg(), t=P.t, LG=2*t, aT=P.armT, cH=P.collarH, 
 /* A pin hole that lands on a tile seam cannot be printed (nor honestly cut). When the split is
    the automatic one, the tile size is trimmed a little and the board re-planned until every
    tile comes out clean. */
-function p3dParts(){ if(P3D_MEMO)return P3D_MEMO;
+var P3D_MEMO_SIG='', P3D_PENSPAN=0;
+function p3dSig(){ try{ return JSON.stringify([S.cx,S.p3d,S.spokes,S.thick],function(k,v){ return (k&&(k.charAt(0)==='_'||k==='p3dSig'))?undefined:v; }); }catch(_){ return String(Math.random()); } }
+function p3dParts(){ var sig0=p3dSig(); if(P3D_MEMO&&P3D_MEMO_SIG===sig0)return P3D_MEMO;
   var R=p3dPartsBuild(), sp=S.cx&&S.cx.split, n=0;
   var score=function(Q){ var s=0; Q.parts.forEach(function(p){ if(p.cls==='board')s+=(p.bad?100:0)+(p.edgeHoles||0); }); if(Q.wind&&Q.wind.ok&&Q.wind.mode==='side'&&!Q.wind.built)s+=50; return s; };
   /* Joins that cut through a pin hole are searched away from: the tile size is trimmed in width,
@@ -9638,7 +9677,7 @@ function p3dParts(){ if(P3D_MEMO)return P3D_MEMO;
       for(var n=0;bw>0&&n<seq.length&&bestS>0&&(n<3||Date.now()-tStart<4500);n++){ var m=[Math.min(bed[0],bw/(c0+seq[n][0])+0.5),Math.min(bed[1],bh/(r0+seq[n][1])+0.5)];
         setMax(m); var Q=p3dPartsBuild(), s=score(Q); if(s<bestS){ best=Q; bestS=s; bestMax=m; } }
       setMax(bestMax); sp.p3dSig=sig; R=best; } }
-  P3D_MEMO=R; return R; }
+  P3D_MEMO=R; P3D_MEMO_SIG=p3dSig(); return R; }
 function p3dPartsBuild(){
   var P=p3dCfg(), t=P.t, R={parts:[],plan:null,warn:[],err:null};
   try{
@@ -9646,7 +9685,10 @@ function p3dPartsBuild(){
     var wp=null; try{ wp=p3dWindPlan(c); }catch(e){ R.warn.push({lvl:'warn',t:'The winder could not be planned: '+e.message}); } R.wind=wp;
     var ox=c.bbox.cx, oy=c.bbox.cy, pressR=(P.pinD+P.press)/2;
     var boards=scene.parts.filter(function(p){ return !p.hw&&p3dClassOf(p)==='board'; });
+    var todo=[];
     scene.parts.forEach(function(part){ if(part.hw)return; if(NEST_EXCLUDE.has(String(part.col||'').toLowerCase()))return;
+      /* a carriage machine has no linkage: the engine parks those arms off-stage — they are not printed */
+      if(part.mem&&part.pose){ var pk0=part.pose(0), pk1=part.pose(1.7); if(pk0&&pk1&&Math.abs(pk0.x)>9e4&&Math.abs(pk1.x)>9e4)return; }
       var loops=null;
       if(part.srcLoops)loops=part.srcLoops.map(function(L){return L.map(function(p){return [p[0],-p[1]];});});       /* the board's own outline and holes, exactly as planned */
       else if(part.cutLoops)loops=part.cutLoops.map(function(L){return L.map(function(p){return [p[0],p[1]];});});
@@ -9668,7 +9710,12 @@ function p3dPartsBuild(){
         var real=tops.filter(function(cm){ return !(cm.holes.length===0&&isRound(cm.outer)); });
         if(real.length>1){ real.sort(function(a,b){ return Math.abs(ringArea2(b.outer))-Math.abs(ringArea2(a.outer)); });
           real.forEach(function(rt){ var mine=[]; comps.forEach(function(cm){ if(cm===rt||pointInPoly2(cm.outer[0],rt.outer))cm.loopsAll.forEach(function(L){ mine.push(L); }); }); roots.push(mine); }); } }
-      var handle=function(loops,ix){
+      part._pinched=pinched; part._si=scene.parts.indexOf(part); todo.push([part,roots.length>1?roots:[loops]]); });
+    R.sceneN=scene.parts.length;
+    var ST=null; try{ ST=p3dStack(c,todo); }catch(e){ R.warn.push({lvl:'err',t:'The height stack could not be worked out ('+e.message+') — pins are missing from this machine.'}); ST={mem:{},nodes:[],warn:[],G:t,zA0:t+3,pitch:P.armT+2.2,gearTop:function(g){return 2*t*g.layer+t;},ox:ox,oy:oy}; }
+    P3D_PENSPAN=ST.penSpan||0; R.stack=ST; ST.found={}; ST.sleeves=(ST.sleeves0||[]).slice();
+    var s0=0, stAt=null; try{ for(var si0=0;si0<(ST.samp||[0]).length&&!stAt;si0++){ s0=(ST.samp||[0])[si0]; stAt=cxPenAt(c,s0); } }catch(_){}
+    var handle=function(part,loops,ix){ var pinched=part._pinched||0;
       var bb=p3dBBox(loops); if(!(bb.w>0.6&&bb.h>0.6)||!isFinite(bb.w))return;
       var cls=p3dClassOf(part), oi=0, oa=-1, edgeHoles=0, pkey=part._pk+(ix?':'+ix:''), plabel=p3dNice(part.label)+(ix?' · piece '+(ix+1):'');
       loops.forEach(function(L,i){ var a=Math.abs(ringArea2(L)); if(a>oa){oa=a;oi=i;} });
@@ -9686,10 +9733,18 @@ function p3dPartsBuild(){
       loops=loops.map(function(L,i){ return i===oi?L:p3dRound(L); });
       /* two holes that run into each other (posts closer together than the pin is wide) cannot both
          be printed: the second is left out and it is said plainly */
-      { var O2=loops[oi], kept=[], clash=0; loops.forEach(function(L,i){ if(i===oi)return;
+      { var O2=loops[oi], kept=[], clash=0, dup=0; loops.forEach(function(L,i){ if(i===oi)return;
           var hit=kept.some(function(M){ return M.some(function(q){return pointInPoly2(q,L);})||L.some(function(q){return pointInPoly2(q,M);}); });
-          if(hit)clash++; else kept.push(L); });
-        if(clash){ loops=[O2].concat(kept); oi=0;
+          var inM=-1; kept.forEach(function(M,mi){ if(L.every(function(q){return pointInPoly2(q,M);}))inM=mi; });
+          if(inM>=0){ dup++; return; }   /* an island inside a window: nothing there to drill */
+          var eats=kept.filter(function(M){ return M.every(function(q){return pointInPoly2(q,L);}); });
+          if(eats.length){ kept=kept.filter(function(M){ return eats.indexOf(M)<0; }); kept.push(L); dup++; return; }
+          hit=kept.some(function(M){ return M.some(function(q){return pointInPoly2(q,L);})||L.some(function(q){return pointInPoly2(q,M);}); });
+          if(hit){ /* the same hole drawn twice (two links on one pin) is not a clash — keep one */
+            var bL=p3dBBox([L]), same=kept.some(function(M){ var bM=p3dBBox([M]); return Math.hypot(bM.cx-bL.cx,bM.cy-bL.cy)<0.3&&Math.abs(bM.w-bL.w)<0.6&&Math.abs(bM.h-bL.h)<0.6; });
+            if(same)dup++; else { clash++; (R.clashLog=R.clashLog||[]).push([part.label,+bL.cx.toFixed(1),+bL.cy.toFixed(1),+bL.w.toFixed(1),+bL.h.toFixed(1),kept.filter(function(M){ return M.some(function(q){return pointInPoly2(q,L);})||L.some(function(q){return pointInPoly2(q,M);}); }).map(function(M){ var b=p3dBBox([M]); return [+b.cx.toFixed(2),+b.cy.toFixed(2),+b.w.toFixed(2),+b.h.toFixed(2)]; })]); } } else kept.push(L); });
+        if(clash||dup){ loops=[O2].concat(kept); oi=0; }
+        if(clash){
           R.warn.push({lvl:'err',t:clash+' hole'+(clash>1?'s':'')+' in “'+p3dNice(part.label)+'” run'+(clash>1?'':'s')+' into another hole and '+(clash>1?'were':'was')+' left out — the pin is too thick for how close those posts stand. Use a thinner pin or a bigger machine size.'}); } }
       /* a tab slot takes another printed plate: open it by the sliding clearance, width and length */
       if(P.slot>0&&cls!=='slide'&&cls!=='arm'&&cls!=='gear')loops=loops.map(function(L,i){ if(i===oi)return L; var kind='hardware'; try{ kind=cxHoleKind(L,t); }catch(_){}
@@ -9703,59 +9758,115 @@ function p3dPartsBuild(){
         return !loops.some(function(L,i){ if(i===oi)return false; var b=p3dBBox([L]);
           if(Math.abs(b.cx-x)<0.15&&Math.abs(b.cy-y)<0.15&&b.w<P.pinD+1.2)return false;           /* its own press hole */
           return ring.some(function(q){return pointInPoly2(q,L);})||L.some(function(q){return Math.hypot(q[0]-x,q[1]-y)<rr+0.5;}); }); };
-      var dropHole=function(x,y){ if(!standsOn(x,y))return false; var hit=-1; loops.forEach(function(L,i){ if(i===oi||hit>=0)return; var b=p3dBBox([L]);
-          if(Math.abs(b.cx-x)<0.15&&Math.abs(b.cy-y)<0.15&&Math.abs(b.w/2-pressR)<0.2&&Math.abs(b.h/2-pressR)<0.2)hit=i; });
-        if(hit<0)return false; loops.splice(hit,1); if(hit<oi)oi--; return true; };
-      if(cls==='gear'&&part.gid!=null){ plan.gearPins.forEach(function(gp){ if(gp.g!==part.gid||!gp.fuse)return;
-          if(dropHole(gp.r,0))posts.push({x:gp.r,y:0,r:P.pinD/2,h:gp.above}); else gp.fuse=false; }); }
-      if(cls==='board'){ plan.axles.forEach(function(a){ if(!a.fuse)return;
-          if(boards.length!==1){ a.fuse=false; return; }
-          if(dropHole(a.x-ox,a.y-oy))posts.push({x:a.x-ox,y:a.y-oy,r:P.pinD/2,h:a.above}); else a.fuse=false; }); }
+      /* ---- holes for click pins: stepped where the pin's barb catches, free where a part turns,
+         with a raised boss wherever the next part up needs lifting to its level ---- */
+      var profs=[], asmZ=null, d0=P.pinD;
+      var findRound=function(x,y,tol){ var hit=-1, best=tol||0.6; loops.forEach(function(L,i){ if(i===oi)return; var b=p3dBBox([L]), dd=Math.hypot(b.cx-x,b.cy-y);
+          if(dd<best&&Math.abs(b.w-b.h)<0.3&&b.w<2*d0+3){ best=dd; hit=i; } }); return hit; };
+      var bossR=function(x,y,capR){ var md=1e9, O1=loops[oi]; for(var i=0;i<O1.length;i++){ var A=O1[i], Bq=O1[(i+1)%O1.length], dx=Bq[0]-A[0], dy=Bq[1]-A[1], tt=Math.max(0,Math.min(1,((x-A[0])*dx+(y-A[1])*dy)/(dx*dx+dy*dy||1))); md=Math.min(md,Math.hypot(x-A[0]-tt*dx,y-A[1]-tt*dy)); }
+        loops.forEach(function(L,i){ if(i===oi)return; L.forEach(function(q){ md=Math.min(md,Math.hypot(q[0]-x,q[1]-y)); }); });
+        profs.forEach(function(pf){ md=Math.min(md,Math.hypot(pf.x-x,pf.y-y)-(pf.boss?pf.boss.r:d0/2+0.6)); });
+        posts.forEach(function(q){ if(!q.rings)md=Math.min(md,Math.hypot(q.x-x,q.y-y)-q.r); });
+        return Math.min(d0/2+2.0,md-0.35,capR||99); };
+      var addProf=function(x,y,kind,hb,label,sq,ang,inv,cap){ if(inv)hb=0; var i=findRound(x,y,0.6); if(i<0)return false; var b=p3dBBox([loops[i]]), hx=b.cx, hy=b.cy, r0=b.w/2;
+        loops.splice(i,1); if(i<oi)oi--;
+        var boss=null; if(hb>0){ var rb=bossR(hx,hy,cap); if(rb>=d0/2+1.0)boss={r:rb,h:hb}; else { ST.sleeves.push({h:hb,label:'spacer for the '+label}); hb=0; } } else hb=0;
+        var rings; if(kind==='host'){ var hp=p3dHostProf(h,hb); rings=hp?hp.rings:[[0,(d0+P.press)/2],[h+hb,(d0+P.press)/2]];
+          if(inv&&hp){ var W0=hp.rings[1][0], W1=hp.rings[2][0]; rings=[[0,hp.rings[2][1]],[h-W1,hp.rings[2][1]],[h-W0,hp.rings[0][1]],[h,hp.rings[0][1]]]; } }
+        else rings=[[0,sq?(d0+P.free*0.6)/2:Math.max(r0,(d0+P.free)/2-0.01)],[h+hb,sq?(d0+P.free*0.6)/2:Math.max(r0,(d0+P.free)/2-0.01)]];
+        profs.push({x:hx,y:hy,shape:sq?'q':'c',ang:ang||0,rings:rings,boss:boss,kind:kind}); return true; };
+      var bossOn=function(nd,test){ var hb=0; (nd.boss||[]).forEach(function(bq){ if(test(bq.on))hb=bq.h; }); return hb; };
+      if(cls==='board'){ asmZ=-t; ST.nodes.forEach(function(nd){ if(nd.kind!=='axle')return; if(addProf(nd.fixed[0]-ox,nd.fixed[1]-oy,'host',0,nd.label))ST.found[nd.key+'|board']=1; }); }
+      if(cls==='gear'&&part.gid!=null){ var gg=c.byId[part.gid]; asmZ=gg?2*t*gg.layer:0;
+        ST.nodes.forEach(function(nd){ var isMe=function(o){ return o.kind==='gear'&&o.id===part.gid; }, hb=bossOn(nd,isMe);
+          if(nd.kind==='axle'&&hb>0&&(nd.gears||[]).some(function(q){return q.id===part.gid;}))addProf(0,0,'free',hb,nd.label);
+          if(nd.kind==='lock'){ var lo=nd.host.g, upg=nd.up, mine=lo.id===part.gid?lo:(upg.id===part.gid?upg:null); if(!mine)return;
+            var la=nd.host.ang+(mine===upg?(lo.phase||0)-(upg.phase||0):0), lx=nd.host.r*Math.cos(la), ly=nd.host.r*Math.sin(la);
+            if(bossR(lx,ly)>=d0/2+1.2){ var hpL=p3dHostProf(h,0); profs.push({x:lx,y:ly,shape:'c',ang:0,rings:(mine===lo&&hpL)?hpL.rings:[[0,(d0+(mine===lo?P.press:P.free))/2],[h,(d0+(mine===lo?P.press:P.free))/2]],boss:null,kind:mine===lo?'host':'free'}); ST.found[nd.key+'|g'+part.gid]=1; }
+            else ST.found[nd.key+'|g'+part.gid]=0; return; }
+          if(nd.kind==='crank'){ if(nd.host.g.id===part.gid){
+              /* the axle's head sits in the middle of this gear's face and does not turn with it: the crank pin and its boss must pass it */
+              var axN=ST.nodes.filter(function(q){ return q.kind==='axle'&&(q.gears||[]).some(function(gq){return gq.id===part.gid;}); })[0], hasHead=!!axN, hdR=(axN&&axN.slim)?d0/2+1.3:p3dHeadR(), capA=hasHead?nd.host.r-hdR-0.3:99;
+              if(hasHead&&capA<d0/2+(hb>0?1.0:0)){ R.warn.push({lvl:'err',t:'The '+nd.label+' is only '+p3dF(nd.host.r)+' mm from the middle of its gear — too close to pass the head of the axle pin (needs '+p3dF(hdR+d0/2+(hb>0?1.3:0.3))+' mm). Move that pin further out, use a thinner pin, or make the machine bigger.'}); capA=99; }
+              if(addProf(nd.host.r,0,'host',hb,nd.label,false,0,false,Math.min(capA,(ST.caps||{})[nd.key]||99)))ST.found[nd.key+'|host']=1; }
+            else if((nd.host.above||[]).some(function(q){return q.id===part.gid;}))addProf(nd.host.r,0,'free',hb,nd.label); } }); }
+      if(part.mem&&ST.mem[part.mem]){ var me=ST.mem[part.mem]; asmZ=me.z;
+        ST.nodes.forEach(function(nd){ if(nd.kind==='axle'&&!nd.stack.some(function(e){return e.kind==='mem'&&e.key===part.mem;}))return;
+          var amHost=nd.hostRef.kind==='mem'&&nd.hostRef.key===part.mem, ride=nd.stack.filter(function(e){ return e.kind==='mem'&&e.key===part.mem; })[0];
+          if(!amHost&&!ride)return; if(!stAt)return;
+          var W=null; try{ W=nd.pos(stAt); }catch(_){} if(!W)return;
+          var lp=p3dToLocal({part:part},s0,[W[0]-ox,W[1]-oy]); if(!lp)return;
+          var hb=bossOn(nd,function(o){ return o.kind==='mem'&&o.key===part.mem; }), fk=nd.key+'|'+part.mem, ang=0;
+          if(nd.sq&&!amHost){ try{ var hq=ST.mem[nd.hostRef.key].items[0].part.pose(s0); ang=(hq.rot||0)-lp.rot; }catch(_){} }
+          if(ride&&ride.slot){ var inSlot=loops.some(function(L,i){ return i!==oi&&pointInPoly2(lp.p,L); }); if(inSlot)ST.found[fk]=1; else if(ST.found[fk]==null)ST.found[fk]=0;
+            if(hb>0)ST.sleeves.push({h:hb,label:'spacer for the '+nd.label}); return; }
+          if(addProf(lp.p[0],lp.p[1],amHost?'host':'free',hb,nd.label,!!nd.sq,ang,!!(nd.inv&&amHost)))ST.found[fk]=1; else if(ST.found[fk]==null)ST.found[fk]=0; }); }
+      if(part.mem&&ST.penNode&&p3dHolderOn()&&(ST.penLow||[]).indexOf(part.mem)>=0&&stAt){ var Wp=null; try{ Wp=ST.penNode.pos(stAt); }catch(_){}
+        var lpp=Wp?p3dToLocal({part:part},s0,[Wp[0]-ox,Wp[1]-oy]):null;
+        if(lpp){ var hi2=-1, bd2=1.0; loops.forEach(function(L,i){ if(i===oi)return; var b=p3dBBox([L]), dd=Math.hypot(b.cx-lpp.p[0],b.cy-lpp.p[1]); if(dd<bd2){ bd2=dd; hi2=i; } });
+          if(hi2>=0){ var b2=p3dBBox([loops[hi2]]), rf=(2*p3dHolderDims().Rs+P.free)/2/Math.cos(Math.PI/48); loops[hi2]=p3dCirc(rf,48,b2.cx,b2.cy).reverse(); } } }
+      if(cls==='paper'&&ST.paper){ if(/ring|arc/.test(String(part.label||''))){ asmZ=ST.paper.zRing; h=ST.paper.ringT; } else asmZ=ST.paper.zBoard; }
       var nPins=posts.length, extra='';
       /* hand winder: a handle standing on the gear, or a ring of crown teeth for the reel */
       if(cls==='gear'&&wp&&wp.ok&&part.gid===wp.g.id){ var KW=P3D_W;
         if(wp.mode==='top'){ var hx=wp.rh*Math.cos(wp.hang), hy=wp.rh*Math.sin(wp.hang);
-          var clash=posts.some(function(q){ return Math.hypot(q.x-hx,q.y-hy)<q.r+KW.GRIP_OD/2+1; });
+          var clash=posts.some(function(q){ return Math.hypot(q.x-hx,q.y-hy)<q.r+KW.GRIP_OD/2+1; })||profs.some(function(q){ return Math.hypot(q.x-hx,q.y-hy)<(q.boss?q.boss.r:d0/2)+KW.GRIP_OD/2+1; });
           if(!clash&&standsOn(hx,hy,KW.HD/2)){ posts.push({x:hx,y:hy,r:KW.HD/2,h:KW.HH,handle:1}); wp.built=true; extra='winder handle'; }
           else R.warn.push({lvl:'err',t:'The winder handle has nowhere solid to stand on gear #'+wp.g.id+(clash?' — a crank pin is in the way':' — a cut-out is in the way (turn off gear spokes)')+'. Pick another gear for the winder.'}); }
         else { var lo=wp.Rin-0.6, hi=wp.Rout+0.6;
           var ringClear=loops.every(function(L,i){ if(i===oi)return true; var below=0, above=0, inside=0; L.forEach(function(q){ var rr=Math.hypot(q[0],q[1]); if(rr<lo)below++; else if(rr>hi)above++; else inside++; }); return !inside&&!(below&&above); })
-            &&!posts.some(function(q){ var rr=Math.hypot(q.x,q.y); return rr+q.r>lo&&rr-q.r<hi; });
+            &&!posts.some(function(q){ var rr=Math.hypot(q.x,q.y); return rr+q.r>lo&&rr-q.r<hi; })
+            &&!profs.some(function(q){ var rr=Math.hypot(q.x,q.y), qr=q.boss?q.boss.r:d0/2+0.6; return rr>0.5&&rr+qr>lo&&rr-qr<hi; });
           if(ringClear){ for(var kt=0;kt<wp.Nc;kt++)posts.push(p3dCrownTooth(wp,kt)); wp.built=true; extra='crown ring · '+wp.Nc+' teeth'; }
           else R.warn.push({lvl:'err',t:'The crown ring on gear #'+wp.g.id+' would land on a pin, a pin hole or a cut-out. Put the winder on a gear with a plain face (no crank pins, spokes off).'}); } }
       /* reel winder: two slots in the back board for its brackets */
       if(cls==='board'&&wp&&wp.ok&&wp.mode==='side'){ wp.slots.forEach(function(sl){ var SL=p3dSlotLoop(wp,sl,ox,oy), G2=p3dOffset(SL,2.2), O1=loops[oi];
           var okS=G2.every(function(q){ return pointInPoly2(q,O1); })
             &&loops.every(function(L,i){ return i===oi||(!L.some(function(q){ return pointInPoly2(q,G2); })&&!G2.some(function(q){ return pointInPoly2(q,L); })); })
-            &&!posts.some(function(q){ return Math.hypot(q.x-(sl.x-ox),q.y-(sl.y-oy))<q.r+P3D_W.TABW/2+1; });
+            &&!posts.some(function(q){ return Math.hypot(q.x-(sl.x-ox),q.y-(sl.y-oy))<q.r+P3D_W.TABW/2+1; })
+            &&!profs.some(function(q){ return Math.hypot(q.x-(sl.x-ox),q.y-(sl.y-oy))<d0/2+0.8+P3D_W.TABW/2+1; });
           if(okS){ loops.push(SL); sl.cut=(sl.cut||0)+1; } }); }
       bb=p3dBBox([loops[oi]]);
-      var S0=p3dSolid(loops,h,posts);
+      var S0=p3dSolid(loops,h,posts,profs);
       if(S0.bad){ /* Repairs, mildest first. A traced (curved) outline can carry near-collinear specks the
            ear-clipper chokes on, and insetting it for a seam can make it cross itself; a pin hole
            welded into a seam crosses the outline outright. */
         var others=loops.filter(function(L,i){return i!==oi;}), base0=loops[oi], slimF=function(L){ try{ var s=p3dClean(rdpSimplify(L,0.04)); return s.length>=8?s:null; }catch(_){ return null; } };
         var cands=[], s1=slimF(base0), u1=p3dUncross(base0), u2=s1?p3dUncross(s1):null, s2=u1?slimF(u1):null;
         if(s1)cands.push([s1,0]); if(u1)cands.push([p3dClean(u1),1]); if(u2)cands.push([p3dClean(u2),1]); if(s2)cands.push([s2,1]);
-        for(var ci=0;ci<cands.length&&S0.bad;ci++){ var S9=p3dSolid([cands[ci][0]].concat(others),h,posts);
+        for(var ci=0;ci<cands.length&&S0.bad;ci++){ var S9=p3dSolid([cands[ci][0]].concat(others),h,posts,profs);
           if(!S9.bad){ loops=[cands[ci][0]].concat(others); oi=0; bb=p3dBBox([loops[0]]); S0=S9;
             if(cands[ci][1]){ edgeHoles++; R.warn.push({lvl:'warn',t:'A pin hole lands on a seam of “'+p3dNice(part.label)+'”. The piece still prints, but that pin only has half a wall each side — nudge the gear, or change the board’s join.'}); } } } }
-      var slot=p3dSlotFor(pkey,cls)||p3dSlotFor(part._pk,cls), zmax=h; if(ix&&!(S.p3d.over&&S.p3d.over[pkey]))slot=p3dSlotFor(part._pk,cls); posts.forEach(function(p){ if(h+p.h>zmax)zmax=h+p.h; });
+      var slot=p3dSlotFor(pkey,cls)||p3dSlotFor(part._pk,cls), zmax=h; if(ix&&!(S.p3d.over&&S.p3d.over[pkey]))slot=p3dSlotFor(part._pk,cls); posts.forEach(function(p){ if(h+p.h>zmax)zmax=h+p.h; }); var bossMax=0; profs.forEach(function(pf){ if(pf.boss&&pf.boss.h>bossMax)bossMax=pf.boss.h; }); if(h+bossMax>zmax)zmax=h+bossMax;
       R.parts.push({key:pkey,label:plabel,cls:cls,slot:slot,loops:loops,tris:S0.tris,bad:S0.bad,
-        w:bb.w,h:bb.h,cx:bb.cx,cy:bb.cy,z:zmax,th:h,posts:nPins,extra:extra,edgeHoles:edgeHoles}); };
-      if(roots.length>1)roots.forEach(function(ls,ix){ handle(ls,ix); }); else handle(loops,0); });
+        w:bb.w,h:bb.h,cx:bb.cx,cy:bb.cy,z:zmax,th:h,posts:nPins,extra:extra,edgeHoles:edgeHoles,profs:profs,bossMax:bossMax,asm:{si:part._si,z:asmZ}}); };
+    todo.forEach(function(td){ td[1].forEach(function(ls,ix){ handle(td[0],ls,ix); }); });
+    /* does anything swing into the winder? */
+    try{ if(wp&&wp.ok&&ST.samp&&Object.keys(ST.mem).length){ var hitW=null, gW=wp.g, KW2=P3D_W;
+        var pts=function(s){ if(wp.mode==='top'){ var th=(gW.phase||0)+(gW.rate||0)*s, a=wp.hang+th; return [[gW.x-ox+wp.rh*Math.cos(a),gW.y-oy+wp.rh*Math.sin(a),KW2.GRIP_OD/2+1]]; }
+          var o=[], n=6; for(var i=0;i<=n;i++){ var u=wp.uS+(wp.u2-wp.uS)*i/n; o.push([gW.x-ox+u*Math.cos(wp.phi),gW.y-oy+u*Math.sin(wp.phi),P.pinD/2+3]); } return o; };
+        ST.samp.forEach(function(s,i){ if(hitW)return; pts(s).forEach(function(q){ if(hitW)return; Object.keys(ST.mem).forEach(function(k){ if(hitW)return; (ST.mem[k].polys[i]||[]).forEach(function(A){ if(!hitW&&p3dPolyNear([q[0],q[1]],A,q[2]))hitW=k; }); }); }); });
+        if(hitW)R.warn.push({lvl:'err',t:wp.mode==='top'?'An arm swings into the winder handle on gear #'+gW.id+' as the machine turns. Put the winder on another gear, or use the side reel.':'An arm swings across the reel winder’s shaft on gear #'+gW.id+'. Aim the reel another way (Points toward), or put it on another gear.'}); } }catch(_){}
     /* loose pins, printed lying down */
     var pinSeq={}, addPin=function(label,len,qty){ len=Math.max(P.pinD+1,Math.ceil(len)); for(var i=0;i<(qty||1);i++){ var M=p3dPinMesh(P.pinD,len);
         pinSeq[label]=(pinSeq[label]||0)+1; var k='pin:'+label+'#'+pinSeq[label]; R.parts.push({key:k,label:label+' · ⌀'+P.pinD+' × '+len,cls:'pin',slot:p3dSlotFor(k,'pin'),loops:null,tris:M.tris,bad:0,
           w:len,h:P.pinD,cx:len/2,cy:0,z:M.z,th:M.z,lying:true}); } };
-    plan.axles.forEach(function(a){ if(!a.fuse)addPin('axle for gear '+a.ids.map(function(i){return '#'+i;}).join(' + '),a.len,1); });
-    plan.gearPins.forEach(function(p){ if(!p.fuse)addPin('crank pin P'+(p.pi+1)+' on gear #'+p.g,p.len,1); });
+    /* click pins, one per joint */
+    ST.nodes.forEach(function(nd,ni){ if(nd.kind==='lock'&&!(ST.found[nd.key+'|g'+nd.host.g.id]&&ST.found[nd.key+'|g'+nd.up.id])){ nd.dead=1; ST.warn.push('Gears #'+nd.host.g.id+' and #'+nd.up.id+' share a shaft but a cut-out is where their lock pin should go — glue them together, or turn off gear spokes.'); return; }
+      var under=nd.snap?nd.under:Math.max(1.5,(nd.inv?(nd.hostBot-nd.zLow+P3D_S.PLAY):(nd.zTop+P3D_S.PLAY-nd.hostTop))+nd.th-(p3dSnapBo()+P3D_S.BARB+P3D_S.TAPER));
+      var M=p3dSnapPin(under,!!nd.sq,!!(nd.inv||nd.slim)), k='pin:'+nd.key, hr=M.hr;
+      var prt=p3dMeshPart(k,nd.label+' · click pin '+(nd.sq?'▢':'⌀')+P.pinD+' × '+p3dF(M.len),'pin',M.tris,[[[0,-hr],[M.len,-P.pinD/2],[M.len,P.pinD/2],[0,hr]]]);
+      prt.lying=true; prt.snapPin=M; prt.asm={node:nd}; nd.pinLen=M.len; nd.pinUnder=under; R.parts.push(prt); });
+    Object.keys(ST.found).forEach(function(fk){ if(fk.charAt(0)!=='L'&&ST.found[fk]===0)ST.warn.push('A pin has no hole to go through in one of its arms ('+fk.replace('|',' → ')+') — tell Si which machine did this.'); });
     plan.pivots.forEach(function(p){ addPin(p.label,p.len,1); });
     plan.posts.forEach(function(p){ addPin(p.label,p.len,p.qty); });
     var flat=function(label,loops,h,qty){ for(var i=0;i<qty;i++){ var S1=p3dSolid(loops,h,null), bb=p3dBBox(loops); pinSeq[label]=(pinSeq[label]||0)+1; var k='pin:'+label+'#'+pinSeq[label];
         R.parts.push({key:k,label:label,cls:'pin',slot:p3dSlotFor(k,'pin'),loops:loops,tris:S1.tris,bad:S1.bad,w:bb.w,h:bb.h,cx:bb.cx,cy:bb.cy,z:h,th:h}); } };
     if(plan.collars)flat('snap collar',[p3dCollarLoop(P.pinD,P)],P.collarH,plan.collars+2);
-    plan.sleeves.forEach(function(s){ flat(s.label,[p3dCirc(P.pinD/2+2.4,32),p3dCirc((P.pinD+P.free)/2,24)],s.h,1); });
+    ST.sleeves.forEach(function(s){ flat(s.label,[p3dCirc(P.pinD/2+2.2,32),p3dCirc((P.pinD+P.free)/2/Math.cos(Math.PI/32),32)],s.h,1); });
+    if(ST.paper&&P.clips){ var CD=p3dClipDims(ST), CL=[p3dClipLoop(CD)]; for(var ci2=1;ci2<=4;ci2++){ var Sc=p3dSolid(CL,CD.w,null), cb=p3dBBox(CL), ck='paper:clip#'+ci2;
+        R.parts.push({key:ck,label:'paper clip (slides over the paper and the board’s rim)',cls:'paper',slot:p3dSlotFor(ck,'paper'),loops:CL,tris:Sc.tris,bad:Sc.bad,w:cb.w,h:cb.h,cx:cb.cx,cy:cb.cy,z:CD.w,th:CD.w,asm:{clip:ci2-1,D:CD}}); } }
+    ST.warn.forEach(function(w){ R.warn.push({lvl:'warn',t:w}); });
     /* winder and pen holder */
     if(wp&&!wp.ok)R.warn.push({lvl:'err',t:wp.why});
     if(wp&&wp.ok){
@@ -9774,7 +9885,7 @@ function p3dPartsBuild(){
       if(!fits){ p.over=1; R.warn.push({lvl:'err',t:'“'+p.label+'” is '+p3dF(p.w)+' × '+p3dF(p.h)+' mm — too big for a '+bed[0]+' × '+bed[1]+' bed. Pick a smaller machine size, a bigger bed'+(p.cls==='board'?', or turn on back-board splitting':'')+'.'}); } });
     if(c.m<1.2)R.warn.push({lvl:'err',t:'Gear teeth are module '+p3dF(c.m)+' mm — too fine for a 0.4 mm nozzle. Go up a machine size.'});
     else if(c.m<1.6)R.warn.push({lvl:'warn',t:'Gear teeth are module '+p3dF(c.m)+' mm — printable, but slow the outer walls down and use a 0.4 mm nozzle or finer.'});
-    var tall=plan.axles.concat(plan.gearPins).filter(function(a){return a.fuse&&a.above>2*P.pinD;}).length;
+    var tall=0;
     if(tall)R.warn.push({lvl:'warn',t:tall+' fused pin'+(tall>1?'s stand':' stands')+' more than twice '+(tall>1?'their':'its')+' diameter tall. Fine for a drawing machine; for a sturdier build use a thicker pin or switch pins to “separate”.'});
     try{ var tiny=cxTinyGears(c); if(tiny.length)R.warn.push({lvl:'warn',t:'Gear'+(tiny.length>1?'s ':' ')+tiny.map(function(g){return '#'+g.id;}).join(', ')+' ha'+(tiny.length>1?'ve':'s')+' very little plastic left around the bore — use a thinner pin or a bigger machine.'}); }catch(_){}
     plan.warn.forEach(function(w){ R.warn.push({lvl:'warn',t:w}); });
@@ -9869,8 +9980,17 @@ function p3dCoupon(){ var P=p3dCfg(), d=P.pinD, steps=[0,0.1,0.2,0.3,0.4,0.5], p
   steps.forEach(function(s,i){ loops.push(p3dCirc((d+s)/2,32,6+pitch*(i+0.5)-3+3,Wd/2)); });
   var plate=p3dSolid(loops,Math.max(3,P.armT),null), pin=p3dPinMesh(d,Math.max(16,3*d));
   var bb=p3dBBox(loops);
+  /* the click test: a tab as thick as the gears with a stepped hole, a tab as thick as the arms
+     with a free hole, and the click pin that joins them */
+  var S0=P3D_S, hp=p3dHostProf(P.t,0), Tw=d+9, yT=10+Wd+8+d+8+Tw/2, sq=[[-Tw/2,-Tw/2],[Tw/2,-Tw/2],[Tw/2,Tw/2],[-Tw/2,Tw/2]];
+  var hostT=p3dSolid([sq],P.t,null,[{x:0,y:0,shape:'c',ang:0,rings:hp?hp.rings:[[0,(d+P.press)/2],[P.t,(d+P.press)/2]],boss:null}]);
+  var rideT=p3dSolid([sq,p3dRound(p3dCirc((d+P.free)/2,40,0,0))],P.armT,null);
+  var under=hp?(P.armT+S0.PLAY+hp.hn+0.15):(P.armT+S0.PLAY+P.t-(p3dSnapBo()+S0.BARB+S0.TAPER)), cp=p3dSnapPin(under,false);
   return [{p:{tris:plate.tris,cx:bb.cx,cy:bb.cy,slot:1,label:'fit test strip — holes +0.0 to +0.5 (clipped corner = tight end)'},rot:0,x:10+L/2,y:10+Wd/2},
-          {p:{tris:pin.tris,cx:pin.w/2,cy:0,slot:1,label:'fit test pin ⌀'+d},rot:0,x:10+pin.w/2,y:10+Wd+8+d/2}]; }
+          {p:{tris:pin.tris,cx:pin.w/2,cy:0,slot:1,label:'fit test pin ⌀'+d},rot:0,x:10+pin.w/2,y:10+Wd+8+d/2},
+          {p:{tris:hostT.tris,cx:0,cy:0,slot:1,label:'click test — tab with the stepped hole (the pin clicks in here)'},rot:0,x:10+Tw/2,y:yT},
+          {p:{tris:rideT.tris,cx:0,cy:0,slot:1,label:'click test — tab with the free hole (rides on the pin)'},rot:0,x:10+Tw*1.5+6,y:yT},
+          {p:{tris:cp.tris,cx:cp.len/2,cy:0,slot:1,label:'click test pin'},rot:0,x:10+2*Tw+16+cp.len/2,y:yT}]; }
 function p3dSay(msg){ var e=document.getElementById('p3dMsg'); if(e){ e.textContent=msg; e.className='p3d-msg'+(/^⚠/.test(msg)?' bad':''); } }
 /* Blob downloads are blocked inside some in-app browsers (the Claude app preview among them).
    The failure is never swallowed: the message says what happened and what to do instead. */
@@ -9949,16 +10069,22 @@ function p3dRenderPrint(){ var el=document.getElementById('p3dPrint'); if(!el)re
   var groups={}, order=[]; R.parts.forEach(function(p){ var k=p.label+'|'+p.slot; if(!groups[k]){ groups[k]={p:p,n:0}; order.push(k); } groups[k].n++; });
   h+='<details class="p3d-det" id="p3dListDet"'+(P._openList?' open':'')+'><summary>Parts list &amp; assembly <small>'+R.parts.length+' parts</small></summary><div class="p3d-tbl">';
   order.forEach(function(k){ var g=groups[k], p=g.p; h+='<div><i style="background:'+p3dHex(p.slot)+'"></i><span>'+g.n+' × '+p3dEsc(p.label)+(p.posts?' <em>+ '+p.posts+' fused pin'+(p.posts>1?'s':'')+'</em>':'')+(p.extra?' <em>+ '+p3dEsc(p.extra)+'</em>':'')+'</span><small>'+p3dF(p.w)+' × '+p3dF(p.h)+' × '+p3dF(p.z)+' mm</small></div>'; });
+  var STq=R.stack||{nodes:[]}, nPin=0, nInv=0, nSq=0, nLock=0, nPress=0; (STq.nodes||[]).forEach(function(nd){ if(nd.dead)return; nPin++; if(nd.inv)nInv++; if(nd.sq)nSq++; if(nd.kind==='lock')nLock++; if(!nd.snap)nPress++; });
+  var nClip=R.parts.filter(function(p){ return p.asm&&p.asm.clip!=null; }).length, nSleeve=((STq.sleeves)||[]).length;
   h+='</div><ol class="p3d-steps"><li>Print the fit test once per filament brand and set the two fit numbers.</li>'+
-     '<li>'+(fused?fused+' pin'+(fused>1?'s are':' is')+' fused into the board or a gear — nothing to fit there. ':'')+(loose?loose+' loose pin'+(loose>1?'s print':' prints')+' lying on a small flat; press each into its tight hole.':'')+'</li>'+
-     '<li>Drop gears onto their axles (spacer rings go under any raised gear), then arms onto their pins.</li>'+
-     '<li>Push a snap collar onto the end of each pin to keep things on — leave a hair of play so nothing binds. Two spares are included.</li>'+
-     '<li>Branch arms are glued to their host arm with a locating pin (superglue works on PLA).</li>'+
+     '<li><b>No glue.</b> '+nPin+' click pin'+(nPin===1?'':'s')+' hold the machine together. They print lying down so they are strong along their length; the split tip squeezes through and springs out underneath with a click.'+(nPress?' '+nPress+' sit in parts too thin to click and are a push fit instead.':'')+'</li>'+
+     '<li>Lay the board flat. Set each gear over its hole (spacer rings go under any raised gear) and push its axle pin down through the gear into the board until it clicks. Every gear should spin freely.</li>'+
+     (nLock?'<li>Gears that share an axle turn as one: line up the small hole in the upper gear with the one below and click a lock pin through both.</li>':'')+
+     '<li>Arms go on lowest first — switch on <b>Exploded view</b> above the picture to see the order. Each arm rests on a raised ring that sets its height; push the click pin down through the arm (and anything riding on it) into the stepped hole underneath.</li>'+
+     (nSq?'<li>Square pins fix a branch arm to its arm so it cannot swivel — turn the branch until the square holes line up.</li>':'')+
+     (nInv?'<li>'+nInv+' pin'+(nInv>1?'s have':' has')+' a slimmer head and go'+(nInv>1?'':'es')+' in from <b>underneath</b>: up through a slotted arm and into the arm above it.'+(nSleeve?' Slip the loose spacer ring on between the two arms.':'')+'</li>':'')+
+     (nClip?'<li>Lay the paper on its board and slide the four clips over the paper and the rim — top jaw on the paper, bottom jaw under the board.</li>':'')+
+     '<li>To take a pin out, pinch the two halves of its tip together from behind and push it back.</li>'+
      ((R.wind&&R.wind.built&&R.wind.mode==='top')?'<li><b>Winder:</b> drop the grip over the handle on gear #'+R.wind.g.id+' and snap its cap on top. The grip should spin freely.</li>':'')+
-     ((R.wind&&R.wind.built&&R.wind.mode==='side')?'<li><b>Reel winder:</b> glue the two brackets into their slots, holes in line. Onto the shaft, from the inside end: collar, pinion (flat to flat), spacer sleeve; pass the shaft through the first bracket, add a collar, pass it through the second bracket, then the crank (flat to flat) and a last collar. The pinion should sit in the crown teeth of gear #'+R.wind.g.id+' with a little play. Grip on the handle, cap on.</li>':'')+
+     ((R.wind&&R.wind.built&&R.wind.mode==='side')?'<li><b>Reel winder:</b> push the two brackets into their slots (a firm push fit — make “Tab slots” smaller under Fine-tune the fit if they are loose), holes in line. Onto the shaft, from the inside end: collar, pinion (flat to flat), spacer sleeve; pass the shaft through the first bracket, add a collar, pass it through the second bracket, then the crank (flat to flat) and a last collar. The pinion should sit in the crown teeth of gear #'+R.wind.g.id+' with a little play. Grip on the handle, cap on.</li>':'')+
      (p3dHolderOn()?'<li><b>Pen holder:</b> it prints plug-up and the thumbscrew prints standing on its head. Push the plug into the big hole in the pen arm, drop the pen into the V, and tighten the thumbscrew until the pen just holds. Run the screw in and out a few times first to bed the thread.</li>':'')+'</ol>';
   var buy=[]; try{ cxBOM().buy.forEach(function(row){ if(/screw|motor|zip tie/i.test(row[0]))buy.push(row[1]+' × '+row[0]+' — '+String(row[2]).replace(/dowels?/g,'pin')); }); }catch(_){}
-  try{ if(cxHasPen())buy.push('1 × pen or pencil, about ⌀'+p3dF(cxPenAF())+' mm, and paper'); }catch(_){}
+  try{ if(cxHasPen())buy.push('1 × pen or pencil, about ⌀'+p3dF(Math.max(4,+(S.cx&&S.cx.penDia)||10))+' mm, and paper'); }catch(_){}
   if(buy.length)h+='<div class="p3d-sub" style="margin-top:14px">Not printed</div><ul class="p3d-steps">'+buy.map(function(b){ return '<li>'+p3dEsc(b)+'</li>'; }).join('')+'</ul>';
   h+='</details>';
   el.innerHTML=h; }
@@ -9970,8 +10096,14 @@ function p3dRenderBuild(){ var el=document.getElementById('p3dBuild'); if(!el)re
   h+=p3dRow('Paper board &amp; ring','',p3dNum('p3dPaperT',P.paperT,0.2,1,12));
   h+='<div class="p3d-sub">Pins &amp; fit</div>';
   h+=p3dRow('Pin diameter','every axle and pivot',"<span class='p3d-seg'>"+[3,4,5,6,8].map(function(d){ return '<button type="button" data-pind="'+d+'" aria-pressed="'+(P.pinD===d)+'">'+d+'</button>'; }).join('')+'</span>');
-  h+=p3dRow('Pins','fused pins print as part of the gear or board when short enough; separate pins print lying down and are the strongest',
-     '<span class="p3d-seg"><button type="button" data-fuse="1" aria-pressed="'+(!!P.fuse)+'">Fused</button><button type="button" data-fuse="0" aria-pressed="'+(!P.fuse)+'">Separate</button></span>');
+  var sb=p3dSnapBo();
+  h+=p3dRow('Click','how hard the pins snap in — every pin clicks into place, no glue',
+     '<span class="p3d-seg">'+[[0.22,'Light'],[0.3,'Normal'],[0.4,'Firm']].map(function(q){ return '<button type="button" data-snap="'+q[0]+'" aria-pressed="'+(Math.abs(sb-q[0])<0.01)+'">'+q[1]+'</button>'; }).join('')+'</span>');
+  if(Math.min(P.t,P.armT)<2.7)h+='<p class="p3d-note">Parts thinner than 2.7 mm cannot hold a click — their pins push in and stay by friction instead.</p>';
+  var hasPB=false; try{ hasPB=!!cxPaperBoard(computeComplex()); }catch(_){}
+  if(hasPB){ h+='<div class="p3d-sub">Paper</div>';
+    h+=p3dRow('Paper clips','four printed clips slide over the paper and the rim of its board, and hold by friction',
+     '<span class="p3d-seg"><button type="button" data-clips="1" aria-pressed="'+(!!P.clips)+'">Four clips</button><button type="button" data-clips="0" aria-pressed="'+(!P.clips)+'">None</button></span>'); }
   var W=p3dWind(), cW=null, plW=null; try{ cW=computeComplex(); plW=p3dWindPlan(cW); }catch(_){}
   h+='<div class="p3d-sub">Hand winder</div>';
   h+=p3dRow('Winder','a handle on top of a gear, or a reel-style crank on the edge of the board',
@@ -9987,18 +10119,21 @@ function p3dRenderBuild(){ var el=document.getElementById('p3dBuild'); if(!el)re
   var hasPen=false; try{ hasPen=cxHasPen(); }catch(_){}
   h+=p3dRow('Holder',hasPen?'the screw clamp plugs into the arm and grips the pen with a printed thumbscrew':'add a pen first (Build the machine)',
      '<span class="p3d-seg"><button type="button" data-holder="0" aria-pressed="'+(!P.holder)+'">Plain hole</button><button type="button" data-holder="1" aria-pressed="'+(!!P.holder)+'"'+(hasPen?'':' disabled')+'>Screw clamp</button></span>');
-  if(P.holder&&hasPen){ var HD=p3dHolderDims(); h+='<p class="p3d-note">For a ⌀'+p3dF(HD.dp)+' mm pen (set under Build the machine). The pen sits in a V so thinner pens grip too. The arm’s hole becomes ⌀'+p3dF(2*HD.Rs)+' mm to take the holder’s plug.</p>'; }
+  if(hasPen){ var pd=Math.max(4,Math.min(20,+(S.cx&&S.cx.penDia)||10));
+    h+=p3dRow('Pen size','measure across the barrel of your pen','<span class="p3d-range"><input type="range" id="p3dPenD" min="4" max="20" step="0.5" value="'+pd+'" aria-label="pen diameter"><output id="p3dPenDOut">⌀'+p3dF(pd)+' mm</output></span>');
+    h+='<p class="p3d-note">Fine liner ≈ 8 mm · ballpoint ≈ 7–9 mm · felt tip ≈ 10–11 mm · chunky marker ≈ 14–18 mm.</p>'; }
+  if(P.holder&&hasPen){ var HD=p3dHolderDims(); h+='<p class="p3d-note">The pen sits in a V, so a slightly thinner pen still grips. The arm’s hole becomes ⌀'+p3dF(2*HD.Rs)+' mm to take the holder’s plug.</p>'; }
   h+='<details class="p3d-det" id="p3dFitDet"'+(P._openFit?' open':'')+'><summary>Fine-tune the fit <small>after the fit test</small></summary>';
   h+=p3dRow('Free fit','added to holes that must spin on a pin',p3dNum('p3dFree',P.free,0.05,0.05,1));
   h+=p3dRow('Press fit','added to holes that must grip a pin',p3dNum('p3dPress',P.press,0.05,-0.2,0.6));
   h+=p3dRow('Tab slots','opened up where one plate slots into another',p3dNum('p3dSlot',P.slot,0.05,0,1));
   h+=p3dRow('Gap between parts on the bed','',p3dNum('p3dGap',P.gap,1,1,20));
-  h+='<p class="p3d-note">Print the fit test first: a strip of six holes from +0.0 to +0.5 mm (the clipped corner is the tight end) and one pin. The hole the pin spins in freely is your free fit; the one it pushes into and stays is your press fit. These are absolute millimetres — they do not change when you resize the machine.</p>';
+  h+='<p class="p3d-note">Print the fit test first: a strip of six holes from +0.0 to +0.5 mm (the clipped corner is the tight end), one pin, and a click test — two small tabs and a click pin. Put the thin tab on the thick one (stepped hole underneath, wide side down) and push the click pin through: it should snap in, hold, and let the thin tab turn. Too hard to push in, or the tip cracks: choose a lighter Click. Falls out: choose Firm. The hole the pin spins in freely is your free fit; the one it pushes into and stays is your press fit. These are absolute millimetres — they do not change when you resize the machine.</p>';
   h+='<button type="button" class="p3d-b ghost" data-exp="coupon">⬇ Fit test (3MF)</button></details>';
   if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'&&P3D_LASTBUILD===h)return;
   P3D_LASTBUILD=h; el.innerHTML=h; }
 var P3D_LASTBUILD='';
-function p3dRefresh(){ P3D_MEMO=null;
+function p3dRefresh(){
   if(!P3D_BUSY&&p3dAutoSplit()){ P3D_BUSY=true; try{ renderComplexUI(); if(S.view==='3d'&&GL&&GL.ok)rebuild3D(); else drawPreview(); }catch(_){} P3D_BUSY=false; }
   if(P3D_STEP==='design'){ try{ p3dRenderBuild(); }catch(e){ var d0=document.getElementById('p3dBuild'); if(d0)d0.innerHTML='<div class="p3d-warn err">⚠ '+p3dEsc(e.message)+'</div>'; } }
   if(P3D_STEP==='colour'){ try{ p3dRenderColour(); }catch(e){ var a=document.getElementById('p3dColour'); if(a)a.innerHTML='<div class="p3d-warn err">⚠ '+p3dEsc(e.message)+'</div>'; } }
@@ -10009,7 +10144,7 @@ function p3dSetStep(st){ P3D_STEP=st; document.body.setAttribute('data-step',st)
   p3dRefresh(); try{ applySize(); }catch(_){} }
 /* settings that change geometry go back through the engine; colour-only changes just re-tint */
 function p3dChanged(geom){ if(geom){ p3dApplyHardware(); try{ renderComplexUI(); }catch(_){} }
-  P3D_MEMO=null; everything(); }
+  everything(); }
 function p3dTidyText(root){ try{ var w=document.createTreeWalker(root,4,null), n, list=[]; while((n=w.nextNode()))list.push(n);
     list.forEach(function(n){ var s=n.nodeValue; if(!/dowel|Dowel|wood|Wood|laser|sheet|bolt or|are cut at|Set up the scale/.test(s))return;
       n.nodeValue=s.replace(/dowels/g,'pins').replace(/dowel/g,'pin').replace(/Dowels/g,'Pins').replace(/Dowel/g,'Pin').replace(/laser bed/g,'print bed').replace(/sheet thickness/g,'part thickness').replace(/Cut each layer as its own sheet and thread/,'Print the gears and thread').replace(/a bolt or pin as normal/,'a printed pin as normal').replace(/are cut at/g,'are printed at').replace(/laser sheet size/g,'print bed').replace(/sheet-sized tiles/g,'bed-sized tiles').replace(/01 Set up the scale/g,'Size, thickness & pins').replace(/\bwood\b/g,'plastic').replace(/\bWood\b/g,'Plastic'); });
@@ -10025,7 +10160,9 @@ function p3dInit(){ p3dCfg(); p3dApplyHardware();
   if(root){ root.addEventListener('click',p3dClick); root.addEventListener('change',p3dChange); }
   var st=document.getElementById('p3dSteps'); if(st)st.addEventListener('click',function(e){ var b=e.target.closest('button[data-step]'); if(b)p3dSetStep(b.dataset.step); });
   var nx=document.querySelectorAll('[data-goto]'); [].slice.call(nx).forEach(function(b){ b.addEventListener('click',function(){ p3dSetStep(b.dataset.goto); try{ window.scrollTo(0,0); }catch(_){} }); });
-  document.body.setAttribute('data-step',P3D_STEP); }
+  document.body.setAttribute('data-step',P3D_STEP);
+  try{ p3dViewInit(); }catch(_){}
+  if(root)root.addEventListener('input',function(e){ if(e.target.id==='p3dPenD'){ var o=document.getElementById('p3dPenDOut'); if(o)o.textContent='⌀'+p3dF(+e.target.value)+' mm'; } }); }
 /* first visit opens on a machine that already draws, at print size */
 function p3dBootMachine(){ try{ cxLoadExampleSafe(11); cxUndo=null; renderComplexUI(); everything(); cxUndoBtn();
     var n=document.getElementById('exNote'); if(n)n.textContent=''; }catch(e){ console.error('3D Contraptions start machine failed',e); } }
@@ -10033,7 +10170,8 @@ function p3dClick(e){ var P=p3dCfg(), t=e.target, b;
   if((b=t.closest('[data-cls]'))){ P.cls[b.dataset.cls]=+b.dataset.slot; p3dChanged(false); return; }
   if((b=t.closest('[data-pack]'))){ P.packBy=b.dataset.pack; p3dChanged(false); return; }
   if((b=t.closest('[data-pind]'))){ P.pinD=+b.dataset.pind; p3dChanged(true); return; }
-  if((b=t.closest('[data-fuse]'))){ P.fuse=b.dataset.fuse==='1'; p3dChanged(false); return; }
+  if((b=t.closest('[data-snap]'))){ P.snap=+b.dataset.snap; p3dChanged(true); return; }
+  if((b=t.closest('[data-clips]'))){ P.clips=b.dataset.clips==='1'; p3dChanged(true); return; }
   if((b=t.closest('[data-wind]'))){ p3dWind().mode=b.dataset.wind; p3dChanged(true); return; }
   if((b=t.closest('[data-holder]'))){ if(b.disabled)return; P.holder=b.dataset.holder==='1'; p3dChanged(true); return; }
   if((b=t.closest('[data-finish]'))){ P.finish=b.dataset.finish; p3dChanged(false); return; }
@@ -10047,6 +10185,7 @@ function p3dChange(e){ var P=p3dCfg(), t=e.target, v=+t.value;
   if(t.dataset&&t.dataset.palname!=null){ P.palette[+t.dataset.palname].name=String(t.value||'').slice(0,14)||('Filament '+(+t.dataset.palname+1)); p3dChanged(false); return; }
   if(t.dataset&&t.dataset.over!=null){ if(v>=1&&v<=8)P.over[t.dataset.over]=v; else delete P.over[t.dataset.over]; P._openParts=true; p3dChanged(false); return; }
   var geom={p3dT:'t',p3dFree:'free',p3dPress:'press',p3dSlot:'slot'}, soft={p3dArmT:'armT',p3dPaperT:'paperT',p3dGap:'gap',p3dBedW:'bedW',p3dBedH:'bedH'};
+  if(t.id==='p3dPenD'){ if(isFinite(v)){ S.cx.penDia=Math.max(4,Math.min(20,v)); } p3dChanged(true); return; }
   if(t.id==='p3dWindGear'){ p3dWind().gear=(t.value===''?null:+t.value); p3dChanged(true); return; }
   if(t.id==='p3dWindAng'){ p3dWind().angle=(t.value===''||!isFinite(v))?null:((v%360)+360)%360; p3dChanged(true); return; }
   if(t.id==='p3dWindCrank'){ p3dWind().crank=(t.value===''||!(v>0))?0:Math.max(10,Math.min(60,v)); p3dChanged(true); return; }
@@ -10074,6 +10213,7 @@ function p3dHolderDims(){ var dp=Math.max(+(S.cx&&S.cx.penDia)||10,4), R=dp/2+0.
   var far=0; C.forEach(function(q){ far=Math.max(far,Math.hypot(q[0],q[1])); });
   var Rs=far+1.4, Rb=Rs+1.6, xo=xf+T.ENG, wB=holeR+2.6, H=Math.max(16,2*(holeR+3.2));
   var hs=Math.max(1.2,Math.min(P.armT,P.t)-0.2);
+  if(typeof P3D_PENSPAN==='number'&&P3D_PENSPAN>0)hs=P3D_PENSPAN+P.armT-0.2;      /* pen at a joint: the plug is the pivot, so it reaches down through the lower arm too */
   return {dp:dp,R:R,C:C,Rs:Rs,Rb:Rb,xf:xf,xo:xo,wB:wB,H:H,hs:hs,holeR:holeR,zc:H/2,
           screwL:T.ENG+0.6+Math.max(0,R-2.7)+3 }; }
 /* the hole the engine cuts in the arm when the holder is on: the holder's round spigot, press fit */
@@ -10273,7 +10413,7 @@ function p3dSceneExtras(scene){ try{ var c=computeComplex(), P=p3dCfg(), K=P3D_W
           [pl.u1,pl.u2].forEach(function(u,i){ push(p3dToScene(p3dSolid(brL,P.t,null).tris,function(v){ var th2=v[2]-P.t/2;
               return [O[0]+d[0]*(u+th2)+c0s[0]*v[0], yB-v[1], O[2]+d[2]*(u+th2)+c0s[2]*v[0]]; }),'wind','wind:bracket#'+(i+1),{}); }); } } }
     if(p3dHolderOn()){ var arm=scene.parts.filter(function(p){ return !p.hw&&!p.p3dx&&/pen/.test(String(p.label||'')); })[0]||scene.parts.filter(function(p){ return !p.hw&&!p.p3dx&&/arm/.test(String(p.label||'')); })[0];
-      var yTop=arm?frontY(arm):-10, D=p3dHolderDims(), Hm=p3dHolderMesh();
+      var yTop=scene.p3dPenY!=null?scene.p3dPenY:(arm?frontY(arm):-10), D=p3dHolderDims(), Hm=p3dHolderMesh();
       var penPose=function(s){ var st=cxPenAt(c,s); if(!st||!st.pen)return {x:99999,z:99999,rot:0}; return {x:st.pen[0]-ox,z:st.pen[1]-oy,rot:0}; };
       push(p3dToScene(Hm.tris,function(v){ return [v[0], yTop-D.H+v[2], -v[1]]; }),'wind','pen:holder',{pose:penPose});
       var scr=p3dScrewMesh(D.screwL), zin=P3D_T.HEAD_H+D.screwL, tipX=Math.max(D.R-0.3,D.xo-D.screwL+1.5);
@@ -10285,6 +10425,347 @@ function p3dSceneExtras(scene){ try{ var c=computeComplex(), P=p3dCfg(), K=P3D_W
       scene.parts.push({tris:p3dToScene(penT,function(v){ return [v[0], yPenTip-9-v[2], v[1]]; }),col:'#27408b',p3dx:1,fixedCol:1,hw:1,ax:[0,0,0],pose:penPose}); }
   }catch(e){ try{ console.error('3D Contraptions preview extras failed',e); }catch(_){} }
   return scene; }
+
+/* ==========================================================================================
+   printgear-03 — the real stack, and click-in pins.
+   Until now the preview stood the arms where the laser tool draws them, which is level with
+   the tops of the axles, and the pins were sized from a head-count. This block replaces that
+   with a height model: every gear, arm, pin and the paper board has a real z, arms are given
+   levels so that no two that touch share one, and every joint gets ONE kind of connector —
+   a snap pin, printed lying down, whose split barbed tip clicks into a stepped hole in the
+   lowest part of the joint. No glue, no collars. Heights are millimetres above the back
+   board's top face.
+   ========================================================================================== */
+var P3D_S={ HEADH:1.6, PLAY:0.25, GAP:0.6, WIDE:1.5, BARB:0.4, TAPER:1.0 };
+function p3dSnapBo(){ var v=+p3dCfg().snap; return (v>=0.2&&v<=0.6)?v:0.3; }
+function p3dHeadR(){ return p3dCfg().pinD/2+2.2; }
+/* a regular outline with its FLATS on the nominal size: 40-sided "circle" or a square, both 40 points */
+function p3dShapeLoop(shape,r,cx,cy,ang){ var o=[], i;
+  if(shape==='q'){ var c=Math.cos(ang||0), s=Math.sin(ang||0), pts=[[r,-r],[r,r],[-r,r],[-r,-r]];
+    for(var k=0;k<4;k++){ var a=pts[k], b=pts[(k+1)%4]; for(i=0;i<1;i++){ var u=0, x=a[0]+(b[0]-a[0])*u, y=a[1]+(b[1]-a[1])*u; o.push([cx+x*c-y*s,cy+x*s+y*c]); } }
+    return o; }
+  var rv=r/Math.cos(Math.PI/40); for(i=0;i<40;i++){ var t=2*Math.PI*i/40; o.push([cx+rv*Math.cos(t),cy+rv*Math.sin(t)]); } return o; }
+/* hole profiles, as [height above the part's underside, radius]; hb = height of a raised boss on top */
+function p3dHostProf(th,hb){ var P=p3dCfg(), d=P.pinD, bo=p3dSnapBo(), rn=(d+P.free*0.6)/2, rw=d/2+bo+0.25, hc=rw-rn, hn=th-P3D_S.WIDE-hc;
+  if(hn<0.5)return null;
+  return {rings:[[0,rw],[P3D_S.WIDE,rw],[P3D_S.WIDE+hc,rn],[th+(hb||0),rn]],hn:hn}; }
+function p3dFreeProf(th,hb,r){ return {rings:[[0,r],[th+(hb||0),r]]}; }
+/* The snap pin. Printed lying on a small flat so its layers run along its length; the tip is
+   split by an upright slot into two prongs that stand side by side on the bed, each carrying a
+   barb. `under` is the distance from the underside of the head to where the barb's catch face
+   begins. Square pins (sq) lock a branch arm to its host so it cannot swivel. */
+function p3dSnapPin(under,sq,small){ var P=p3dCfg(), d=P.pinD, r=d/2, bo=p3dSnapBo(), S0=P3D_S, hr=r+(small?1.3:2.2), K=12;
+  var e=sq?0:Math.max(0.35,d*0.09), zc=r-e, w=Math.max(1.0,0.34*d);
+  var x0=S0.HEADH+Math.max(1.5,under), x1=x0+bo, x2=x1+S0.BARB, x3=x2+S0.TAPER;
+  var xs=Math.max(S0.HEADH+0.8,x3-Math.max(8,1.8*d)); if(xs>x0-0.6)xs=Math.max(S0.HEADH+0.4,x0-0.6);
+  var st=[[0,hr-0.4,hr-0.4],[0.4,hr,hr],[S0.HEADH,hr,hr],[S0.HEADH,r,r],[xs,r,r],[x0,r,r],[x1,r+bo,sq?r:r+bo],[x2,r+bo,sq?r:r+bo],[x3,r-0.5,sq?r-0.3:r-0.5]];
+  var sec=function(q){ var x=q[0], ry=q[1], rz=q[2], R=[], L=[], i;
+    if(sq){ var seg=[[w/2,zc-rz],[ry,zc-rz],[ry,zc+rz],[w/2,zc+rz]];
+      for(i=0;i<=K;i++){ var u=i/K, a, b, f; if(u<0.25){a=seg[0];b=seg[1];f=u/0.25;} else if(u<0.75){a=seg[1];b=seg[2];f=(u-0.25)/0.5;} else {a=seg[2];b=seg[3];f=(u-0.75)/0.25;}
+        R.push([x,a[0]+(b[0]-a[0])*f,Math.max(0,a[1]+(b[1]-a[1])*f)]); } }
+    else { var al=Math.asin(Math.min(0.95,(w/2)/ry)); for(i=0;i<=K;i++){ var th=al+(Math.PI-2*al)*i/K; R.push([x,ry*Math.sin(th),Math.max(0,zc-rz*Math.cos(th))]); } }
+    for(i=0;i<=K;i++){ var m=R[K-i]; L.push([x,-m[1],m[2]]); }
+    return {R:R,L:L,full:R.concat([[x,0,R[K][2]]],L,[[x,0,R[0][2]]])}; };
+  var S=st.map(sec), tris=[], iS=4, m4;
+  var skin=function(A,B){ var n=A.length; for(var i=0;i<n;i++){ var j=(i+1)%n; tris.push([A[i],A[j],B[j]]); tris.push([A[i],B[j],B[i]]); } };
+  var fan=function(Rg){ var n=Rg.length, c=[0,0,0]; Rg.forEach(function(p){ c[0]+=p[0]/n; c[1]+=p[1]/n; c[2]+=p[2]/n; }); for(var i=0;i<n;i++)tris.push([c,Rg[i],Rg[(i+1)%n]]); };
+  for(m4=0;m4<iS;m4++)skin(S[m4].full,S[m4+1].full);
+  fan(S[0].full);
+  /* the end of the slot: the strip between the two prongs */
+  var q=S[iS]; fan([q.R[K],q.full[K+1],q.L[0],q.L[K],q.full[2*K+3],q.R[0]]);
+  for(m4=iS;m4<S.length-1;m4++){ skin(S[m4].R,S[m4+1].R); skin(S[m4].L,S[m4+1].L); }
+  fan(S[S.length-1].R); fan(S[S.length-1].L);
+  /* where the head's flat and the shank's flat meet on the bed, ring points coincide; the zero-area
+     triangles that leaves are dropped (the shell stays closed — its neighbours share those corners) */
+  var K2=function(v){ return Math.round(v[0]*2000)+','+Math.round(v[1]*2000)+','+Math.round(v[2]*2000); };
+  tris=tris.filter(function(t){ var a=K2(t[0]), b=K2(t[1]), c=K2(t[2]); return a!==b&&b!==c&&a!==c; });
+  return {tris:p3dOrient(tris),len:x3,hr:hr,zc:zc,xs:xs,x0:x0,w:w}; }
+
+/* ---------- the stack: heights, levels, and what joins what ---------- */
+function p3dMemOn(ref,alias){ var on=String(ref.on||''), k=/^j\d+$/.test(on)?on+(ref.side||'a'):on; return alias[k]||k; }
+function p3dPolyHit(A,B){ var i, j, n=A.length, m=B.length;
+  var ax0=1e9,ax1=-1e9,ay0=1e9,ay1=-1e9,bx0=1e9,bx1=-1e9,by0=1e9,by1=-1e9;
+  for(i=0;i<n;i++){ if(A[i][0]<ax0)ax0=A[i][0]; if(A[i][0]>ax1)ax1=A[i][0]; if(A[i][1]<ay0)ay0=A[i][1]; if(A[i][1]>ay1)ay1=A[i][1]; }
+  for(i=0;i<m;i++){ if(B[i][0]<bx0)bx0=B[i][0]; if(B[i][0]>bx1)bx1=B[i][0]; if(B[i][1]<by0)by0=B[i][1]; if(B[i][1]>by1)by1=B[i][1]; }
+  if(ax1<bx0||bx1<ax0||ay1<by0||by1<ay0)return false;
+  if(pointInPoly2(A[0],B)||pointInPoly2(B[0],A))return true;
+  for(i=0;i<n;i++){ var a=A[i], b=A[(i+1)%n]; for(j=0;j<m;j++){ var c=B[j], d=B[(j+1)%m];
+      var d1=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]), d2=(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0]);
+      if(d1*d2>=0)continue; var d3=(d[0]-c[0])*(a[1]-c[1])-(d[1]-c[1])*(a[0]-c[0]), d4=(d[0]-c[0])*(b[1]-c[1])-(d[1]-c[1])*(b[0]-c[0]);
+      if(d3*d4<0)return true; } }
+  return false; }
+/* a part's outline, in the machine's frame, at drive angle s */
+function p3dPolyNear(p,A,rr){ if(pointInPoly2(p,A))return true; for(var i=0;i<A.length;i++){ var a=A[i], b=A[(i+1)%A.length], dx=b[0]-a[0], dy=b[1]-a[1], t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
+    if(Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)<rr)return true; } return false; }
+function p3dWorldPoly(item,s){ var q=item.part.pose?item.part.pose(s):(item.part.spin?{x:item.part.spin.x,z:item.part.spin.z,rot:item.part.spin.theta?item.part.spin.theta(s):(item.part.spin.phase+item.part.spin.rate*s)}:{x:0,z:0,rot:0});
+  if(!q||Math.abs(q.x)>9e4)return null; var c=Math.cos(q.rot||0), sn=Math.sin(q.rot||0);
+  return item.slim.map(function(p){ return [q.x+p[0]*c-p[1]*sn,(q.z||0)+p[0]*sn+p[1]*c]; }); }
+function p3dToLocal(item,s,W){ var q=item.part.pose?item.part.pose(s):null; if(!q||Math.abs(q.x)>9e4)return null;
+  var c=Math.cos(q.rot||0), sn=Math.sin(q.rot||0), dx=W[0]-q.x, dy=W[1]-(q.z||0); return {p:[dx*c+dy*sn,-dx*sn+dy*c],rot:q.rot||0}; }
+function p3dStack(c,todo){ var P=p3dCfg(), t=P.t, S0=P3D_S, pen=c.pen, ox=c.bbox.cx, oy=c.bbox.cy;
+  var ST={mem:{},nodes:[],warn:[],alias:{},t:t,ox:ox,oy:oy,headR:p3dHeadR()}, maxL=0;
+  c.gears.forEach(function(g){ if(g.layer>maxL)maxL=g.layer; });
+  ST.gearTop=function(g){ return 2*t*g.layer+t; }; ST.G=2*t*maxL+t;
+  var B=null; try{ B=cxPaperBoard(c); }catch(_){}
+  if(B&&B.gear!=null&&c.byId[B.gear]){ var pg=c.byId[B.gear], ringT=Math.max(P.paperT,S0.HEADH+0.9,P.clips?3.5:0);   /* room under the rim for a clip's lower jaw to pass over the axle heads next door */
+    ST.paper={gear:pg,ringT:ringT,zRing:ST.gearTop(pg),zBoard:ST.gearTop(pg)+ringT,top:ST.gearTop(pg)+ringT+P.paperT,B:B}; }
+  ST.clipTop=(ST.paper&&P.clips)?1.5:0;
+  ST.zA0=Math.max(ST.G+S0.PLAY+S0.HEADH+S0.GAP, ST.paper?ST.paper.top+0.3+ST.clipTop+0.8:0);
+  ST.pitch=P.armT+S0.HEADH+S0.GAP;
+  /* members = the arms, from the engine's own parts */
+  todo.forEach(function(td){ var k=td[0].mem; if(!k)return; var L=td[1][0], oi=0, oa=-1; L.forEach(function(q,i){ var a=Math.abs(ringArea2(q)); if(a>oa){oa=a;oi=i;} });
+    var slim=L[oi]; try{ var s2=rdpSimplify(L[oi],0.35); if(s2.length>=4)slim=s2; }catch(_){}
+    (ST.mem[k]||(ST.mem[k]={key:k,items:[],deps:{},lvl:0})).items.push({part:td[0],loops:L,oi:oi,slim:slim}); });
+  if(!pen)return p3dStackAxles(ST,c,{});
+  try{ var mg=cxArmMerges(pen).map||{}; Object.keys(mg).forEach(function(hk){ ['fwd','back'].forEach(function(dn){ var q=mg[hk]&&mg[hk][dn]; if(q&&q.wi!=null)ST.alias['w'+q.wi]=hk; }); }); }catch(_){}
+  var al=function(k){ var n=0; while(ST.alias[k]&&n++<8)k=ST.alias[k]; return k; };
+  var nodes={}, mk=function(key,f){ return nodes[key]||(nodes[key]=f()); }, motorKey=null; try{ motorKey=cxMotorShaftKey(c); }catch(_){}
+  var J=pen.joints||[], Wd=pen.welds||[], SL=pen.sliders||[];
+  var refPos=function(ref){ return function(st){ return cxRefPos(ref,st.pinPos,st.jointPos,J,st.weldPos,Wd,st.slider); }; };
+  var nodeFor=function(ref){ if(ref==null)return null;
+    if(typeof ref==='string'){ var m=ref.match(/^([pjws])(\d+)$/); if(!m)return null; var n=+m[2];
+      if(m[1]==='p'){ var pn=(pen.pins||[])[n]; if(!pn)return null;
+        if(pn.cv!=null)return mk('p'+n,function(){ return {key:'p'+n,kind:'conv',label:'pin P'+(n+1),pos:function(st){return st.pinPos[n];},host:{kind:'conv'},riders:[]}; });
+        var g=c.byId[pn.g]; if(!g)return null;
+        if(!(pn.r>0))return mk('A'+cxShaftKeyOf(g),function(){ return {key:'A'+cxShaftKeyOf(g),kind:'axle',label:'axle of gear #'+g.id,shaft:cxShaftKeyOf(g),pos:function(){return [g.x,g.y];},host:{kind:'board'},riders:[],fixed:[g.x,g.y]}; });
+        return mk('p'+n,function(){ var ab=[]; try{ ab=cxPinAbove(c,pn).map(function(o){return c.byId[o.id];}).filter(Boolean); }catch(_){}
+          return {key:'p'+n,kind:'crank',label:'crank pin P'+(n+1)+' on gear #'+g.id,pos:function(st){return st.pinPos[n];},host:{kind:'gear',g:g,r:pn.r,pi:n,above:ab},riders:[]}; }); }
+      if(m[1]==='j')return mk('j'+n,function(){ return {key:'j'+n,kind:'pivot',label:'joint J'+(n+1),pos:function(st){return st.jointPos[n];},host:{kind:'mem',key:al('j'+n+'a')},riders:[{key:al('j'+n+'b'),slot:false}]}; });
+      if(m[1]==='w')return mk('w'+n,function(){ return {key:'w'+n,kind:'pivot',label:'pivot at the tip of branch '+(n+1),pos:function(st){return st.weldPos[n];},host:{kind:'mem',key:al('w'+n)},riders:[]}; });
+      return mk('s'+n,function(){ return {key:'s'+n,kind:'pivot',label:'pivot at the tip of sliding arm '+(n+1),pos:refPos(ref),host:{kind:'mem',key:'s'+n},riders:[]}; }); }
+    var key=p3dNodeKey(ref); return mk(key,function(){ return {key:key,kind:'pivot',label:'pin part-way along an arm',pos:refPos(ref),host:{kind:'mem',key:p3dMemOn(ref,ST.alias)},riders:[]}; }); };
+  var ride=function(ref,mkey,slot){ var nd=nodeFor(ref); if(!nd)return; mkey=al(mkey); if(nd.host.kind==='mem'&&nd.host.key===mkey)return;
+    if(!nd.riders.some(function(r){return r.key===mkey;}))nd.riders.push({key:mkey,slot:!!slot}); };
+  J.forEach(function(j,ji){ nodeFor('j'+ji); ride(j.a,'j'+ji+'a',false); ride(j.b,'j'+ji+'b',false); });
+  SL.forEach(function(sl,si){ ride(sl.a,'s'+si,false); ride(sl.b,'s'+si,true); });
+  Wd.forEach(function(w,wi){ if(ST.alias['w'+wi])return; var hk=(w.base&&w.base.on)?p3dMemOn(w.base,ST.alias):null; if(!hk)return;
+    nodes['k'+wi]={key:'k'+wi,kind:'key',sq:true,label:'square key pin holding branch '+(wi+1),pos:refPos(w.base),host:{kind:'mem',key:hk},riders:[{key:'w'+wi,slot:false}]}; });
+  ST.penSpan=0;
+  try{ if(cxHasPen()&&typeof pen.penRef==='string'&&/^j\d+$/.test(pen.penRef)&&nodes[pen.penRef])nodes[pen.penRef].penJoint=true; }catch(_){}
+  /* levels. Arms that would sweep through each other go on different levels; a pin is a column
+     from its host to its head, and an arm that has nothing to do with that pin must clear it.
+     Which arm of a joint is underneath is free — except that a slot cannot hold a click pin, so
+     the arm with the round hole holds it, from above or (pin pushed up from below) from beneath.
+     A few stacking orders are tried, starting with the laser tool's own, and the flattest wins. */
+  var keys=Object.keys(ST.mem), list=Object.keys(nodes).map(function(k){return nodes[k];});
+  var turns=1; try{ turns=Math.max(1,Math.min(12,cxPenTrace(c).period||1)); }catch(_){}
+  var NS=Math.round(Math.min(96,36+12*turns)), samp=[]; for(var i=0;i<NS;i++)samp.push(2*Math.PI*turns*i/NS);
+  keys.forEach(function(k){ var m=ST.mem[k]; m.polys=samp.map(function(s){ return m.items.map(function(itm){ return p3dWorldPoly(itm,s); }).filter(Boolean); });
+    var v=-1e9; m.items.forEach(function(it){ var mn=1e9; it.part.tris.forEach(function(tr){ tr.forEach(function(q){ if(q[1]<mn)mn=q[1]; }); }); if(mn>v)v=mn; }); m.ey=v; });
+  ST.samp=samp;
+  var states=samp.map(function(s){ try{ return cxPenAt(c,s); }catch(_){ return null; } }); ST.states=states;
+  var cm={}, clash=function(a,b){ var ck=a.key<b.key?a.key+'|'+b.key:b.key+'|'+a.key; if(cm[ck]!=null)return cm[ck];
+    for(var i=0;i<samp.length;i++){ var A=a.polys[i], Bp=b.polys[i]; for(var x=0;x<A.length;x++)for(var y=0;y<Bp.length;y++)if(p3dPolyHit(A[x],Bp[y]))return (cm[ck]=true); } return (cm[ck]=false); };
+  var memsOf=function(nd){ var o=[]; if(nd.host.kind==='mem'&&ST.mem[nd.host.key])o.push({m:ST.mem[nd.host.key],host:1}); nd.riders.forEach(function(r){ if(ST.mem[r.key])o.push({m:ST.mem[r.key],slot:r.slot}); }); return o; };
+  var swm={}, sweeps=function(m,nd,rr){ var sk=m.key+'|'+nd.key; if(swm[sk]!=null)return swm[sk]; return (swm[sk]=sweeps0(m,nd,rr)); };
+  var sweeps0=function(m,nd,rr){ for(var i=0;i<samp.length;i++){ var st=states[i]; if(!st)continue; var W=null; try{ W=nd.pos(st); }catch(_){} if(!W||!isFinite(W[0]))continue;
+      var A=m.polys[i]; for(var x=0;x<A.length;x++)if(p3dPolyNear([W[0]-ox,W[1]-oy],A[x],rr))return true; } return false; };
+  var gm={}, gapMin=function(na,nb){ var gk=na.key+'|'+nb.key; if(gm[gk]!=null)return gm[gk]; var mn=1e9;
+    for(var i=0;i<samp.length;i++){ var st=states[i]; if(!st)continue; var A=null,Bq=null; try{ A=na.pos(st); Bq=nb.pos(st); }catch(_){} if(!A||!Bq)continue; mn=Math.min(mn,Math.hypot(A[0]-Bq[0],A[1]-Bq[1])); } return (gm[gk]=mn); };
+  var rSmall=P.pinD/2+1.3, rBossMin=P.pinD/2+1.0, caps=null;
+  var HZ=S0.PLAY+S0.HEADH;
+  var shape=function(nd){ if(nd.kind==='conv')return null; var ms=memsOf(nd); if(!ms.length||(nd.host.kind==='mem'&&ms.length<2))return null;
+    var lo=ms[0], hi=ms[0]; ms.forEach(function(q){ if(q.m.z<lo.m.z)lo=q; if(q.m.z>hi.m.z)hi=q; });
+    var anySlot=ms.some(function(q){return q.slot;}), fixedHost=nd.host.kind==='mem'&&anySlot?ms[0]:null, inv=!!(fixedHost&&hi===fixedHost), mid=!!(fixedHost&&lo!==fixedHost&&hi!==fixedHost);
+    var z0=nd.host.kind==='mem'?(inv?lo.m.z-HZ:lo.m.z):nd.host.kind==='gear'?ST.gearTop(nd.host.g):0;
+    return {ms:ms,lo:lo,hi:hi,inv:inv,mid:mid,fixedHost:fixedHost,z0:z0,z1:hi.m.z+P.armT+(inv?0:HZ)}; };
+  var zBase=ST.zA0, underNeed=Math.max(ST.G+HZ+0.3,ST.paper?ST.paper.top+ST.clipTop+0.7:0);
+  var attempt=function(order){ var minL={}, stuck=null, lift=0; keys.forEach(function(k){ minL[k]=0; });
+    for(var round=0;round<10;round++){ var placed=[];
+      order.forEach(function(k){ var m=ST.mem[k], L=minL[k]; while(L<24&&placed.some(function(q){ return q.lvl===L&&clash(m,q); }))L++; m.lvl=L; m.z=zBase+lift+L*ST.pitch; placed.push(m); });
+      var moved=false; stuck=null; caps={}; var up=function(k,L,why){ stuck=why; if(L<20&&minL[k]<L){ minL[k]=L; moved=true; } };
+      var shp=list.map(shape);
+      list.forEach(function(nd,ni){ var sh=shp[ni]; if(!sh)return;
+        if(sh.mid){ up(sh.fixedHost.m.key,sh.hi.m.lvl+1,'the '+nd.label+' has its slotted arm on both sides'); return; }
+        if(sh.inv&&sh.lo.m.lvl<1&&sh.lo.m.z-HZ<underNeed-0.01){ var nl=underNeed-(zBase-HZ); if(nl<ST.pitch*0.8){ if(lift<nl){ lift=nl; moved=true; } } else up(sh.lo.m.key,1,'the '+nd.label+' needs room underneath'); }
+        keys.forEach(function(k){ var m=ST.mem[k]; if(sh.ms.some(function(q){return q.m===m;}))return;
+          if(m.z>=sh.z1+0.15||m.z+P.armT<=sh.z0-0.15)return;
+          if(sweeps(m,nd,ST.headR+0.5))up(k,sh.hi.m.lvl+1,'an arm passes through the '+nd.label); });
+        if(sh.inv)list.forEach(function(nb,bi){ var sb=shp[bi]; if(!sb||nb===nd)return; if(sb.z1<=sh.z0+0.1||sb.z0>=sh.z0+HZ)return;
+          var gmin=gapMin(nd,nb); if(gmin>=rSmall+ST.headR+0.5)return;
+          /* close: the other pin's boss can be slimmer, down to a 1 mm wall */
+          if(gmin>=rSmall+rBossMin+0.5&&sb.z1-HZ<=sh.z0+HZ+0.2){ caps[nb.key]=Math.min(caps[nb.key]||99,gmin-rSmall-0.5); return; }
+          up(sh.lo.m.key,sh.lo.m.lvl+1,'the head of the '+nd.label+' meets the '+nb.label); }); });
+      if(!moved)break; }
+    var lv={}, mx=0; keys.forEach(function(k){ lv[k]=ST.mem[k].lvl; if(lv[k]>mx)mx=lv[k]; }); return {lv:lv,stuck:stuck,max:mx,caps:caps,lift:lift,top:mx*ST.pitch+lift}; };
+  var byEy=keys.slice().sort(function(a,b){ return ST.mem[b].ey-ST.mem[a].ey||(a<b?-1:1); }), orders=[byEy,keys.slice().sort(),byEy.slice().reverse(),keys.slice().sort().reverse()], best=null;
+  /* more orders, shuffled the same way every time, so a small machine gets the flattest stack */
+  (function(){ var seed=7, rnd=function(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }; if(keys.length<3)return;
+    for(var n=0;n<(keys.length>7?16:36);n++){ var o=keys.slice().sort(); for(var i=o.length-1;i>0;i--){ var j=Math.floor(rnd()*(i+1)), tq=o[i]; o[i]=o[j]; o[j]=tq; } orders.push(o); } })();
+  var t0=Date.now(); orders.forEach(function(o,oi){ if(best&&!best.stuck&&best.max<=1&&best.lift===0)return; if(oi>3&&Date.now()-t0>1500)return; var r=attempt(o); if(!best||(best.stuck&&!r.stuck)||(!!best.stuck===!!r.stuck&&r.top<best.top-0.01))best=r; });
+  if(best){ ST.caps=best.caps||{}; ST.zA0=zBase+best.lift; keys.forEach(function(k){ ST.mem[k].lvl=best.lv[k]; ST.mem[k].z=ST.zA0+best.lv[k]*ST.pitch; }); if(best.stuck)ST.warn.push('Stacking problem: '+best.stuck+', and no order of arms gets round it — move that pin or shorten the arm.'); }
+  return p3dStackAxles(ST,c,nodes,motorKey); }
+/* every shaft gets its axle; then each joint is measured: where its pin's head sits, how deep
+   the barb goes, and which parts need a raised boss to hold the next one up at its level */
+function p3dStackAxles(ST,c,nodes,motorKey){ var P=p3dCfg(), t=P.t, S0=P3D_S;
+  if(motorKey===undefined){ try{ motorKey=cxMotorShaftKey(c); }catch(_){ motorKey=null; } }
+  var sh={}; c.gears.forEach(function(g){ var k=cxShaftKeyOf(g); (sh[k]||(sh[k]=[])).push(g); });
+  Object.keys(sh).forEach(function(k){ if(k===motorKey){ if(nodes['A'+k]){ ST.warn.push('An arm pivots on the motor’s own shaft — give it its own gear, or it has nothing to turn on.'); delete nodes['A'+k]; } return; }
+    var gs=sh[k].slice().sort(function(a,b){return a.layer-b.layer;}), nd=nodes['A'+k]||(nodes['A'+k]={key:'A'+k,kind:'axle',label:'axle of gear '+gs.map(function(g){return '#'+g.id;}).join(' + '),shaft:k,pos:function(){return [gs[0].x,gs[0].y];},host:{kind:'board'},riders:[],fixed:[gs[0].x,gs[0].y]});
+    nd.gears=gs; nd.label='axle of gear '+gs.map(function(g){return '#'+g.id;}).join(' + '); });
+  /* a crank pin close to the middle of its gear: that gear's axle gets the slimmer head so the pin's boss can pass it */
+  Object.keys(nodes).forEach(function(k){ var nd=nodes[k]; if(nd.kind!=='crank')return; var ax=nodes['A'+cxShaftKeyOf(nd.host.g)]; if(!ax)return;
+    if(nd.host.r-p3dHeadR()-0.3<P.pinD/2+1.0)ax.slim=true; });
+  /* gears that share a shaft turn as one: a lock pin through the upper gear clicks into the lower */
+  ST.locks=[];
+  Object.keys(sh).forEach(function(k){ var gs=sh[k].slice().sort(function(a,b){return a.layer-b.layer;});
+    for(var i=0;i+1<gs.length;i++){ var lo=gs[i], up=gs[i+1], d=P.pinD, root=function(g){ return g.rp-1.25*(2*g.rp/g.N); };
+      var rmin=Math.max(2*p3dHeadR()+0.6,d+3.6), rmax=Math.min(root(lo),root(up))-(d/2+p3dSnapBo()+1.9), lab='lock pin joining gears #'+lo.id+' + #'+up.id;
+      if(up.layer-lo.layer!==1||rmax<rmin){ ST.warn.push('Gears #'+lo.id+' and #'+up.id+' share a shaft and must turn as one, but there is no room for a lock pin — glue them together (a drop of superglue on the spacer), or use a thinner pin.'); continue; }
+      var key='L'+lo.id+'_'+up.id; nodes[key]={key:key,kind:'lock',label:lab,host:{kind:'gear',g:lo,r:Math.min(rmax,rmin+1.5),ang:Math.PI/2,above:[up]},up:up,riders:[],
+        pos:function(){ return null; }}; ST.locks.push(key); } });
+  Object.keys(nodes).forEach(function(k){ var nd=nodes[k]; if(nd.kind==='conv')return;
+    if(nd.penJoint){ var pz=[]; [nd.host.key].concat(nd.riders.map(function(r){return r.key;})).forEach(function(mk){ if(ST.mem[mk])pz.push(ST.mem[mk]); }); pz.sort(function(a,b){return a.z-b.z;});
+      if(pz.length>1){ ST.penSpan=pz[pz.length-1].z-pz[0].z; ST.penLow=pz.slice(0,-1).map(function(m){return m.key;}); ST.penNode=nd; } return; }
+    var stack=[], hostTop, th, hostRef;
+    if(nd.host.kind==='board'){ hostTop=0; th=t; hostRef={kind:'board'}; (nd.gears||[]).forEach(function(g){ stack.push({kind:'gear',g:g,z0:2*t*g.layer,z1:2*t*g.layer+t}); }); }
+    else if(nd.host.kind==='gear'){ hostTop=ST.gearTop(nd.host.g); th=t; hostRef={kind:'gear',id:nd.host.g.id};
+      (nd.host.above||[]).forEach(function(g){ stack.push({kind:'gear',g:g,z0:2*t*g.layer,z1:2*t*g.layer+t,thru:1}); }); }
+    else { var ms=[]; if(ST.mem[nd.host.key])ms.push({m:ST.mem[nd.host.key],host:1}); nd.riders.forEach(function(r){ var m=ST.mem[r.key]; if(m)ms.push({m:m,slot:r.slot}); });
+      if(ms.length<2||!ms[0].host){ nd.dead=1; return; }
+      ms.sort(function(a,b){ return a.m.z-b.m.z; });
+      var anySlot=ms.some(function(q){return q.slot;}), hq=anySlot?ms.filter(function(q){return q.host;})[0]:ms[0];
+      if(hq!==ms[0]&&hq!==ms[ms.length-1]){ nd.dead=1; ST.warn.push('The '+nd.label+' has slotted arms both above and below the arm that holds it — it cannot be pinned.'); return; }
+      nd.inv=(hq!==ms[0]); th=P.armT; hostRef={kind:'mem',key:hq.m.key}; hostTop=hq.m.z+P.armT;
+      ms.forEach(function(q){ if(q!==hq)stack.push({kind:'mem',key:q.m.key,z0:q.m.z,z1:q.m.z+P.armT,slot:q.slot}); });
+      if(nd.inv){ nd.hostTop=hostTop; nd.hostBot=hq.m.z; nd.th=th; nd.hostRef=hostRef; nd.stack=stack; nd.zTop=hostTop; nd.zLow=stack[0].z0;
+        var pf=p3dHostProf(th,0); nd.snap=!!pf; nd.hn=pf?pf.hn:th; nd.under=(nd.hostBot+nd.hn)-(nd.zLow-S0.PLAY)+0.15; nd.boss=[];
+        if(!pf)ST.warn.push('The arm holding the '+nd.label+' is only '+p3dF(th)+' mm thick — too thin for a click-in pin (2.7 mm needed). That pin is a plain push fit; make the arms thicker to get the click.');
+        var above=nd.hostBot; stack.slice().reverse().forEach(function(e){ var gap=above-e.z1; if(gap>0.5)(ST.sleeves0||(ST.sleeves0=[])).push({h:+(gap-0.2).toFixed(2),label:'spacer for the '+nd.label}); above=e.z0; });
+        ST.nodes.push(nd); return; } }
+    if(nd.host.kind!=='mem')nd.riders.forEach(function(r){ var m=ST.mem[r.key]; if(m)stack.push({kind:'mem',key:m.key,z0:m.z,z1:m.z+P.armT,slot:r.slot}); });
+    if(nd.kind==='lock')stack.forEach(function(e){ e.lock=1; });
+    stack.sort(function(a,b){ return a.z0-b.z0; });
+    if(!stack.length){ nd.dead=1; return; }
+    if(stack[0].z0<hostTop-0.05){ nd.dead=1; ST.warn.push('The parts at the '+nd.label+' are in the wrong order to pin together (the part that should hold the pin is above the one that rides on it).'); return; }
+    nd.hostTop=hostTop; nd.th=th; nd.hostRef=hostRef; nd.stack=stack; nd.zTop=stack[stack.length-1].z1;
+    var prof=p3dHostProf(th,0); nd.snap=!!prof; nd.hn=prof?prof.hn:th;
+    if(!prof)ST.warn.push('The part holding the '+nd.label+' is only '+p3dF(th)+' mm thick — too thin for a click-in pin (2.7 mm needed). That pin is a plain push fit; make the part thicker to get the click.');
+    nd.under=(nd.zTop+S0.PLAY)-(hostTop-nd.hn)+0.15;
+    /* bosses: whatever is below lifts the next part to its level */
+    nd.boss=[]; var prev={ref:hostRef,top:hostTop};
+    stack.forEach(function(e){ var gap=e.z0-prev.top;
+      if(e.kind==='mem'&&gap>0.5)nd.boss.push({on:prev.ref,h:+(gap-0.2).toFixed(3)});
+      prev={ref:e.kind==='gear'?{kind:'gear',id:e.g.id}:{kind:'mem',key:e.key},top:e.z1}; });
+    ST.nodes.push(nd); });
+  return ST; }
+
+/* ---------- paper clips: four U-clips that slide over the paper and the board's rim ---------- */
+function p3dClipDims(ST){ var P=p3dCfg(), B=ST.paper.B, marg=Math.max(2,+B.marg||3), reach=Math.max(3,Math.min(8,marg-1.2)), g=P.paperT+0.25, jaw=1.2;
+  return {reach:reach,g:g,jaw:jaw,spine:1.8,w:10,pinch:0.35,cl:0.3}; }
+function p3dClipLoop(D){ var r=D.reach, g=D.g, j=D.jaw, x1=D.cl+D.spine;
+  /* u = out from the rim, v = up from the board's underside; the top jaw closes slightly so it grips */
+  return [[-r,-j],[x1,-j],[x1,g+j],[-r+0.8,g+j-D.pinch],[-r,g+j-D.pinch-0.5],[-r,g-D.pinch],[D.cl,g],[D.cl,0],[-r+0.8,0],[-r,-0.5]]; }
+
+/* =====================================================================
+   3D Contraptions — the preview built from the real printed parts,
+   the exploded view, and click-a-part-to-colour-it.
+   Heights are millimetres above the board's top face; the scene's y axis
+   runs away from the viewer, so scene y = t/2 − height.
+   ===================================================================== */
+var P3D_EX={k:0,on:false,pop:null};
+function p3dExplodeK(){ return P3D_EX.on?Math.max(0,Math.min(1,P3D_EX.k)):0; }
+function p3dExM(sp,m){ var e=p3dExplodeK(); if(!e||!sp||sp.ex==null)return m; var o=m.slice(); o[13]+=e*((sp.exMid||0)-sp.ex); return o; }
+function p3dSceneReal(scene){ try{
+    var R=p3dParts(); if(!R||R.err||!R.stack||R.sceneN!==scene.parts.length)return;
+    var ST=R.stack, P=p3dCfg(), t=P.t, S0=P3D_S, c=computeComplex(), ox=c.bbox.cx, oy=c.bbox.cy;
+    var yOf=function(z){ return t/2-z; };
+    var by={}; R.parts.forEach(function(p){ if(p.asm&&p.asm.si!=null&&p.asm.z!=null)(by[p.asm.si]||(by[p.asm.si]=[])).push(p); });
+    var out=[], gearSp={}, paperSp=null, maxTop=1, penMem=null;
+    scene.parts.forEach(function(sp,i){
+      if(sp.p3k&&sp.p3k!=='pen')return;                                  /* the engine's dowels: click pins take their place */
+      if(sp.mem&&!ST.mem[sp.mem]&&sp.pose){ var q0=sp.pose(0); if(q0&&Math.abs(q0.x)>9e4)return; }
+      var L=by[i];
+      if(L){ var tris=[], top=-1e9; L.forEach(function(p){ var z0=p.asm.z; if(z0+p.z>top)top=z0+p.z;
+          p.tris.forEach(function(tr){ tris.push([[tr[0][0],yOf(z0+tr[0][2]),tr[0][1]],[tr[1][0],yOf(z0+tr[1][2]),tr[1][1]],[tr[2][0],yOf(z0+tr[2][2]),tr[2][1]]]); }); });
+        sp.tris=tris; sp.zTop=top; sp.cls=L[0].cls; if(top>maxTop)maxTop=top; }
+      else { var mn=1e9; sp.tris.forEach(function(tr){ tr.forEach(function(v){ if(v[1]<mn)mn=v[1]; }); }); sp.zTop=t/2-mn; }
+      if(sp.gid!=null)gearSp[sp.gid]=sp;
+      if(L&&L[0].cls==='paper'&&/backing/.test(String(sp.label||'')))paperSp={sp:sp,p:L[0]};
+      out.push(sp); });
+    scene.parts=out;
+    /* the sheet of paper lies on its board; the engine's pen marker rides at the pen arm */
+    if(ST.paper)out.forEach(function(sp){ if(!(sp.col==='#fbf7ec'&&sp.alpha))return; var mx=-1e9; sp.tris.forEach(function(tr){ tr.forEach(function(v){ if(v[1]>mx)mx=v[1]; }); });
+        var yb=yOf(ST.paper.top); sp.tris=sp.tris.map(function(tr){ return tr.map(function(v){ return [v[0],yb-(mx-v[1])*0.12,v[2]]; }); }); sp.zTop=ST.paper.top+0.3; });
+    var pr=c.pen&&c.pen.penRef, pm=null;
+    if(pr&&typeof pr==='string'){ var mm=pr.match(/^([jws])(\d+)$/); if(mm){ var cand=mm[1]==='j'?['j'+mm[2]+'a','j'+mm[2]+'b']:[mm[1]+mm[2]]; cand.forEach(function(k){ var a=k, n=0; while(ST.alias&&ST.alias[a]&&n++<8)a=ST.alias[a]; var m=ST.mem[a]; if(m&&(!pm||m.z>pm.z))pm=m; }); } }
+    if(!pm)Object.keys(ST.mem).forEach(function(k){ if(!pm||ST.mem[k].z>pm.z)pm=ST.mem[k]; });
+    if(pm){ scene.p3dPenY=yOf(pm.z+P.armT);
+      out.forEach(function(sp){ if(sp.p3k!=='pen')return; var a=1e9,b=-1e9; sp.tris.forEach(function(tr){ tr.forEach(function(v){ if(v[1]<a)a=v[1]; if(v[1]>b)b=v[1]; }); });
+        var dy=yOf(pm.z+P.armT/2)-(a+b)/2; sp.tris=sp.tris.map(function(tr){ return tr.map(function(v){ return [v[0],v[1]+dy,v[2]]; }); }); sp.zTop=pm.z+P.armT+2; }); }
+    /* click pins, standing where they go */
+    var cache={s:null,st:null}, stAt=function(s){ if(cache.s!==s){ cache.s=s; try{ cache.st=cxPenAt(c,s); }catch(_){ cache.st=null; } } return cache.st; };
+    var OFF={x:99999,z:99999,rot:0};
+    R.parts.forEach(function(p){ if(!p.snapPin||!p.asm||!p.asm.node)return; var nd=p.asm.node, M=p.snapPin, inv=!!nd.inv;
+      var zHeadTop=inv?(nd.zLow-S0.PLAY-S0.HEADH):(nd.zTop+S0.PLAY+S0.HEADH), lx=0, lz=0, extra={};
+      if(nd.kind==='crank'||nd.kind==='lock'){ var gs=gearSp[nd.host.g.id]; if(!gs)return; var a=nd.host.ang||0; lx=nd.host.r*Math.cos(a); lz=nd.host.r*Math.sin(a); extra.spin=gs.spin; }
+      else if(nd.kind==='axle'){ lx=nd.fixed[0]-ox; lz=nd.fixed[1]-oy; }
+      else { var hostPart=(ST.mem[nd.hostRef.key]&&ST.mem[nd.hostRef.key].items[0])?ST.mem[nd.hostRef.key].items[0].part:null;
+        extra.pose=function(s){ var st=stAt(s), W=null; if(st){ try{ W=nd.pos(st); }catch(_){} } if(!W||!isFinite(W[0]))return OFF;
+          var rot=0; if(nd.sq&&hostPart&&hostPart.pose){ var hq=hostPart.pose(s); rot=(hq&&hq.rot)||0; } return {x:W[0]-ox,z:W[1]-oy,rot:rot}; }; }
+      var tris=M.tris.map(function(tr){ var f=function(v){ return inv?[lx+v[1],yOf(zHeadTop+v[0]),lz+(v[2]-M.zc)]:[lx+v[1],yOf(zHeadTop-v[0]),lz+(v[2]-M.zc)]; };
+        return inv?[f(tr[0]),f(tr[1]),f(tr[2])]:[f(tr[0]),f(tr[2]),f(tr[1])]; });
+      var o={tris:tris,col:'#cccccc',p3dx:1,cls:'pin',_pk:p.key,hw:0,ax:[0,0,1],label:p.label,zTop:inv?nd.zLow-S0.PLAY:zHeadTop,pinEx:inv?-1:1}; for(var k in extra)o[k]=extra[k];
+      out.push(o); });
+    /* paper clips round the rim of the paper board */
+    if(paperSp)R.parts.forEach(function(p){ if(!p.asm||p.asm.clip==null)return; var D=p.asm.D, B=ST.paper.B, i=p.asm.clip, pb=paperSp.p, circ=B.shape==='circle';
+      var A=(circ?Math.PI/4:0)+i*Math.PI/2, half=circ?pb.w/2:(i%2?pb.h/2:pb.w/2), ca=Math.cos(A), sa=Math.sin(A), z0=ST.paper.zBoard;
+      var tris=p.tris.map(function(tr){ var f=function(v){ var rad=half+v[0], tg=v[2]-D.w/2; return [pb.cx+rad*ca-tg*sa,yOf(z0+v[1]),pb.cy+rad*sa+tg*ca]; }; return [f(tr[0]),f(tr[2]),f(tr[1])]; });
+      out.push({tris:tris,col:'#cccccc',p3dx:1,cls:'paper',_pk:p.key,hw:0,ax:[ca,0,sa],label:p.label,spin:paperSp.sp.spin,pose:paperSp.sp.pose,zTop:z0+D.g+D.jaw,clipEx:1}); });
+    scene.p3dReal={maxTop:maxTop}; scene.p3dStack=ST;
+  }catch(e){ try{ p3dSay('⚠ preview fell back to the simple model: '+e.message); }catch(_){} } }
+/* after the winder and holder are added: how far each part lifts when the view explodes */
+function p3dSceneLift(scene){ try{ var reach=scene.reach||200, mx=1; scene.parts.forEach(function(sp){ if(sp.zTop==null){ var mn=1e9; (sp.tris||[]).forEach(function(tr){ tr.forEach(function(v){ if(v[1]<mn)mn=v[1]; }); }); sp.zTop=(p3dCfg().t/2)-mn; } if(sp.zTop>mx&&sp.zTop<400)mx=sp.zTop; });
+    var k=Math.min(6,(0.85*reach)/(mx+6)), extra=0.2*reach, mid=(k*mx+extra)/2;
+    scene.parts.forEach(function(sp){ var z=Math.max(0,Math.min(mx,sp.zTop)); sp.ex=k*z+(sp.pinEx>0?extra:sp.pinEx<0?-0.35*extra:sp.clipEx?0.3*extra:0); if(sp.hw&&sp.fixedCol)sp.ex=k*mx+extra; sp.exMid=mid; });
+  }catch(_){} }
+/* ---------- picking: which part is under the pointer ---------- */
+function p3dPick(px,py){ try{ if(!GL||!GL.ok||!GL.pickState)return null; var Q=GL.pickState(); if(!Q||!Q.parts)return null;
+    var W=Q.W, H=Q.H, best=null, bz=1e9;
+    var mul=function(a,b){ var o=new Array(16); for(var r=0;r<4;r++)for(var cc=0;cc<4;cc++){ var s=0; for(var k=0;k<4;k++)s+=a[k*4+r]*b[cc*4+k]; o[cc*4+r]=s; } return o; };
+    var PV=mul(Q.P,Q.V);
+    Q.parts.forEach(function(gp,i){ var sp=gp.sp; if(!sp||!sp.tris||sp._pk==null||(sp.alpha!=null&&sp.alpha<0.6))return; var m=mul(PV,Q.models[i]), n=sp.tris.length, pr=new Array(3);
+      for(var ti=0;ti<n;ti++){ var tr=sp.tris[ti], ok=true;
+        for(var j=0;j<3;j++){ var v=tr[j], w=m[3]*v[0]+m[7]*v[1]+m[11]*v[2]+m[15]; if(w<=1e-6){ ok=false; break; }
+          pr[j]=[((m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12])/w*0.5+0.5)*W,(1-((m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13])/w*0.5+0.5))*H,(m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14])/w]; }
+        if(!ok)continue; var a=pr[0], b=pr[1], cq=pr[2], d=(b[1]-cq[1])*(a[0]-cq[0])+(cq[0]-b[0])*(a[1]-cq[1]); if(Math.abs(d)<1e-9)continue;
+        var u=((b[1]-cq[1])*(px-cq[0])+(cq[0]-b[0])*(py-cq[1]))/d, vv=((cq[1]-a[1])*(px-cq[0])+(a[0]-cq[0])*(py-cq[1]))/d, ww=1-u-vv; if(u<0||vv<0||ww<0)continue;
+        var z=u*a[2]+vv*b[2]+ww*cq[2]; if(z<bz){ bz=z; best=sp; } } });
+    return best; }catch(_){ return null; } }
+function p3dPopClose(){ var e=document.getElementById('p3dPop'); if(e)e.remove(); P3D_EX.pop=null; }
+function p3dPopOpen(sp,px,py){ p3dPopClose(); var cv=document.getElementById('gl'); if(!cv||!cv.parentNode)return; var P=p3dCfg(), cls=sp.p3dx?sp.cls:(sp.cls||p3dClassOf(sp)), key=sp._pk;
+  var cn=(P3D_CLASSES.filter(function(q){return q.k===cls;})[0]||{name:cls}).name, cur=p3dSlotFor(key,cls), own=!!(P.over[key]>=1);
+  var name=p3dNice(String(sp.label||key||'part').replace(/ · click pin.*$/,''));
+  var el=document.createElement('div'); el.id='p3dPop'; el.className='p3d-pop'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Colour for '+name);
+  el.innerHTML='<div class="p3d-pop-h"><b>'+p3dEsc(name)+'</b><button type="button" class="p3d-pop-x" data-popx="1" aria-label="close">×</button></div>'+
+    '<div class="p3d-pop-l">This part only'+(own?'':' <small>(follows “'+p3dEsc(cn)+'”)</small>')+'</div>'+p3dSwatches(own?cur:0,'data-popone="'+p3dEsc(key)+'"')+
+    '<div class="p3d-pop-l">All '+p3dEsc(cn.toLowerCase())+'</div>'+p3dSwatches(P.cls[cls],'data-popcls="'+p3dEsc(cls)+'"')+
+    (own?'<button type="button" class="p3d-b ghost p3d-pop-r" data-popclear="'+p3dEsc(key)+'">Back to the “'+p3dEsc(cn)+'” colour</button>':'');
+  cv.parentNode.appendChild(el); var W=cv.clientWidth, H=cv.clientHeight, w=el.offsetWidth||230, h=el.offsetHeight||150;
+  el.style.left=Math.max(6,Math.min(W-w-6,px+12))+'px'; el.style.top=Math.max(6,Math.min(H-h-6,py+12))+'px'; P3D_EX.pop={key:key,cls:cls,px:px,py:py}; }
+function p3dPopClick(e){ var P=p3dCfg(), b, t=e.target, pp=P3D_EX.pop;
+  if(t.closest('[data-popx]')){ p3dPopClose(); return true; }
+  if((b=t.closest('[data-popone]'))){ P.over[b.dataset.popone]=+b.dataset.slot; p3dChanged(false); p3dPopRe(pp); return true; }
+  if((b=t.closest('[data-popcls]'))){ P.cls[b.dataset.popcls]=+b.dataset.slot; p3dChanged(false); p3dPopRe(pp); return true; }
+  if((b=t.closest('[data-popclear]'))){ delete P.over[b.dataset.popclear]; p3dChanged(false); p3dPopRe(pp); return true; }
+  return false; }
+function p3dPopRe(pp){ if(!pp)return; var sc=P3D_EX.scene, sp=null; if(sc)sc.parts.forEach(function(q){ if(!sp&&q._pk===pp.key)sp=q; }); if(sp)p3dPopOpen(sp,pp.px-12,pp.py-12); else p3dPopClose(); }
+function p3dExplodeSet(on,k){ var was=P3D_EX.on; P3D_EX.on=!!on; if(k!=null)P3D_EX.k=k; if(P3D_EX.on&&!(P3D_EX.k>0))P3D_EX.k=0.7;
+  try{ if(GL&&GL.ok&&GL.view){ if(P3D_EX.on&&!was)GL.view(-0.95,0.32); if(!P3D_EX.on&&was)GL.view(-0.32,0.24); GL.draw(); } }catch(_){}
+  var b=document.getElementById('p3dExBtn'); if(b){ b.setAttribute('aria-pressed',String(P3D_EX.on)); }
+  var s=document.getElementById('p3dExK'); if(s){ s.disabled=!P3D_EX.on; s.value=Math.round(P3D_EX.k*100); }
+  var s2=document.getElementById('p3dExBar'); if(s2)s2.classList.toggle('on',P3D_EX.on); }
+function p3dViewInit(){ var cv=document.getElementById('gl'); if(!cv||!cv.parentNode||document.getElementById('p3dExBar'))return;
+  var bar=document.createElement('div'); bar.id='p3dExBar'; bar.className='p3d-exbar';
+  bar.innerHTML='<button type="button" id="p3dExBtn" aria-pressed="false" title="Pull the machine apart to see every printed part">Exploded view</button><input type="range" id="p3dExK" min="5" max="100" value="70" disabled aria-label="how far apart"><span class="p3d-exhint">Click a part to colour it</span>';
+  cv.parentNode.appendChild(bar);
+  bar.addEventListener('click',function(e){ if(e.target.id==='p3dExBtn')p3dExplodeSet(!P3D_EX.on); });
+  bar.addEventListener('input',function(e){ if(e.target.id==='p3dExK'){ P3D_EX.k=(+e.target.value)/100; try{ GL.draw(); }catch(_){} } });
+  var down=null;
+  cv.addEventListener('pointerdown',function(e){ down={x:e.clientX,y:e.clientY,t:Date.now()}; });
+  cv.addEventListener('pointerup',function(e){ var d=down; down=null; if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>5||Date.now()-d.t>600)return;
+    var r=cv.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, sp=p3dPick(px,py); if(sp)p3dPopOpen(sp,px,py); else p3dPopClose(); });
+  cv.parentNode.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#p3dPop'))p3dPopClick(e); }); }
 
 try{p3dInit();}catch(e){console.error('3D Contraptions init failed',e);}
 renderGearList();refreshBolts();syncSizeUI();try{renderPrep();placeSpokes();cxUndoBtn();}catch(_){}
