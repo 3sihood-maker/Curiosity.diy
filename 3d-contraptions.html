@@ -9363,7 +9363,7 @@ document.getElementById('shrinkBtn').addEventListener('click',()=>{const on=docu
    Hardware rule carried over from the laser tool: clearances are ABSOLUTE millimetres and
    never scale with the machine.
    ========================================================================================== */
-var P3D_BUILD='printgear-04';
+var P3D_BUILD='printgear-05';
 var P3D_CLASSES=[
   {k:'gear', name:'Gears',               slot:2},
   {k:'arm',  name:'Arms',                slot:3},
@@ -10430,16 +10430,16 @@ function p3dSceneExtras(scene){ try{ var c=computeComplex(), P=p3dCfg(), K=P3D_W
     var frontY=function(part){ var m=1e9; part.tris.forEach(function(t){ t.forEach(function(v){ if(v[1]<m)m=v[1]; }); }); return m; };
     var liftZ=null, push=function(tris,cls,key,extra){ var o={tris:tris,col:'#cccccc',p3dx:1,cls:cls,_pk:key,hw:0}; if(liftZ!=null&&/^(wind:|pin:winder)/.test(key))o.zTop=liftZ+(key==='wind:crown'?0:(/knob/.test(key)?14:/grip/.test(key)?11:8)); for(var k in (extra||{}))o[k]=extra[k]; scene.parts.push(o); };
     if(pl&&pl.ok){ var gp=scene.parts.filter(function(p){ return p.gid===pl.g.id; })[0];
-      if(gp){ liftZ=(gp.zTop!=null?gp.zTop:P.t); var yF=frontY(gp), up=function(dx,dy){ return function(v){ return [v[0]+dx, yF-v[2], v[1]+dy]; }; };     /* print (X,Y,Z↑) → scene (x, y toward viewer, z) */
+      if(gp){ liftZ=(gp.zFace!=null?gp.zFace:(gp.zTop!=null?gp.zTop:P.t)); var yF=(gp.zFace!=null?P.t/2-gp.zFace:frontY(gp)), up=function(dx,dy){ return function(v){ return [v[0]+dx, yF-v[2], v[1]+dy]; }; };     /* print (X,Y,Z↑) → scene (x, y toward viewer, z) */
         if(pl.mode==='top'){ var hx=pl.rh*Math.cos(pl.hang), hy=pl.rh*Math.sin(pl.hang);
           var kn1=p3dKnob(), kM1=p3dSnapPin(kn1.under,false,false);
           push(p3dToScene(p3dKnobMesh(),up(hx,hy)),'wind','wind:grip',{spin:gp.spin,label:'winder knob'});
           push(kM1.tris.map(function(tr){ var f=function(v){ return up(hx,hy)([v[1],v[2]-kM1.zc,kn1.H-v[0]]); }; return [f(tr[0]),f(tr[2]),f(tr[1])]; }),'pin','pin:winder knob#1',{spin:gp.spin,label:'winder knob pin',ax:[0,0,1],pinEx:1}); }
         else { var teeth=[]; for(var k=0;k<pl.Nc;k++){ var T=p3dCrownTooth(pl,k), A=T.rings[0].loop.map(function(q){return [q[0],q[1],0];}), B=T.rings[1].loop.map(function(q){return [q[0],q[1],T.h];});
               p3dOrient(p3dSkin([A,B],true,true)).forEach(function(t){ teeth.push(t); }); }
-          push(p3dToScene(teeth,up(0,0)),'gear','wind:crown',{spin:gp.spin,_pk:gp._pk});
+          if(!gp.real)push(p3dToScene(teeth,up(0,0)),'gear','wind:crown',{spin:gp.spin,_pk:gp._pk});      /* the printed gear already carries its crown teeth */
           /* the shaft assembly lives in a frame whose X axis is the shaft; it turns about that axis */
-          var bd=scene.parts.filter(function(p){ return !p.hw&&!p.p3dx&&p3dClassOf(p)==='board'; })[0], yB=bd?frontY(bd):yF+P.t, ys=yB-pl.Hs;
+          var bd=scene.parts.filter(function(p){ return !p.hw&&!p.p3dx&&p3dClassOf(p)==='board'; })[0], yB=bd?(bd.zFace!=null?P.t/2-bd.zFace:frontY(bd)):yF+P.t, ys=yB-pl.Hs;
           var d=[Math.cos(pl.phi),0,Math.sin(pl.phi)], O=[pl.g.x-ox,ys,pl.g.y-oy];
           var plate=function(loops,h,x0,posts,profs){ return p3dToScene(p3dSolid(loops,h,posts||null,profs||null).tris,function(v){ return [x0+v[2],v[0],v[1]]; }); };   /* print (X,Y,Z) → shaft frame (Z along shaft) */
           var asm=[]; var addT=function(T2){ T2.forEach(function(t){ asm.push(t); }); };
@@ -10734,7 +10734,7 @@ function p3dSceneReal(scene){ try{
       var L=by[i];
       if(L){ var tris=[], top=-1e9; L.forEach(function(p){ var z0=p.asm.z; if(z0+p.z>top)top=z0+p.z;
           p.tris.forEach(function(tr){ tris.push([[tr[0][0],yOf(z0+tr[0][2]),tr[0][1]],[tr[1][0],yOf(z0+tr[1][2]),tr[1][1]],[tr[2][0],yOf(z0+tr[2][2]),tr[2][1]]]); }); });
-        sp.tris=tris; sp.zTop=top; sp.cls=L[0].cls; if(top>maxTop)maxTop=top; }
+        sp.tris=tris; sp.zTop=top; sp.zFace=L[0].asm.z+L[0].th; sp.real=1; sp.cls=L[0].cls; if(top>maxTop)maxTop=top; }
       else { var mn=1e9; sp.tris.forEach(function(tr){ tr.forEach(function(v){ if(v[1]<mn)mn=v[1]; }); }); sp.zTop=t/2-mn; }
       if(sp.gid!=null)gearSp[sp.gid]=sp;
       if(L&&L[0].cls==='paper'&&/backing/.test(String(sp.label||'')))paperSp={sp:sp,p:L[0]};
