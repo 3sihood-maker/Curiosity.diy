@@ -7267,7 +7267,7 @@ function makeGL(cv){
       /* a zero axis marks something that was not printed (the pen): no layer lines on it */
       float on=step(0.5,length(uAx));vec3 ax=mix(vec3(0.0,1.0,0.0),uAx,on);
       vec3 d1=normalize(cross(ax,vec3(0.31,0.52,0.79)));
-      vAy=mat3(uM)*ax*on;vAd=mat3(uM)*d1;vL=vec3(dot(aPos,ax),dot(aNrm,ax),dot(aPos,d1));
+      vAy=mat3(uM)*mix(uAx,ax,on);vAd=mat3(uM)*d1;vL=vec3(dot(aPos,ax),dot(aNrm,ax),dot(aPos,d1));
       gl_Position=uP*uV*wp;}`,
    (hasDeriv?'#extension GL_OES_standard_derivatives : enable\n#define DERIV 1\n':'')+`#ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
@@ -7309,6 +7309,8 @@ function makeGL(cv){
       float broad=pow(nh,6.0)*mix(0.10,0.05,uGloss);
       col+=vec3(1.0,0.98,0.94)*(sharp+broad)*(0.3+0.7*d1)*ao;
       float fr=pow(1.0-max(dot(n,V),0.0),4.0);col+=mix(base,vec3(1.0),0.5*uGloss)*fr*mix(0.12,0.35,uGloss);
+      /* a sheet of paper (print axis set to almost nothing): matte and evenly lit, so white paper reads as white */
+      float paper=step(0.0005,length(vAy))*(1.0-on);col=mix(col,base*(0.93+0.07*d1),paper);
       col=pow(max(col,0.0),vec3(1.0/2.2));gl_FragColor=vec4(col,uAlpha);}`);
   const pLine=prog(`attribute vec3 aPos;uniform mat4 uP,uV,uM;void main(){gl_Position=uP*uV*uM*vec4(aPos,1.0);gl_Position.z-=0.004*gl_Position.w;}`,
    `precision mediump float;uniform vec3 uCol;void main(){gl_FragColor=vec4(uCol,1.0);}`);
@@ -9367,7 +9369,7 @@ document.getElementById('shrinkBtn').addEventListener('click',()=>{const on=docu
    Hardware rule carried over from the laser tool: clearances are ABSOLUTE millimetres and
    never scale with the machine.
    ========================================================================================== */
-var P3D_BUILD='printgear-10';
+var P3D_BUILD='printgear-11';
 var P3D_CLASSES=[
   {k:'gear', name:'Gears',               slot:2},
   {k:'arm',  name:'Arms',                slot:3},
@@ -9463,7 +9465,7 @@ function p3dSlotFor(key,cls){ var P=p3dCfg(); var o=key&&P.over[key];
   return (o>=1&&o<=8)?o:(P.cls[cls]||1); }
 function p3dGloss(){ var f=(S.p3d&&S.p3d.finish)||'std'; return f==='matte'?0.05:f==='silk'?1.0:0.45; }
 function p3dHex(slot){ var P=p3dCfg(), e=P.palette[(slot||1)-1]; return (e&&/^#[0-9a-f]{6}$/i.test(e.hex))?e.hex:'#cccccc'; }
-function p3dTint(scene){ try{ p3dKeyScene(scene); p3dSceneReal(scene); p3dSceneInk(scene); p3dSceneExtras(scene); p3dSceneLift(scene);
+function p3dTint(scene){ try{ p3dKeyScene(scene); p3dSceneReal(scene); p3dScenePaper(scene); p3dSceneInk(scene); p3dSceneExtras(scene); p3dSceneLift(scene);
     scene.parts.forEach(function(p){ if(p.fixedCol||(p.col==='#fbf7ec'&&p.alpha))return;           /* the paper sheet itself stays paper */
       var cls=p.p3dx?p.cls:p3dClassOf(p); p.col=p3dHex(p3dSlotFor(p._pk,cls)); });
   }catch(e){ p3dSay('⚠ colour preview failed: '+e.message); }
@@ -10817,12 +10819,21 @@ function p3dSceneReal(scene){ try{
       var A=(circ?Math.PI/4:0)+i*Math.PI/2, half=circ?pb.w/2:(i%2?pb.h/2:pb.w/2), ca=Math.cos(A), sa=Math.sin(A), z0=ST.paper.zBoard;
       var tris=p.tris.map(function(tr){ var f=function(v){ var rad=half+v[0], tg=v[2]-D.w/2; return [pb.cx+rad*ca-tg*sa,yOf(z0+v[1]),pb.cy+rad*sa+tg*ca]; }; return [f(tr[0]),f(tr[2]),f(tr[1])]; });
       out.push({tris:tris,col:'#cccccc',p3dx:1,cls:'paper',_pk:p.key,hw:0,ax:[ca,0,sa],label:p.label,spin:paperSp.sp.spin,pose:paperSp.sp.pose,zTop:z0+D.g+D.jaw,clipEx:1}); });
-    scene.p3dReal={maxTop:maxTop}; scene.p3dStack=ST;
+    scene.p3dReal={maxTop:maxTop}; scene.p3dStack=ST; scene.p3dPaperBoard=paperSp;
   }catch(e){ try{ p3dSay('⚠ preview fell back to the simple model: '+e.message); }catch(_){} } }
+/* the sheet of paper: plain opaque white (it is paper, not print — no layer lines, nothing see-through to shimmer),
+   and on a paper board it covers the whole board, edge to edge */
+function p3dScenePaper(scene){ try{ var t=p3dCfg().t, ST=scene.p3dStack, PB=scene.p3dPaperBoard;
+    scene.parts.forEach(function(sp){ if(!(sp.col==='#fbf7ec'&&sp.alpha))return; sp.paperSheet=true; sp.alpha=1; sp.col='#fdfdfa'; sp.fixedCol=true; sp.ax=[0,0.002,0];
+      if(ST&&ST.paper&&PB&&PB.p&&PB.p.loops){ var L=PB.p.loops, bi=0, ba=0; L.forEach(function(q,i){ var A=Math.abs(ringArea2(q)); if(A>ba){ ba=A; bi=i; } });
+        var Sd=p3dSolid([L[bi]],0.14,null); if(Sd&&!Sd.bad&&Sd.tris.length){ var z0=ST.paper.top+0.01;
+          sp.tris=Sd.tris.map(function(tr){ return [[tr[0][0],t/2-(z0+tr[0][2]),tr[0][1]],[tr[1][0],t/2-(z0+tr[1][2]),tr[1][1]],[tr[2][0],t/2-(z0+tr[2][2]),tr[2][1]]]; });
+          sp.spin=PB.sp.spin; sp.pose=PB.sp.pose; sp.zTop=z0+0.14; } } });
+  }catch(_){} }
 /* the drawing itself, inked on the paper: the same figure the schematic shows, as a thin flat ribbon.
    On a turning paper board it is built in the paper's own frame and turns with it. */
 function p3dSceneInk(scene){ try{ if(P3D_DEFER.pending&&!P3D_DEFER.go)return; var c=computeComplex(); if(!c.pen||!cxHasPen())return; var dr=cxDrawingC(c), ink=dr.ink; if(!ink||ink.filter(Boolean).length<3)return;
-    var ox=c.bbox.cx, oy=c.bbox.cy, paper=null; scene.parts.forEach(function(p){ if(!paper&&p.col==='#fbf7ec'&&p.alpha)paper=p; }); if(!paper)return;
+    var ox=c.bbox.cx, oy=c.bbox.cy, paper=null; scene.parts.forEach(function(p){ if(!paper&&(p.paperSheet||(p.col==='#fbf7ec'&&p.alpha)))paper=p; }); if(!paper)return;
     var yF=1e9; paper.tris.forEach(function(tr){ tr.forEach(function(v){ if(v[1]<yF)yF=v[1]; }); }); var y=yF-0.07, w=0.26, tris=[], G=dr.G;
     var X=function(p){ return G?p[0]:p[0]-ox; }, Z=function(p){ return G?p[1]:p[1]-oy; };
     for(var i=0;i+1<ink.length;i++){ var p=ink[i], q=ink[i+1]; if(!p||!q)continue; var ax=X(p), az=Z(p), bx=X(q), bz=Z(q), dx=bx-ax, dz=bz-az, L=Math.hypot(dx,dz); if(L<1e-4||L>40)continue;
@@ -10837,14 +10848,14 @@ function p3dSceneInk(scene){ try{ if(P3D_DEFER.pending&&!P3D_DEFER.go)return; va
 /* after the winder and holder are added: how far each part lifts when the view explodes */
 function p3dSceneLift(scene){ try{ var reach=scene.reach||200, mx=1; scene.parts.forEach(function(sp){ if(sp.zTop==null){ var mn=1e9; (sp.tris||[]).forEach(function(tr){ tr.forEach(function(v){ if(v[1]<mn)mn=v[1]; }); }); sp.zTop=(p3dCfg().t/2)-mn; } if(sp.zTop>mx&&sp.zTop<400)mx=sp.zTop; });
     var k=Math.min(6,(0.85*reach)/(mx+6)), extra=0.2*reach, mid=(k*mx+extra)/2;
-    scene.parts.forEach(function(sp){ var z=Math.max(0,Math.min(mx,sp.zTop)); sp.ex=k*z+(sp.pinEx>0?extra:sp.pinEx<0?-0.35*extra:sp.clipEx?0.3*extra:0); if(sp.hw&&sp.fixedCol&&!sp.ink)sp.ex=k*mx+extra; sp.exMid=mid; });
+    scene.parts.forEach(function(sp){ var z=Math.max(0,Math.min(mx,sp.zTop)); sp.ex=k*z+(sp.pinEx>0?extra:sp.pinEx<0?-0.35*extra:sp.clipEx?0.3*extra:0); if(sp.hw&&sp.fixedCol&&!sp.ink&&!sp.paperSheet)sp.ex=k*mx+extra; sp.exMid=mid; });
   }catch(_){} }
 /* ---------- picking: which part is under the pointer ---------- */
 function p3dPick(px,py){ try{ if(!GL||!GL.ok||!GL.pickState)return null; var Q=GL.pickState(); if(!Q||!Q.parts)return null;
     var W=Q.W, H=Q.H, best=null, bz=1e9;
     var mul=function(a,b){ var o=new Array(16); for(var r=0;r<4;r++)for(var cc=0;cc<4;cc++){ var s=0; for(var k=0;k<4;k++)s+=a[k*4+r]*b[cc*4+k]; o[cc*4+r]=s; } return o; };
     var PV=mul(Q.P,Q.V);
-    Q.parts.forEach(function(gp,i){ var sp=gp.sp; if(!sp||!sp.tris||sp._pk==null||(sp.alpha!=null&&sp.alpha<0.6))return; var m=mul(PV,Q.models[i]), n=sp.tris.length, pr=new Array(3);
+    Q.parts.forEach(function(gp,i){ var sp=gp.sp; if(!sp||!sp.tris||sp._pk==null||sp.paperSheet||(sp.alpha!=null&&sp.alpha<0.6))return; var m=mul(PV,Q.models[i]), n=sp.tris.length, pr=new Array(3);
       for(var ti=0;ti<n;ti++){ var tr=sp.tris[ti], ok=true;
         for(var j=0;j<3;j++){ var v=tr[j], w=m[3]*v[0]+m[7]*v[1]+m[11]*v[2]+m[15]; if(w<=1e-6){ ok=false; break; }
           pr[j]=[((m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12])/w*0.5+0.5)*W,(1-((m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13])/w*0.5+0.5))*H,(m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14])/w]; }
