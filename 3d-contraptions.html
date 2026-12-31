@@ -550,6 +550,8 @@
   .p3d-range input{width:120px;accent-color:var(--ink)}
   .p3d-range output{font-variant-numeric:tabular-nums;font-size:12.5px;min-width:68px;text-align:right}
   body:not([data-view3d]) .p3d-exbar{}
+  .p3d-exhint{white-space:normal;line-height:1.25}
+  @media (max-width:900px){ .p3d-exhint{display:none} }
 </style>
 </head>
 <body>
@@ -7318,7 +7320,7 @@ function makeGL(cv){
   const lLine=loc(pLine,['aPos','uP','uV','uM','uCol']);
   const lShadow=loc(pShadow,['aPos','uP','uV','uC','uR']);
   let parts=[],shadowBuf=gl.createBuffer(),shadowR=1,zTop=1,zBot=0,reach=200,floorZ=-100;
-  let az=-0.32,el=0.24,zoom=1,panX=0,panZ=0,spinAngle=0,playing=true,dir=1,raf=null,last=0;
+  let az=-0.32,el=0.24,zoom=1,panX=0,panY=0,panZ=0,spinAngle=0,playing=true,dir=1,raf=null,last=0;
   function perspective(f_,asp,near,far){const f=1/Math.tan(f_/2),nf=1/(near-far);return [f/asp,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0];}
   function lookAt(eye,ctr,up){const z=[eye[0]-ctr[0],eye[1]-ctr[1],eye[2]-ctr[2]];let zl=Math.hypot(...z)||1;z[0]/=zl;z[1]/=zl;z[2]/=zl;
     let x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];let xl=Math.hypot(...x)||1;x[0]/=xl;x[1]/=xl;x[2]/=xl;
@@ -7350,10 +7352,10 @@ function makeGL(cv){
     if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
     gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     if(!parts.length)return;
-    const dist=(reach*2.0)/zoom,e=Math.max(-1.45,Math.min(1.45,el));
-    const tgt=[panX,0,panZ];
+    const dist=(reach*2.0)/zoom,e=(Math.abs(Math.cos(el))<2e-3?el+4e-3:el),upS=Math.cos(e)<0?-1:1;
+    const tgt=[panX,panY,panZ];
     const eye=[tgt[0]+Math.sin(az)*Math.cos(e)*dist,tgt[1]-Math.cos(az)*Math.cos(e)*dist,tgt[2]+Math.sin(e)*dist];
-    const P=perspective(0.8,cv.width/cv.height,reach*0.05,reach*12),V=lookAt(eye,tgt,[0,0,1]);
+    const P=perspective(0.8,cv.width/cv.height,reach*0.05,reach*12),V=lookAt(eye,tgt,[0,0,upS]);
     const models=parts.map(p=>p3dExM(p.sp,(p=>{
       if(p.pose){const q=p.pose(spinAngle);if(q.m)return q.m;return m4mul(m4T(q.x,0,q.z||0),m4RotY(-(q.rot||0)));}
       if(!p.spin)return m4id();
@@ -7384,9 +7386,9 @@ function makeGL(cv){
       gl.drawArrays(gl.LINES,0,p.nL*2);});}
   function frame(now){const dt=Math.min((now-last)/1000,0.05);last=now;if(playing)spinAngle+=dir*dt*0.6;draw();raf=requestAnimationFrame(frame);}
   return {ok:true,setScene,draw,pickState(){return pickQ;},view(a,e){if(a!=null)az=a;if(e!=null)el=e;},start(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}},stop(){if(raf){cancelAnimationFrame(raf);raf=null;}},
-    setPlaying(v){playing=v;},setDir(d){dir=d;},orbit(dx,dy){az+=dx*0.01;el+=dy*0.01;},zoomBy(f){zoom=Math.max(0.3,Math.min(9,zoom*f));},
-    pan(dx,dy){const k=(reach*2.0/zoom)*0.0012;panX+=(-dx*Math.cos(az)-0)*k;panZ+=(-dy-dx*Math.sin(az))*k;},
-    reset(){az=-0.32;el=0.24;zoom=1;panX=0;panZ=0;}};
+    setPlaying(v){playing=v;},setDir(d){dir=d;},orbit(dx,dy){az+=dx*0.01*(Math.cos(el)<0?-1:1);el+=dy*0.01;const T=2*Math.PI;if(el>Math.PI)el-=T;if(el<-Math.PI)el+=T;},zoomBy(f){zoom=Math.max(0.3,Math.min(24,zoom*f));},
+    pan(dx,dy){const c=p3dCamBasis(az,el),k=(reach*2.0/zoom)*2*Math.tan(0.4)/Math.max(1,cv.clientHeight||cv.height);panX+=(-dx*c.r[0]+dy*c.u[0])*k;panY+=(-dx*c.r[1]+dy*c.u[1])*k;panZ+=(-dx*c.r[2]+dy*c.u[2])*k;const L=reach*3;panX=Math.max(-L,Math.min(L,panX));panY=Math.max(-L,Math.min(L,panY));panZ=Math.max(-L,Math.min(L,panZ));},cam(){return {az:az,el:el,zoom:zoom,pan:[panX,panY,panZ]};},
+    reset(){az=-0.32;el=0.24;zoom=1;panX=0;panY=0;panZ=0;}};
 }
 
 /* ============================================================
@@ -9223,7 +9225,7 @@ document.getElementById('sheetSize').addEventListener('change',()=>{ syncSheetCu
     if(pts.size>=2){const a=[...pts.values()];const d=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY);
       const ccx=(a[0].clientX+a[1].clientX)/2,ccy=(a[0].clientY+a[1].clientY)/2;
       if(pinch){GL.zoomBy(d/pinch);GL.pan(ccx-pcx,ccy-pcy);GL.draw();}pinch=d;pcx=ccx;pcy=ccy;drag=false;return;}
-    if(drag){if(e.shiftKey)GL.pan(e.clientX-lx,e.clientY-ly);else GL.orbit(e.clientX-lx,e.clientY-ly);lx=e.clientX;ly=e.clientY;GL.draw();}});
+    if(drag){if(e.shiftKey||e.ctrlKey||e.metaKey||(e.buttons&6))GL.pan(e.clientX-lx,e.clientY-ly);else GL.orbit(e.clientX-lx,e.clientY-ly);lx=e.clientX;ly=e.clientY;GL.draw();}});
   const up=e=>{drag=false;pts.delete(e.pointerId);if(pts.size<2)pinch=0;glCanvas.classList.remove('grabbing');};
   glCanvas.addEventListener('pointerup',up);glCanvas.addEventListener('pointercancel',up);
   glCanvas.addEventListener('wheel',e=>{if(!GL||!GL.ok)return;e.preventDefault();GL.zoomBy(e.deltaY<0?1.08:0.926);},{passive:false});
@@ -9363,7 +9365,7 @@ document.getElementById('shrinkBtn').addEventListener('click',()=>{const on=docu
    Hardware rule carried over from the laser tool: clearances are ABSOLUTE millimetres and
    never scale with the machine.
    ========================================================================================== */
-var P3D_BUILD='printgear-06';
+var P3D_BUILD='printgear-07';
 var P3D_CLASSES=[
   {k:'gear', name:'Gears',               slot:2},
   {k:'arm',  name:'Arms',                slot:3},
@@ -10735,6 +10737,10 @@ function p3dClipLoop(D){ var r=D.reach, g=D.g, j=D.jaw, x1=D.cl+D.spine;
    runs away from the viewer, so scene y = t/2 − height.
    ===================================================================== */
 var P3D_EX={k:0,on:false,pop:null};
+/* the camera's right and up directions in the scene, for sliding the view with the mouse */
+function p3dCamBasis(az,el){ var e=(Math.abs(Math.cos(el))<2e-3?el+4e-3:el), ce=Math.cos(e), f=[-Math.sin(az)*ce,Math.cos(az)*ce,-Math.sin(e)], s=ce<0?-1:1, up=[0,0,s];
+  var r=[f[1]*up[2]-f[2]*up[1],f[2]*up[0]-f[0]*up[2],f[0]*up[1]-f[1]*up[0]], n=Math.hypot(r[0],r[1],r[2])||1; r=[r[0]/n,r[1]/n,r[2]/n];
+  return {f:f,r:r,u:[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]]}; }
 function p3dExplodeK(){ return P3D_EX.on?Math.max(0,Math.min(1,P3D_EX.k)):0; }
 function p3dExM(sp,m){ var e=p3dExplodeK(); if(!e||!sp||sp.ex==null)return m; var o=m.slice(); o[13]+=e*((sp.exMid||0)-sp.ex); return o; }
 function p3dSceneReal(scene){ try{
@@ -10831,12 +10837,14 @@ function p3dExplodeSet(on,k){ var was=P3D_EX.on; P3D_EX.on=!!on; if(k!=null)P3D_
   var s2=document.getElementById('p3dExBar'); if(s2)s2.classList.toggle('on',P3D_EX.on); }
 function p3dViewInit(){ var cv=document.getElementById('gl'); if(!cv||!cv.parentNode||document.getElementById('p3dExBar'))return;
   var bar=document.createElement('div'); bar.id='p3dExBar'; bar.className='p3d-exbar';
-  bar.innerHTML='<button type="button" id="p3dExBtn" aria-pressed="false" title="Pull the machine apart to see every printed part">Exploded view</button><input type="range" id="p3dExK" min="5" max="100" value="70" disabled aria-label="how far apart"><span class="p3d-exhint">Click a part to colour it</span>';
+  bar.innerHTML='<button type="button" id="p3dExBtn" aria-pressed="false" title="Pull the machine apart to see every printed part">Exploded view</button><input type="range" id="p3dExK" min="5" max="100" value="70" disabled aria-label="how far apart"><span class="p3d-exhint">Drag to turn · right-drag or Shift-drag to slide · scroll to zoom · click a part to colour it</span>';
   cv.parentNode.appendChild(bar);
   bar.addEventListener('click',function(e){ if(e.target.id==='p3dExBtn')p3dExplodeSet(!P3D_EX.on); });
   bar.addEventListener('input',function(e){ if(e.target.id==='p3dExK'){ P3D_EX.k=(+e.target.value)/100; try{ GL.draw(); }catch(_){} } });
   var down=null;
-  cv.addEventListener('pointerdown',function(e){ down={x:e.clientX,y:e.clientY,t:Date.now()}; });
+  cv.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+  cv.addEventListener('auxclick',function(e){ e.preventDefault(); });
+  cv.addEventListener('pointerdown',function(e){ down=(e.button===0&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey)?{x:e.clientX,y:e.clientY,t:Date.now()}:null; });
   cv.addEventListener('pointerup',function(e){ var d=down; down=null; if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>5||Date.now()-d.t>600)return;
     var r=cv.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, sp=p3dPick(px,py); if(sp)p3dPopOpen(sp,px,py); else p3dPopClose(); });
   cv.parentNode.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#p3dPop'))p3dPopClick(e); }); }
