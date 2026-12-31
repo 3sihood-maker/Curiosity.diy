@@ -9363,7 +9363,7 @@ document.getElementById('shrinkBtn').addEventListener('click',()=>{const on=docu
    Hardware rule carried over from the laser tool: clearances are ABSOLUTE millimetres and
    never scale with the machine.
    ========================================================================================== */
-var P3D_BUILD='printgear-05';
+var P3D_BUILD='printgear-06';
 var P3D_CLASSES=[
   {k:'gear', name:'Gears',               slot:2},
   {k:'arm',  name:'Arms',                slot:3},
@@ -9720,6 +9720,11 @@ function p3dPartsBuild0(){
           real.forEach(function(rt){ var mine=[]; comps.forEach(function(cm){ if(cm===rt||pointInPoly2(cm.outer[0],rt.outer))cm.loopsAll.forEach(function(L){ mine.push(L); }); }); roots.push(mine); }); } }
       part._pinched=pinched; part._si=scene.parts.indexOf(part); todo.push([part,roots.length>1?roots:[loops]]); });
     R.sceneN=scene.parts.length;
+    try{ if(wp&&wp.ok&&wp.mode==='side'){ var bl=[]; todo.forEach(function(td){ if(p3dClassOf(td[0])!=='board')return; td[1].forEach(function(ls){ var bi=0,ba=0; ls.forEach(function(L,i){ var A=Math.abs(ringArea2(L)); if(A>ba){ ba=A; bi=i; } }); if(ls[bi])bl.push(ls[bi]); }); });
+        var far=p3dWindEdge(wp,bl,ox,oy);
+        if(far>40){ R.warn.push({lvl:'err',t:'The reel winder points across '+Math.round(far)+' mm of board, so its crank would swing down into the board. Aim it at the nearest edge of the board (Points toward), or put it on a gear nearer the edge.'}); P3D_WEDGE=null; }
+        else { P3D_WEDGE={gid:wp.g.id,phi:wp.phi,u2:wp.u2,rc:wp.rc,uC:wp.u2+far+1.5,far:far}; var w2=p3dWindPlan(c); if(w2&&w2.ok&&w2.g===wp.g){ wp.uC=w2.uC; wp.uE=w2.uE; wp.len=w2.len; } }
+        wp.far=far; } }catch(_){}
     var ST=null; try{ ST=p3dStack(c,todo); }catch(e){ R.warn.push({lvl:'err',t:'The height stack could not be worked out ('+e.message+') — pins are missing from this machine.'}); ST={mem:{},nodes:[],warn:[],G:t,zA0:t+3,pitch:P.armT+2.2,gearTop:function(g){return 2*t*g.layer+t;},ox:ox,oy:oy}; }
     P3D_PENSPAN=ST.penSpan||0; R.stack=ST; ST.found={}; ST.sleeves=(ST.sleeves0||[]).slice();
     var s0=0, stAt=null; try{ for(var si0=0;si0<(ST.samp||[0]).length&&!stAt;si0++){ s0=(ST.samp||[0])[si0]; stAt=cxPenAt(c,s0); } }catch(_){}
@@ -10362,16 +10367,26 @@ function p3dWindPlanFor(c,g){ var W=p3dWind(), P=p3dCfg(), K=P3D_W;
   out.Hs=g.layer*2*t+t+out.zs;                                   /* shaft centre above the board's top face */
   out.auto=Math.max(12,Math.min(40,Math.floor(out.Hs+t-p3dKnob().R-2)));
   out.rc=W.crank>0?Math.max(10,Math.min(60,W.crank)):out.auto;
-  out.uS=out.up-out.pT/2-P.collarH-1; out.uE=out.u2+t/2+t+P.collarH+1.5; out.len=Math.ceil(out.uE-out.uS);
+  /* the crank swings below the level of the board's top face, so it must turn beyond the board's edge:
+     once the board's outline is known (p3dWindEdge) the crank moves out along the shaft to clear it */
+  out.uC=out.u2+t/2+0.4; try{ var E=P3D_WEDGE; if(E&&E.gid===g.id&&Math.abs(E.phi-out.phi)<1e-9&&Math.abs(E.u2-out.u2)<1e-6&&Math.abs(E.rc-out.rc)<1e-9&&E.uC>out.uC)out.uC=E.uC; }catch(_){}
+  out.uS=out.up-out.pT/2-P.collarH-1; out.uE=out.uC+t+P.collarH+1.1; out.len=Math.ceil(out.uE-out.uS);
   out.slots=[out.u1,out.u2].map(function(u){ return {u:u,x:g.x+u*Math.cos(out.phi),y:g.y+u*Math.sin(out.phi)}; });
   out.ratio=out.Nc/K.NP;
   return out; }
+var P3D_WEDGE=null;
+/* how far the board runs on past the outer bracket, under the whole width the crank and knob sweep */
+function p3dWindEdge(wp,boards,ox,oy){ var d=[Math.cos(wp.phi),Math.sin(wp.phi)], n=[-d[1],d[0]], half=wp.rc+p3dKnob().R+1.5, far=0;
+  for(var k=-6;k<=6;k++){ var sx=wp.g.x-ox+wp.u2*d[0]+n[0]*half*k/6, sy=wp.g.y-oy+wp.u2*d[1]+n[1]*half*k/6;
+    boards.forEach(function(L){ for(var i=0;i<L.length;i++){ var a=L[i], b=L[(i+1)%L.length], ex=b[0]-a[0], ey=b[1]-a[1], den=d[0]*ey-d[1]*ex; if(Math.abs(den)<1e-12)continue;
+        var tt=((a[0]-sx)*ey-(a[1]-sy)*ex)/den, uu=((a[0]-sx)*d[1]-(a[1]-sy)*d[0])/den; if(tt>0&&uu>=0&&uu<=1&&tt>far)far=tt; } }); }
+  return far; }
 /* The reel's brackets need back board under them. Rather than ask for margin, the board itself is
    told about them: a strut from the winder gear's axle out past the outer bracket joins the
    board's own shape (minimal / blob boards), and the machine's bounding box grows to take it in
    (rectangle boards, and the framing of everything else). */
 function p3dWindPrims(c,prims){ var pl=p3dWindPlan(c); if(!pl||!pl.ok||pl.mode!=='side')return;
-  var u=pl.u2+7, r=P3D_W.TABW/2+5; prims.push({ax:pl.g.x,ay:pl.g.y,bx:pl.g.x+u*Math.cos(pl.phi),by:pl.g.y+u*Math.sin(pl.phi),r:r});
+  var u=pl.u2, r=P3D_W.TABW/2+5; prims.push({ax:pl.g.x,ay:pl.g.y,bx:pl.g.x+u*Math.cos(pl.phi),by:pl.g.y+u*Math.sin(pl.phi),r:r});
   pl.slots.forEach(function(s){ prims.push({x:s.x,y:s.y,r:r}); }); }
 function p3dWindBBox(c){ var pl=p3dWindPlan(c); if(!pl||!pl.ok||pl.mode!=='side')return; var b=c.bbox, r=P3D_W.TABW/2+2, t=p3dCfg().t, m2=Math.max(t*2,14);
   /* the rectangle board adds its own margin (m2) round the box, so only the shortfall is added */
@@ -10446,13 +10461,13 @@ function p3dSceneExtras(scene){ try{ var c=computeComplex(), P=p3dCfg(), K=P3D_W
           var pinL=gearOutline(K.NP,K.MW,20,-0.08,14).poly.map(function(q){return [q[0],q[1]];});
           var asmPin=plate([pinL,p3dDBore(P.pinD,0.2)],pl.pT,pl.up-pl.pT/2);
           var shaft=p3dToScene(p3dCyl(P.pinD/2,pl.uS,pl.uE,20),function(v){ return [v[2],v[0],v[1]]; });
-          var crank=plate([p3dStadium(pl.rc,K.CRANKW),p3dDBore(P.pinD,0.2)],P.t,pl.u2+P.t/2+0.4,null,[p3dKnobHole(pl.rc,0)]);
-          var kn2=p3dKnob(), kM2=p3dSnapPin(kn2.under,false,false), kx0=pl.u2+P.t/2+0.4+P.t;
+          var crank=plate([p3dStadium(pl.rc,K.CRANKW),p3dDBore(P.pinD,0.2)],P.t,pl.uC,null,[p3dKnobHole(pl.rc,0)]);
+          var kn2=p3dKnob(), kM2=p3dSnapPin(kn2.under,false,false), kx0=pl.uC+P.t;
           var grip=p3dToScene(p3dKnobMesh(),function(v){ return [kx0+v[2],v[0]+pl.rc,v[1]]; });
           var gpin=kM2.tris.map(function(tr){ var f=function(v){ return [kx0+kn2.H-v[0],v[1]+pl.rc,v[2]-kM2.zc]; }; return [f(tr[0]),f(tr[2]),f(tr[1])]; });
           var sp=p3dToScene(p3dCyl(P.pinD/2+2.4,pl.up+pl.pT/2+0.1,pl.u1-P.t/2-0.1,20),function(v){ return [v[2],v[0],v[1]]; });
           var spin=gp.spin, th=function(s){ return spin.theta?spin.theta(s):(spin.phase+spin.rate*s); };
-          var pose=function(s){ var psi=-pl.ratio*th(s), cs=Math.cos(psi), sn=Math.sin(psi), b0=[0,1,0], c0=[d[1]*b0[2]-d[2]*b0[1], d[2]*b0[0]-d[0]*b0[2], d[0]*b0[1]-d[1]*b0[0]];
+          var pose=function(s){ var psi=pl.ratio*th(s),      /* the pinion's lowest tooth travels with the crown tooth under it */ cs=Math.cos(psi), sn=Math.sin(psi), b0=[0,1,0], c0=[d[1]*b0[2]-d[2]*b0[1], d[2]*b0[0]-d[0]*b0[2], d[0]*b0[1]-d[1]*b0[0]];
             var b=[cs*b0[0]+sn*c0[0],cs*b0[1]+sn*c0[1],cs*b0[2]+sn*c0[2]], cc=[-sn*b0[0]+cs*c0[0],-sn*b0[1]+cs*c0[1],-sn*b0[2]+cs*c0[2]];
             return {m:[d[0],d[1],d[2],0, b[0],b[1],b[2],0, cc[0],cc[1],cc[2],0, O[0],O[1],O[2],1]}; };
           push(asmPin,'wind','wind:pinion',{pose:pose}); push(crank,'wind','wind:crank',{pose:pose}); push(grip,'wind','wind:grip',{pose:pose,label:'winder knob'}); push(gpin,'pin','pin:winder knob#1',{pose:pose,label:'winder knob pin'});
