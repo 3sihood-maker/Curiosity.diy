@@ -552,6 +552,7 @@
   body:not([data-view3d]) .p3d-exbar{}
   .p3d-exhint{white-space:normal;line-height:1.25}
   @media (max-width:900px){ .p3d-exhint{display:none} }
+  .p3d-deskmsg{position:absolute;left:10px;top:44px;z-index:5;max-width:min(430px,calc(100% - 20px));padding:6px 10px;border-radius:10px;font-size:12px;line-height:1.35;background:color-mix(in srgb,var(--card) 90%,transparent);border:1px solid var(--line-2);backdrop-filter:blur(6px)}
 </style>
 </head>
 <body>
@@ -7363,11 +7364,12 @@ function makeGL(cv){
       const th=p.spin.theta?p.spin.theta(spinAngle):(p.spin.phase+p.spin.rate*spinAngle);
       return m4mul(m4T(p.spin.x,0,p.spin.z||0),m4RotY(-th));})(p)));
     pickQ={P:P,V:V,models:models,parts:parts,W:W,H:H};
+    try{p3dDeskDraw(gl,P,V,eye,{parts:parts,models:models,reach:reach,cv:cv,W:W,H:H});}catch(_e){}
     gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(pShadow);gl.uniformMatrix4fv(lShadow.uP,false,P);gl.uniformMatrix4fv(lShadow.uV,false,V);
     gl.uniform2f(lShadow.uC,0,0);gl.uniform1f(lShadow.uR,shadowR);
     gl.bindBuffer(gl.ARRAY_BUFFER,shadowBuf);gl.enableVertexAttribArray(lShadow.aPos);gl.vertexAttribPointer(lShadow.aPos,3,gl.FLOAT,false,0,0);
-    gl.drawArrays(gl.TRIANGLE_FAN,0,50);gl.disable(gl.BLEND);gl.depthMask(true);
+    if(!p3dDeskOn())gl.drawArrays(gl.TRIANGLE_FAN,0,50);gl.disable(gl.BLEND);gl.depthMask(true);
     gl.useProgram(pMesh);gl.uniformMatrix4fv(lMesh.uP,false,P);gl.uniformMatrix4fv(lMesh.uV,false,V);
     gl.uniform3f(lMesh.uEye,eye[0],eye[1],eye[2]);gl.uniform1f(lMesh.uTop,zTop);gl.uniform1f(lMesh.uBot,zBot);
     const drawMesh=(p,i)=>{gl.uniformMatrix4fv(lMesh.uM,false,new Float32Array(models[i]));gl.uniform3f(lMesh.uCol,p.col[0],p.col[1],p.col[2]);
@@ -9365,7 +9367,7 @@ document.getElementById('shrinkBtn').addEventListener('click',()=>{const on=docu
    Hardware rule carried over from the laser tool: clearances are ABSOLUTE millimetres and
    never scale with the machine.
    ========================================================================================== */
-var P3D_BUILD='printgear-07';
+var P3D_BUILD='printgear-09';
 var P3D_CLASSES=[
   {k:'gear', name:'Gears',               slot:2},
   {k:'arm',  name:'Arms',                slot:3},
@@ -9461,7 +9463,7 @@ function p3dSlotFor(key,cls){ var P=p3dCfg(); var o=key&&P.over[key];
   return (o>=1&&o<=8)?o:(P.cls[cls]||1); }
 function p3dGloss(){ var f=(S.p3d&&S.p3d.finish)||'std'; return f==='matte'?0.05:f==='silk'?1.0:0.45; }
 function p3dHex(slot){ var P=p3dCfg(), e=P.palette[(slot||1)-1]; return (e&&/^#[0-9a-f]{6}$/i.test(e.hex))?e.hex:'#cccccc'; }
-function p3dTint(scene){ try{ p3dKeyScene(scene); p3dSceneReal(scene); p3dSceneExtras(scene); p3dSceneLift(scene);
+function p3dTint(scene){ try{ p3dKeyScene(scene); p3dSceneReal(scene); p3dSceneInk(scene); p3dSceneExtras(scene); p3dSceneLift(scene);
     scene.parts.forEach(function(p){ if(p.fixedCol||(p.col==='#fbf7ec'&&p.alpha))return;           /* the paper sheet itself stays paper */
       var cls=p.p3dx?p.cls:p3dClassOf(p); p.col=p3dHex(p3dSlotFor(p._pk,cls)); });
   }catch(e){ p3dSay('⚠ colour preview failed: '+e.message); }
@@ -10794,10 +10796,25 @@ function p3dSceneReal(scene){ try{
       out.push({tris:tris,col:'#cccccc',p3dx:1,cls:'paper',_pk:p.key,hw:0,ax:[ca,0,sa],label:p.label,spin:paperSp.sp.spin,pose:paperSp.sp.pose,zTop:z0+D.g+D.jaw,clipEx:1}); });
     scene.p3dReal={maxTop:maxTop}; scene.p3dStack=ST;
   }catch(e){ try{ p3dSay('⚠ preview fell back to the simple model: '+e.message); }catch(_){} } }
+/* the drawing itself, inked on the paper: the same figure the schematic shows, as a thin flat ribbon.
+   On a turning paper board it is built in the paper's own frame and turns with it. */
+function p3dSceneInk(scene){ try{ var c=computeComplex(); if(!c.pen||!cxHasPen())return; var dr=cxDrawingC(c), ink=dr.ink; if(!ink||ink.filter(Boolean).length<3)return;
+    var ox=c.bbox.cx, oy=c.bbox.cy, paper=null; scene.parts.forEach(function(p){ if(!paper&&p.col==='#fbf7ec'&&p.alpha)paper=p; }); if(!paper)return;
+    var yF=1e9; paper.tris.forEach(function(tr){ tr.forEach(function(v){ if(v[1]<yF)yF=v[1]; }); }); var y=yF-0.07, w=0.26, tris=[], G=dr.G;
+    var X=function(p){ return G?p[0]:p[0]-ox; }, Z=function(p){ return G?p[1]:p[1]-oy; };
+    for(var i=0;i+1<ink.length;i++){ var p=ink[i], q=ink[i+1]; if(!p||!q)continue; var ax=X(p), az=Z(p), bx=X(q), bz=Z(q), dx=bx-ax, dz=bz-az, L=Math.hypot(dx,dz); if(L<1e-4||L>40)continue;
+      var nx=-dz/L*w, nz=dx/L*w, ex=dx/L*w*0.6, ez=dz/L*w*0.6;          /* a touch of overlap so corners do not gap */
+      var A=[ax-ex-nx,y,az-ez-nz], B=[bx+ex-nx,y,bz+ez-nz], C=[bx+ex+nx,y,bz+ez+nz], D=[ax-ex+nx,y,az-ez+nz]; tris.push([A,B,C]); tris.push([A,C,D]); }
+    if(!tris.length)return;
+    var o={tris:tris,col:'#1c2f6e',fixedCol:true,ink:true,hw:1,label:'the drawing',zTop:(paper.zTop!=null?paper.zTop:p3dCfg().t/2-yF),ax:[0,1,0]};
+    if(G){ var gs=null; scene.parts.forEach(function(p){ if(!gs&&p.gid===G.id&&p.spin)gs=p; }); if(!gs)return; o.spin=gs.spin; }
+    else if(dr.bed){ o.pose=function(s){ var po=[0,0]; try{ po=cxCoupleOffset(c,s,'paper'); }catch(_){} return {x:po[0],z:po[1],rot:0}; }; }
+    scene.parts.push(o); scene.p3dInk=tris.length/2;
+  }catch(_){} }
 /* after the winder and holder are added: how far each part lifts when the view explodes */
 function p3dSceneLift(scene){ try{ var reach=scene.reach||200, mx=1; scene.parts.forEach(function(sp){ if(sp.zTop==null){ var mn=1e9; (sp.tris||[]).forEach(function(tr){ tr.forEach(function(v){ if(v[1]<mn)mn=v[1]; }); }); sp.zTop=(p3dCfg().t/2)-mn; } if(sp.zTop>mx&&sp.zTop<400)mx=sp.zTop; });
     var k=Math.min(6,(0.85*reach)/(mx+6)), extra=0.2*reach, mid=(k*mx+extra)/2;
-    scene.parts.forEach(function(sp){ var z=Math.max(0,Math.min(mx,sp.zTop)); sp.ex=k*z+(sp.pinEx>0?extra:sp.pinEx<0?-0.35*extra:sp.clipEx?0.3*extra:0); if(sp.hw&&sp.fixedCol)sp.ex=k*mx+extra; sp.exMid=mid; });
+    scene.parts.forEach(function(sp){ var z=Math.max(0,Math.min(mx,sp.zTop)); sp.ex=k*z+(sp.pinEx>0?extra:sp.pinEx<0?-0.35*extra:sp.clipEx?0.3*extra:0); if(sp.hw&&sp.fixedCol&&!sp.ink)sp.ex=k*mx+extra; sp.exMid=mid; });
   }catch(_){} }
 /* ---------- picking: which part is under the pointer ---------- */
 function p3dPick(px,py){ try{ if(!GL||!GL.ok||!GL.pickState)return null; var Q=GL.pickState(); if(!Q||!Q.parts)return null;
@@ -10838,7 +10855,7 @@ function p3dExplodeSet(on,k){ var was=P3D_EX.on; P3D_EX.on=!!on; if(k!=null)P3D_
 function p3dViewInit(){ var cv=document.getElementById('gl'); if(!cv||!cv.parentNode||document.getElementById('p3dExBar'))return;
   var bar=document.createElement('div'); bar.id='p3dExBar'; bar.className='p3d-exbar';
   bar.innerHTML='<button type="button" id="p3dExBtn" aria-pressed="false" title="Pull the machine apart to see every printed part">Exploded view</button><input type="range" id="p3dExK" min="5" max="100" value="70" disabled aria-label="how far apart"><span class="p3d-exhint">Drag to turn · right-drag or Shift-drag to slide · scroll to zoom · click a part to colour it</span>';
-  cv.parentNode.appendChild(bar);
+  cv.parentNode.appendChild(bar); try{ p3dDeskInit(); }catch(_){}
   bar.addEventListener('click',function(e){ if(e.target.id==='p3dExBtn')p3dExplodeSet(!P3D_EX.on); });
   bar.addEventListener('input',function(e){ if(e.target.id==='p3dExK'){ P3D_EX.k=(+e.target.value)/100; try{ GL.draw(); }catch(_){} } });
   var down=null;
@@ -10848,6 +10865,128 @@ function p3dViewInit(){ var cv=document.getElementById('gl'); if(!cv||!cv.parent
   cv.addEventListener('pointerup',function(e){ var d=down; down=null; if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>5||Date.now()-d.t>600)return;
     var r=cv.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, sp=p3dPick(px,py); if(sp)p3dPopOpen(sp,px,py); else p3dPopClose(); });
   cv.parentNode.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#p3dPop'))p3dPopClick(e); }); }
+
+/* =====================================================================
+   3D Contraptions — "On the desk": the printed machine lying on a workbench,
+   with real props (hand tools, a mug and pencils, a 30 cm steel ruler you can
+   drag about to judge size) and soft shadows.
+   The props and the bench photo live in one side file, assets/3d-contraptions/
+   desk-pack.bin, fetched only when this view is switched on.
+   The desk is the plane behind the back board: scene y = yD, "up" is −y.
+   ===================================================================== */
+var P3D_DESK={on:false,state:'idle',err:'',pack:null,glr:null,ruler:{x:0,z:0,a:0,set:false},lay:null,drag:null,URL:'assets/3d-contraptions/desk-pack.bin',
+  L:[-0.52,-0.6],SH:1024,HALF:760};
+function p3dDeskOn(){ return !!(P3D_DESK.on&&P3D_DESK.state==='ready'); }
+function p3dDeskY(){ var t=p3dCfg().t; return t/2+t+0.05; }
+function p3dDeskParse(buf){ var dv=new DataView(buf); if(dv.getUint32(0,true)!==0x4b443350)throw new Error('not a desk pack');
+  var n=dv.getUint32(4,true), head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,n))), base=8+n;
+  var sl=function(o){ return buf.slice(base+o[0],base+o[0]+o[1]); };
+  return {head:head,objs:head.objs.map(function(o){ return {meta:o,pos:new Uint16Array(sl(o.off[0])),nrm:new Int8Array(sl(o.off[1])),uv:new Uint16Array(sl(o.off[2])),idx:new Uint16Array(sl(o.off[3])),img:new Blob([sl(o.off[4])],{type:'image/jpeg'})}; }),
+    desk:{w:head.desk.w,h:head.desk.h,img:new Blob([sl(head.desk.off)],{type:'image/jpeg'})}}; }
+function p3dDeskImage(blob){ if(typeof createImageBitmap==='function')return createImageBitmap(blob);
+  return new Promise(function(res,rej){ var im=new Image(), u=URL.createObjectURL(blob); im.onload=function(){ URL.revokeObjectURL(u); res(im); }; im.onerror=rej; im.src=u; }); }
+function p3dDeskLoad(buf){ P3D_DESK.state='loading'; p3dDeskUI();
+  var go=buf?Promise.resolve(buf):fetch(P3D_DESK.URL).then(function(r){ if(!r.ok)throw new Error('HTTP '+r.status); return r.arrayBuffer(); });
+  return go.then(function(b){ var pk=p3dDeskParse(b); return Promise.all(pk.objs.map(function(o){ return o.meta.texOf!=null?null:p3dDeskImage(o.img); }).concat([p3dDeskImage(pk.desk.img)])).then(function(ims){
+      pk.objs.forEach(function(o,i){ o.bitmap=ims[i]; }); pk.desk.bitmap=ims[ims.length-1]; P3D_DESK.pack=pk; P3D_DESK.glr=null; P3D_DESK.state='ready'; P3D_DESK.err=''; }); })
+    .catch(function(e){ P3D_DESK.state='error'; P3D_DESK.err=String(e&&e.message||e); })
+    .then(function(){ p3dDeskUI(); try{ if(p3dDeskOn()&&GL&&GL.ok){ GL.zoomBy(0.72); GL.draw(); } }catch(_){} }); }
+function p3dDeskSet(on){ P3D_DESK.on=!!on; if(P3D_DESK.on&&(P3D_DESK.state==='idle'||P3D_DESK.state==='error'))p3dDeskLoad(); else { p3dDeskUI(); try{ if(GL&&GL.ok){ if(P3D_DESK.state==='ready')GL.zoomBy(on?0.72:1/0.72); GL.draw(); } }catch(_){} } }
+function p3dDeskUI(){ var b=document.getElementById('p3dDeskBtn'), m=document.getElementById('p3dDeskMsg'); if(b)b.setAttribute('aria-pressed',String(P3D_DESK.on));
+  var st=document.querySelector('.stage'); if(st)st.classList.toggle('p3d-desk',p3dDeskOn());
+  if(!m)return; m.innerHTML=''; m.style.display='none'; if(!P3D_DESK.on)return;
+  if(P3D_DESK.state==='loading'){ m.style.display=''; m.textContent='Fetching the workbench…'; }
+  else if(P3D_DESK.state==='error'){ m.style.display=''; m.innerHTML='The workbench scene file could not be fetched ('+p3dEsc(P3D_DESK.err)+'). It loads when this page comes from the website; opened as a file on your computer, pick it yourself: <label class="p3d-b ghost" style="display:inline-block;cursor:pointer">Choose desk-pack.bin<input type="file" id="p3dDeskFile" accept=".bin" style="display:none"></label>'; }
+  else if(P3D_DESK.state==='ready'){ m.style.display=''; m.textContent='Drag the 30 cm ruler to measure · drag one of its ends to swing it'; } }
+/* ---- where things sit: machine in the middle, tools to the left, mug and pencils to the right, ruler in front ---- */
+function p3dDeskLayout(reach){ var half=Math.max(60,(reach||200)/2), R=P3D_DESK.ruler;
+  if(!R.set||R.forReach!==Math.round(half)){ if(!R.moved){ R.x=70; R.z=-(half+38); R.a=0; } R.set=true; R.forReach=Math.round(half); }
+  return {snail:{x:-(half+45),z:half+160,a:-0.5},tools:{x:-(half+250),z:-10,a:0.05},mug:{x:half+120,z:half*0.25+20,a:-0.12},ruler:{x:R.x,z:R.z,a:R.a}}; }
+function p3dDeskM(pl,yD){ var c=Math.cos(pl.a), s=Math.sin(pl.a); return [c,0,s,0, 0,-1,0,0, s,0,-c,0, pl.x,yD,pl.z,1]; }
+/* ---- GL resources ---- */
+function p3dDeskGL(gl){ var D=P3D_DESK; if(D.glr&&D.glr.gl===gl)return D.glr; var pk=D.pack; if(!pk)return null;
+  var sh=function(type,src){ var o=gl.createShader(type); gl.shaderSource(o,src); gl.compileShader(o); if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o)); return o; };
+  var prog=function(vs,fs,names){ var p=gl.createProgram(); gl.attachShader(p,sh(gl.VERTEX_SHADER,vs)); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+    var L={p:p}; names.forEach(function(n){ L[n]=n.charAt(0)==='a'?gl.getAttribLocation(p,n):gl.getUniformLocation(p,n); }); return L; };
+  var tex=function(bm,rep){ var t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,bm); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,rep); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,rep);
+    var af=gl.getExtension('EXT_texture_filter_anisotropic'); if(af)gl.texParameterf(gl.TEXTURE_2D,af.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)||1)); return t; };
+  var R={gl:gl};
+  /* props: quantised position/normal/uv, base-colour texture, a soft key light */
+  R.prop=prog('attribute vec3 aPos;attribute vec3 aNrm;attribute vec2 aUv;uniform mat4 uP,uV,uM;uniform vec3 uLo,uSz;varying vec3 vN,vW;varying vec2 vUv;void main(){vec4 w=uM*vec4(uLo+aPos*uSz,1.0);vW=w.xyz;vN=mat3(uM)*aNrm;vUv=aUv;gl_Position=uP*uV*w;}',
+    'precision mediump float;uniform sampler2D uT;uniform vec3 uEye,uLd;uniform float uGl;varying vec3 vN,vW;varying vec2 vUv;void main(){vec3 n=normalize(vN),v=normalize(uEye-vW);if(dot(n,v)<0.0)n=-n;vec3 c=texture2D(uT,vUv).rgb;float d=max(dot(n,uLd),0.0);vec3 h=normalize(uLd+v);float s=pow(max(dot(n,h),0.0),40.0)*uGl;float hemi=0.5+0.5*(-n.y);gl_FragColor=vec4(c*(0.46+0.2*hemi+0.5*d)+vec3(s),1.0);}',
+    ['aPos','aNrm','aUv','uP','uV','uM','uLo','uSz','uT','uEye','uLd','uGl']);
+  /* the bench: the photo, mirrored outward so it never runs out, soft shadows from a top-down shadow picture, fading to nothing far away */
+  R.desk=prog('attribute vec2 aXZ;uniform mat4 uP,uV;uniform float uY;varying vec2 vXZ;void main(){vXZ=aXZ;gl_Position=uP*uV*vec4(aXZ.x,uY,aXZ.y,1.0);}',
+    'precision mediump float;uniform sampler2D uT,uS;uniform vec2 uWH;uniform float uHalf,uPx;varying vec2 vXZ;'+
+    'void main(){vec2 uv=vec2(vXZ.x/uWH.x+0.5,0.5-vXZ.y/uWH.y);vec3 c=texture2D(uT,uv).rgb;vec2 q=vXZ/uHalf*0.5+0.5;float s=0.0;'+
+    'if(q.x>0.0&&q.x<1.0&&q.y>0.0&&q.y<1.0){float edge=smoothstep(0.0,0.06,min(min(q.x,1.0-q.x),min(q.y,1.0-q.y)));'+
+    /* the shadow picture's own smaller copies give a smooth blur: a crisp-ish cast shadow, a soft one, and a wide contact shade */
+    'float s1=texture2D(uS,q,1.6).r,s2=texture2D(uS,q,3.4).r,s3=texture2D(uS,q,5.2).r;s=(1.0-(1.0-0.34*s1)*(1.0-0.26*s2)*(1.0-0.3*s3))*edge;}'+
+    'float far=length(vXZ);float a=1.0-smoothstep(1100.0,2300.0,far);float vig=1.0-0.22*smoothstep(500.0,1500.0,far);gl_FragColor=vec4(c*(1.0-s)*vig*a,a);}',
+    ['aXZ','uP','uV','uY','uT','uS','uWH','uHalf','uPx']);
+  /* shadow picture: everything flattened onto the bench along the light, seen from straight above */
+  R.shM=prog('attribute vec3 aPos;uniform mat4 uM;uniform vec3 uLo,uSz;uniform vec2 uL;uniform float uY,uHalf;void main(){vec4 w=uM*vec4(uLo+aPos*uSz,1.0);float h=max(0.0,uY-w.y);gl_Position=vec4((w.x+uL.x*h)/uHalf,(w.z+uL.y*h)/uHalf,0.0,1.0);}',
+    'precision mediump float;void main(){gl_FragColor=vec4(1.0);}',['aPos','uM','uLo','uSz','uL','uY','uHalf']);
+  var buf=function(target,data){ var b=gl.createBuffer(); gl.bindBuffer(target,b); gl.bufferData(target,data,gl.STATIC_DRAW); return b; };
+  R.objs=pk.objs.map(function(o){ return {meta:o.meta,pos:buf(gl.ARRAY_BUFFER,o.pos),nrm:buf(gl.ARRAY_BUFFER,o.nrm),uv:buf(gl.ARRAY_BUFFER,o.uv),idx:buf(gl.ELEMENT_ARRAY_BUFFER,o.idx),n:o.meta.ni,tex:o.meta.texOf!=null?null:tex(o.bitmap,gl.CLAMP_TO_EDGE),
+      lo:o.meta.lo,sz:[o.meta.hi[0]-o.meta.lo[0],o.meta.hi[1]-o.meta.lo[1],o.meta.hi[2]-o.meta.lo[2]]}; });
+  R.objs.forEach(function(o){ if(!o.tex&&o.meta.texOf!=null)o.tex=R.objs[o.meta.texOf].tex; });
+  R.deskTex=tex(pk.desk.bitmap,gl.MIRRORED_REPEAT); R.deskWH=[pk.desk.w,pk.desk.h];
+  var B=2600; R.quad=buf(gl.ARRAY_BUFFER,new Float32Array([-B,-B, B,-B, -B,B, -B,B, B,-B, B,B]));
+  R.shTex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,R.shTex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,D.SH,D.SH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); gl.generateMipmap(gl.TEXTURE_2D);
+  R.fbo=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,R.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,R.shTex,0); gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  D.glr=R; return R; }
+/* called by the renderer every frame, before the machine is drawn */
+function p3dDeskDraw(gl,P,V,eye,Q){ if(!p3dDeskOn())return; var D=P3D_DESK, R=null; try{ R=p3dDeskGL(gl); }catch(e){ D.state='error'; D.err=String(e.message||e); p3dDeskUI(); return; } if(!R)return;
+  var yD=p3dDeskY(), lay=p3dDeskLayout(Q.reach); D.lay=lay; D.cam={eye:eye.slice(),W:Q.W,H:Q.H};
+  var Ms=R.objs.map(function(o){ return new Float32Array(p3dDeskM(lay[o.meta.name]||{x:0,z:0,a:0},yD)); }), on=[];
+  var arr=function(loc,b,n,type,norm){ if(loc<0)return; gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,n,type,!!norm,0,0); on.push(loc); };
+  var off=function(){ on.forEach(function(l){ gl.disableVertexAttribArray(l); }); on=[]; };
+  /* 1. shadow picture */
+  gl.bindFramebuffer(gl.FRAMEBUFFER,R.fbo); gl.viewport(0,0,D.SH,D.SH); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(R.shM.p); gl.uniform2f(R.shM.uL,D.L[0],D.L[1]); gl.uniform1f(R.shM.uY,yD); gl.uniform1f(R.shM.uHalf,D.HALF);
+  R.objs.forEach(function(o,i){ gl.uniformMatrix4fv(R.shM.uM,false,Ms[i]); gl.uniform3f(R.shM.uLo,o.lo[0],o.lo[1],o.lo[2]); gl.uniform3f(R.shM.uSz,o.sz[0],o.sz[1],o.sz[2]);
+    arr(R.shM.aPos,o.pos,3,gl.UNSIGNED_SHORT,true); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.idx); gl.drawElements(gl.TRIANGLES,o.n,gl.UNSIGNED_SHORT,0); off(); });
+  gl.uniform3f(R.shM.uLo,0,0,0); gl.uniform3f(R.shM.uSz,1,1,1);
+  (Q.parts||[]).forEach(function(p,i){ if(p.alpha!=null&&p.alpha<0.6)return; gl.uniformMatrix4fv(R.shM.uM,false,new Float32Array(Q.models[i])); arr(R.shM.aPos,p.pos,3,gl.FLOAT,false); gl.drawArrays(gl.TRIANGLES,0,p.nV); off(); });
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,Q.cv.width,Q.cv.height); gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,0);
+  gl.bindTexture(gl.TEXTURE_2D,R.shTex); gl.generateMipmap(gl.TEXTURE_2D);
+  /* 2. the bench */
+  gl.useProgram(R.desk.p); gl.uniformMatrix4fv(R.desk.uP,false,P); gl.uniformMatrix4fv(R.desk.uV,false,V); gl.uniform1f(R.desk.uY,yD+0.02); gl.uniform2f(R.desk.uWH,R.deskWH[0],R.deskWH[1]); gl.uniform1f(R.desk.uHalf,D.HALF); gl.uniform1f(R.desk.uPx,2*D.HALF/D.SH);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,R.deskTex); gl.uniform1i(R.desk.uT,0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,R.shTex); gl.uniform1i(R.desk.uS,1); gl.activeTexture(gl.TEXTURE0);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); arr(R.desk.aXZ,R.quad,2,gl.FLOAT,false); gl.drawArrays(gl.TRIANGLES,0,6); off(); gl.disable(gl.BLEND);
+  /* 3. the props */
+  var ld=[-D.L[0],-1,-D.L[1]], ln=Math.hypot(ld[0],ld[1],ld[2]); gl.useProgram(R.prop.p); gl.uniformMatrix4fv(R.prop.uP,false,P); gl.uniformMatrix4fv(R.prop.uV,false,V); gl.uniform3f(R.prop.uEye,eye[0],eye[1],eye[2]); gl.uniform3f(R.prop.uLd,ld[0]/ln,ld[1]/ln,ld[2]/ln); gl.uniform1i(R.prop.uT,0);
+  R.objs.forEach(function(o,i){ gl.uniformMatrix4fv(R.prop.uM,false,Ms[i]); gl.uniform3f(R.prop.uLo,o.lo[0],o.lo[1],o.lo[2]); gl.uniform3f(R.prop.uSz,o.sz[0],o.sz[1],o.sz[2]); gl.uniform1f(R.prop.uGl,o.meta.name==='ruler'?0.32:o.meta.name==='tools'?0.12:0.16);
+    gl.bindTexture(gl.TEXTURE_2D,o.tex); arr(R.prop.aPos,o.pos,3,gl.UNSIGNED_SHORT,true); arr(R.prop.aNrm,o.nrm,4,gl.BYTE,true); arr(R.prop.aUv,o.uv,2,gl.UNSIGNED_SHORT,true);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.idx); gl.drawElements(gl.TRIANGLES,o.n,gl.UNSIGNED_SHORT,0); off(); });
+  gl.bindTexture(gl.TEXTURE_2D,null); }
+/* ---- the ruler: where does the pointer touch the bench? ---- */
+function p3dDeskPoint(px,py){ try{ var c=GL.cam(), D=P3D_DESK; if(!D.cam)return null; var b=p3dCamBasis(c.az,c.el), W=D.cam.W, H=D.cam.H, th=Math.tan(0.4), nx=(2*px/W-1)*th*(W/H), ny=(1-2*py/H)*th;
+    var d=[b.f[0]+b.r[0]*nx+b.u[0]*ny,b.f[1]+b.r[1]*nx+b.u[1]*ny,b.f[2]+b.r[2]*nx+b.u[2]*ny], e=D.cam.eye, yD=p3dDeskY()-2.5; if(Math.abs(d[1])<1e-9)return null;
+    var t=(yD-e[1])/d[1]; if(t<=0)return null; return [e[0]+d[0]*t,e[2]+d[2]*t]; }catch(_){ return null; } }
+function p3dDeskRulerHit(pt){ var D=P3D_DESK, R=D.ruler, o=D.pack&&D.pack.objs.filter(function(q){return q.meta.name==='ruler';})[0]; if(!o||!pt)return null;
+  var dx=pt[0]-R.x, dz=pt[1]-R.z, c=Math.cos(R.a), s=Math.sin(R.a), u=c*dx+s*dz, v=-s*dx+c*dz, L=o.meta.hi[0]-o.meta.lo[0], Wd=o.meta.hi[2]-o.meta.lo[2];
+  if(Math.abs(u)>L/2+4||Math.abs(v)>Wd/2+7)return null; return {u:u,v:v,end:Math.abs(u)>L*0.3?(u>0?1:-1):0}; }
+function p3dDeskInit(){ var cv=document.getElementById('gl'), bar=document.getElementById('p3dExBar'); if(!cv||!bar||document.getElementById('p3dDeskBtn'))return;
+  var b=document.createElement('button'); b.type='button'; b.id='p3dDeskBtn'; b.setAttribute('aria-pressed','false'); b.title='Show the printed machine on a workbench, with a ruler for scale'; b.textContent='On the desk';
+  bar.insertBefore(b,bar.children[1]||null); b.addEventListener('click',function(e){ e.stopPropagation(); p3dDeskSet(!P3D_DESK.on); });
+  var m=document.createElement('div'); m.id='p3dDeskMsg'; m.className='p3d-deskmsg'; m.style.display='none'; cv.parentNode.appendChild(m);
+  m.addEventListener('change',function(e){ if(e.target.id!=='p3dDeskFile'||!e.target.files[0])return; e.target.files[0].arrayBuffer().then(function(buf){ p3dDeskLoad(buf); }); });
+  var loc=function(e){ var r=cv.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; };
+  cv.addEventListener('pointerdown',function(e){ if(!p3dDeskOn()||e.button!==0||e.shiftKey||e.ctrlKey||e.metaKey)return; var q=loc(e), pt=p3dDeskPoint(q[0],q[1]), hit=p3dDeskRulerHit(pt); if(!hit)return;
+    /* a machine part in front of the ruler wins */
+    try{ var sp=p3dPick(q[0],q[1]); if(sp&&sp._pk!=null){ var Q=GL.pickState(); if(sp.cls!=='board'&&sp.zTop>3)return; } }catch(_){}
+    var R=P3D_DESK.ruler; P3D_DESK.drag={end:hit.end,dx:pt[0]-R.x,dz:pt[1]-R.z,a0:R.a,g0:Math.atan2(pt[1]-R.z,pt[0]-R.x),id:e.pointerId}; R.moved=true;
+    try{ cv.setPointerCapture(e.pointerId); }catch(_){} cv.classList.add('grabbing'); e.stopImmediatePropagation(); e.preventDefault(); },true);
+  cv.addEventListener('pointermove',function(e){ var d=P3D_DESK.drag; if(!d){ if(p3dDeskOn()&&!e.buttons){ var q0=loc(e); cv.style.cursor=p3dDeskRulerHit(p3dDeskPoint(q0[0],q0[1]))?'move':''; } return; }
+    var q=loc(e), pt=p3dDeskPoint(q[0],q[1]); e.stopImmediatePropagation(); if(!pt)return; var R=P3D_DESK.ruler;
+    if(d.end){ R.a=d.a0+(Math.atan2(pt[1]-R.z,pt[0]-R.x)-d.g0); } else { R.x=Math.max(-1000,Math.min(1000,pt[0]-d.dx)); R.z=Math.max(-1000,Math.min(1000,pt[1]-d.dz)); }
+    try{ GL.draw(); }catch(_){} },true);
+  var end=function(e){ if(!P3D_DESK.drag)return; P3D_DESK.drag=null; cv.classList.remove('grabbing'); e.stopImmediatePropagation(); };
+  cv.addEventListener('pointerup',end,true); cv.addEventListener('pointercancel',end,true); }
 
 try{p3dInit();}catch(e){console.error('3D Contraptions init failed',e);}
 renderGearList();refreshBolts();syncSizeUI();try{renderPrep();placeSpokes();cxUndoBtn();}catch(_){}
