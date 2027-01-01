@@ -3379,6 +3379,7 @@ function computeComplex0(){ try{cxSyncSplitMax();}catch(_){}
          &&S.cx.pen.pins.every(pinOK))))?S.cx.pen:null;
   const c={gears:G,m,byId,pen,bbox:{minX:mnx,maxX:mxx,minY:mny,maxY:mxy,cx:(mnx+mxx)/2,cy:(mny+mxy)/2,w:mxx-mnx,h:mxy-mny},layers:maxL+1,output,overlaps};
   try{ p3dWindBBox(c); }catch(_){}
+  try{ p3dGripBBox(c); }catch(_){}
   if(pen&&pen.sliders&&pen.sliders.length){ try{ cxSliderNeeds(c); }catch(_){} }
   return c;
 }
@@ -5554,6 +5555,7 @@ function cxBoardPrimsWorld(c){
       let g=null,bd=1e9; c.gears.forEach(q=>{ const d=Math.hypot(q.x-pp.x,q.y-pp.y); if(d<bd){bd=d;g=q;} });
       if(g)prims.push({ax:g.x,ay:g.y,bx:pp.x,by:pp.y,r:Math.max(minR*0.7,5)}); }); }catch(_){}
   try{ p3dWindPrims(c,prims); }catch(_){}
+  try{ p3dGripPrims(c,prims); }catch(_){}
   return prims; }
 // closed loops -> solid pieces with windows. Sign of the signed area separates outside from
 // inside, so an island and a hole through the board are never confused for one another.
@@ -9369,7 +9371,7 @@ document.getElementById('shrinkBtn').addEventListener('click',()=>{const on=docu
    Hardware rule carried over from the laser tool: clearances are ABSOLUTE millimetres and
    never scale with the machine.
    ========================================================================================== */
-var P3D_BUILD='printgear-11';
+var P3D_BUILD='printgear-13';
 var P3D_CLASSES=[
   {k:'gear', name:'Gears',               slot:2},
   {k:'arm',  name:'Arms',                slot:3},
@@ -9387,14 +9389,15 @@ var P3D_BEDS={ '220':[220,220,'220 × 220 — Ender 3'], '256':[256,256,'256 × 
                '350':[350,350,'350 × 350 — K2 Plus'], 'custom':[0,0,'Custom…'] };
 var P3D_MEMO=null, P3D_STEP='design';
 
-function p3dCfg(){ var d={ pinD:5, press:0.10, free:0.35, slot:0.30, t:4, armT:3, paperT:2.6, collarH:3,
-    bed:'260', bedW:260, bedH:260, gap:4, fuse:true, packBy:'colour', size:0.6, holder:false, finish:'std', clips:true, snap:0.3, washer:0.6, paperPins:true,
+function p3dCfg(){ var d={ pinD:5, press:0.10, free:0.35, slot:0.30, t:4, boardT:5, grip:'auto', armT:3, paperT:2.6, collarH:3,
+    bed:'260', bedW:260, bedH:260, gap:4, fuse:true, packBy:'colour', size:0.6, holder:false, holderFuse:true, finish:'std', clips:true, snap:0.3, washer:0.6, paperPins:true, paperOne:true,
     palette:P3D_PALETTE0.map(function(p){return {name:p[0],hex:p[1]};}), cls:{}, over:{} };
   if(!S.p3d||typeof S.p3d!=='object')S.p3d={};
   var P=S.p3d; for(var k in d){ if(P[k]==null)P[k]=d[k]; }
   if(!Array.isArray(P.palette)||P.palette.length!==8)P.palette=d.palette;
   P3D_CLASSES.forEach(function(c){ if(!(P.cls[c.k]>=1&&P.cls[c.k]<=8))P.cls[c.k]=c.slot; });
   P.pinD=Math.max(2.5,Math.min(10,+P.pinD||5)); P.t=Math.max(1.6,Math.min(12,+P.t||4));
+  P.boardT=Math.max(3,Math.min(12,+P.boardT||5));
   P.armT=Math.max(1.2,Math.min(12,+P.armT||3)); P.paperT=Math.max(1,Math.min(12,+P.paperT||2.4));
   P.press=Math.max(-0.2,Math.min(0.6,+P.press)); P.free=Math.max(0.05,Math.min(1,+P.free)); P.slot=Math.max(0,Math.min(1,+P.slot));
   if(!isFinite(P.press))P.press=0.1; if(!isFinite(P.free))P.free=0.35; if(!isFinite(P.slot))P.slot=0.3;
@@ -9553,8 +9556,8 @@ function p3dSolidOnce(loops,h,posts,shift,profs){ var tris=[], bad=0, al=(shift|
     /* stepped / square holes and raised bosses: the hole is a stack of outlines, wider at the
        bottom where a snap pin's barb sits; a boss is a ring standing on the top face round it */
     var pm=(profs||[]).filter(function(pf){ return pointInPoly2([pf.x,pf.y],O); }), rev=function(L){ return L.slice().reverse(); };
-    pm.forEach(function(pf){ pf._r=pf.rings.map(function(zr){ return rev(p3dShapeLoop(pf.shape||'c',zr[1],pf.x,pf.y,pf.ang||0)); }); pf._b=pf.boss?p3dCirc(pf.boss.r,36,pf.x,pf.y):null; });
-    var Hb=H.concat(pm.map(function(pf){ return pf._r[0]; })), Ht=H.concat(rings.map(rev),pm.map(function(pf){ return pf._b?rev(pf._b):pf._r[pf._r.length-1]; }));
+    pm.forEach(function(pf){ pf._r=pf.rings.map(function(zr){ return rev(p3dShapeLoop(pf.shape||'c',zr[1],pf.x,pf.y,pf.ang||0)); }); pf._b=pf.boss?p3dCirc(pf.boss.r,Math.max(36,Math.ceil(pf.boss.r*4.2)),pf.x,pf.y):null; pf._b2=(pf.boss&&pf.boss.r2>pf.boss.r+0.2&&pf.boss.h2>0.05&&pf.boss.h2<pf.boss.h)?p3dCirc(pf.boss.r2,Math.max(36,Math.ceil(pf.boss.r2*4.2)),pf.x,pf.y):null; });
+    var Hb=H.concat(pm.map(function(pf){ return pf._r[0]; })), Ht=H.concat(rings.map(rev),pm.map(function(pf){ return pf._b2?rev(pf._b2):pf._b?rev(pf._b):pf._r[pf._r.length-1]; }));
     var bot=p3dTriTurn(O,Hb,al), top=p3dTriTurn(O,Ht,al);
     var need=function(nO,holes){ var n=nO; holes.forEach(function(x){ n+=x.length+2; }); return n-2; };
     if(bot.length!==need(O.length,Hb))bad++;
@@ -9564,8 +9567,12 @@ function p3dSolidOnce(loops,h,posts,shift,profs){ var tris=[], bad=0, al=(shift|
     pm.forEach(function(pf){ var n=pf._r.length;
       for(var s=0;s<n-1;s++){ var A=pf._r[s], B=pf._r[s+1], za=pf.rings[s][0], zb=pf.rings[s+1][0];
         for(var i=0;i<A.length;i++){ var j=(i+1)%A.length; tris.push([[A[i][0],A[i][1],za],[A[j][0],A[j][1],za],[B[j][0],B[j][1],zb]]); tris.push([[A[i][0],A[i][1],za],[B[j][0],B[j][1],zb],[B[i][0],B[i][1],zb]]); } }
-      if(pf._b){ var zB=h+pf.boss.h, Bc=pf._b, Lr=pf._r[n-1];
-        for(var i2=0;i2<Bc.length;i2++){ var a=Bc[i2], b=Bc[(i2+1)%Bc.length]; put(a,b,b,h,h,zB); put(a,b,a,h,zB,zB); }
+      if(pf._b){ var zB=h+pf.boss.h, Bc=pf._b, Lr=pf._r[n-1], zS=h;
+        if(pf._b2){ var C2=pf._b2; zS=h+pf.boss.h2;                      /* the collar: a wider step the knob sits on */
+          for(var i3=0;i3<C2.length;i3++){ var a3=C2[i3], b3=C2[(i3+1)%C2.length]; put(a3,b3,b3,h,h,zS); put(a3,b3,a3,h,zS,zS); }
+          var capC=p3dTriTurn(C2,[rev(Bc)],al); if(capC.length!==C2.length+Bc.length)bad++;
+          capC.forEach(function(f){ if(p3dTri2(f)>0)put(f[0],f[1],f[2],zS,zS,zS); else put(f[0],f[2],f[1],zS,zS,zS); }); }
+        for(var i2=0;i2<Bc.length;i2++){ var a=Bc[i2], b=Bc[(i2+1)%Bc.length]; put(a,b,b,zS,zS,zB); put(a,b,a,zS,zB,zB); }
         var capB=p3dTriTurn(Bc,[Lr],al); if(capB.length!==Bc.length+Lr.length)bad++;
         capB.forEach(function(f){ if(p3dTri2(f)>0)put(f[0],f[1],f[2],zB,zB,zB); else put(f[0],f[2],f[1],zB,zB,zB); }); } });
     [O].concat(H).forEach(function(R){ for(var i=0;i<R.length;i++){ var p=R[i], q=R[(i+1)%R.length];
@@ -9611,6 +9618,16 @@ function p3dManifold(tris){ var n=tris.length, ids=new Int32Array(n*3), L1=new M
     var e1=a*NV+b2, e2=b2*NV+c, e3=c*NV+a; E.set(e1,(E.get(e1)||0)+1); E.set(e2,(E.get(e2)||0)+1); E.set(e3,(E.get(e3)||0)+1); }
   E.forEach(function(cnt,key){ var p=Math.floor(key/NV), q=key-p*NV; if(cnt!==1||E.get(q*NV+p)!==1)bad++; });
   return bad; }
+function p3dRectLoop(q,lw,lt,cham){ var a=Math.atan2(q[1],q[0]), tx=-Math.sin(a), ty=Math.cos(a), rx=Math.cos(a), ry=Math.sin(a), c=cham||0, P=function(u,v){ return [q[0]+tx*u+rx*v,q[1]+ty*u+ry*v]; }, hu=lw/2, hv=lt/2;
+  var L=c>0?[P(-hu+c,-hv),P(hu-c,-hv),P(hu,-hv+c),P(hu,hv-c),P(hu-c,hv),P(-hu+c,hv),P(-hu,hv-c),P(-hu,-hv+c)]:[P(-hu,-hv),P(hu,-hv),P(hu,hv),P(-hu,hv)];
+  return ringArea2(L)<0?L.reverse():L; }
+function p3dPaperTable(O,ro,ri,lugs,hB,hR,hL){ var RO=p3dCirc(ro,72), RI=p3dCirc(ri,64), tris=[], bad=0;
+  var cap=function(outer,holes,z){ var T=p3dTriTurn(outer,holes.map(function(hq){ return hq.slice().reverse(); }),0), need=outer.length-2; holes.forEach(function(hq){ need+=hq.length+2; }); if(T.length!==need)bad++;
+    T.forEach(function(f){ tris.push([[f[0][0],f[0][1],z],[f[1][0],f[1][1],z],[f[2][0],f[2][1],z]]); }); };
+  var wall=function(L,z0,z1){ for(var i=0;i<L.length;i++){ var a=L[i], b=L[(i+1)%L.length]; tris.push([[a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1]]); tris.push([[a[0],a[1],z0],[b[0],b[1],z1],[a[0],a[1],z1]]); } };
+  cap(O,[],0); wall(O,0,hB); cap(O,[RO],hB); cap(RI,[],hB); wall(RO,hB,hB+hR); wall(RI,hB,hB+hR); cap(RO,[RI].concat(lugs),hB+hR);
+  lugs.forEach(function(l){ wall(l,hB+hR,hB+hR+hL); cap(l,[],hB+hR+hL); });
+  var out=p3dOrient(tris); return {tris:out,bad:bad+(p3dManifold(out)?1:0)}; }
 function p3dCollarLoop(d,P){ var ri=Math.max(0.8,(d+P.press-0.1)/2), ro=ri+Math.max(2.2,d*0.45), w=0.8, n=36, o=[];
   var ao=Math.asin(Math.min(0.9,(w/2)/ro)), ai=Math.asin(Math.min(0.9,(w/2)/ri));
   for(var i=0;i<=n;i++){ var a=ao+(2*Math.PI-2*ao)*i/n; o.push([ro*Math.cos(a),ro*Math.sin(a)]); }
@@ -9791,20 +9808,21 @@ function p3dPartsBuild0(){
       var profs=[], asmZ=null, d0=P.pinD;
       var findRound=function(x,y,tol){ var hit=-1, best=tol||0.6; loops.forEach(function(L,i){ if(i===oi)return; var b=p3dBBox([L]), dd=Math.hypot(b.cx-x,b.cy-y);
           if(dd<best&&Math.abs(b.w-b.h)<0.3&&b.w<2*d0+3){ best=dd; hit=i; } }); return hit; };
-      var bossR=function(x,y,capR){ var md=1e9, O1=loops[oi]; for(var i=0;i<O1.length;i++){ var A=O1[i], Bq=O1[(i+1)%O1.length], dx=Bq[0]-A[0], dy=Bq[1]-A[1], tt=Math.max(0,Math.min(1,((x-A[0])*dx+(y-A[1])*dy)/(dx*dx+dy*dy||1))); md=Math.min(md,Math.hypot(x-A[0]-tt*dx,y-A[1]-tt*dy)); }
+      var bossR=function(x,y,capR,maxR){ var md=1e9, O1=loops[oi]; for(var i=0;i<O1.length;i++){ var A=O1[i], Bq=O1[(i+1)%O1.length], dx=Bq[0]-A[0], dy=Bq[1]-A[1], tt=Math.max(0,Math.min(1,((x-A[0])*dx+(y-A[1])*dy)/(dx*dx+dy*dy||1))); md=Math.min(md,Math.hypot(x-A[0]-tt*dx,y-A[1]-tt*dy)); }
         loops.forEach(function(L,i){ if(i===oi)return; L.forEach(function(q){ md=Math.min(md,Math.hypot(q[0]-x,q[1]-y)); }); });
-        profs.forEach(function(pf){ md=Math.min(md,Math.hypot(pf.x-x,pf.y-y)-(pf.boss?pf.boss.r:d0/2+0.6)); });
+        profs.forEach(function(pf){ md=Math.min(md,Math.hypot(pf.x-x,pf.y-y)-(pf.boss?(pf.boss.r2||pf.boss.r):d0/2+0.6)); });
         posts.forEach(function(q){ if(!q.rings)md=Math.min(md,Math.hypot(q.x-x,q.y-y)-q.r); });
-        return Math.min(d0/2+2.0,md-0.35,capR||99); };
-      var addProf=function(x,y,kind,hb,label,sq,ang,inv,cap){ if(inv)hb=0; var i=findRound(x,y,0.6); if(i<0)return false; var b=p3dBBox([loops[i]]), hx=b.cx, hy=b.cy, r0=b.w/2;
+        return Math.min(maxR||(d0/2+2.0),md-0.35,capR||99); };
+      var addProf=function(x,y,kind,hb,label,sq,ang,inv,cap,maxR){ if(inv)hb=0; var i=findRound(x,y,0.6); if(i<0)return false; var b=p3dBBox([loops[i]]), hx=b.cx, hy=b.cy, r0=b.w/2;
         loops.splice(i,1); if(i<oi)oi--;
-        var boss=null; if(hb>0){ var rb=bossR(hx,hy,cap); if(rb>=d0/2+1.0)boss={r:rb,h:hb}; else { ST.sleeves.push({h:hb,label:'spacer for the '+label}); hb=0; } } else hb=0;
+        var boss=null; if(hb>0){ var rb=bossR(hx,hy,cap,maxR); if(rb>=d0/2+1.0)boss={r:rb,h:hb}; else { ST.sleeves.push({h:hb,label:'spacer for the '+label}); hb=0; } } else hb=0;
         var rings; if(kind==='host'){ var hp=p3dHostProf(h,hb); rings=hp?hp.rings:[[0,(d0+P.press)/2],[h+hb,(d0+P.press)/2]];
           if(inv&&hp){ var W0=hp.rings[1][0], W1=hp.rings[2][0]; rings=[[0,hp.rings[2][1]],[h-W1,hp.rings[2][1]],[h-W0,hp.rings[0][1]],[h,hp.rings[0][1]]]; } }
         else rings=[[0,sq?(d0+P.free*0.6)/2:Math.max(r0,(d0+P.free)/2-0.01)],[h+hb,sq?(d0+P.free*0.6)/2:Math.max(r0,(d0+P.free)/2-0.01)]];
         profs.push({x:hx,y:hy,shape:sq?'q':'c',ang:ang||0,rings:rings,boss:boss,kind:kind}); return true; };
       var bossOn=function(nd,test){ var hb=0; (nd.boss||[]).forEach(function(bq){ if(test(bq.on))hb=bq.h; }); return hb; };
-      if(cls==='board'){ asmZ=-t; ST.nodes.forEach(function(nd){ if(nd.kind!=='axle')return; if(addProf(nd.fixed[0]-ox,nd.fixed[1]-oy,'host',ST.lift||0,'washer under '+nd.label.replace(/^axle of /,'')))ST.found[nd.key+'|board']=1; }); }
+      if(cls==='board'){ h=P.boardT; asmZ=-h; ST.nodes.forEach(function(nd){ if(nd.kind!=='axle')return; var g0=(nd.gears||[])[0], wR=g0?Math.max(d0/2+2.0,Math.min(0.33*g0.rp,g0.rp-1.25*(2*g0.rp/g0.N)-1)):0;   /* a washer a third of the gear's size holds it flat */
+          if(addProf(nd.fixed[0]-ox,nd.fixed[1]-oy,'host',ST.lift||0,'washer under '+nd.label.replace(/^axle of /,''),false,0,false,0,wR))ST.found[nd.key+'|board']=1; }); }
       if(cls==='gear'&&part.gid!=null){ var gg=c.byId[part.gid]; asmZ=(ST.lift||0)+(gg?2*t*gg.layer:0);
         ST.nodes.forEach(function(nd){ var isMe=function(o){ return o.kind==='gear'&&o.id===part.gid; }, hb=bossOn(nd,isMe);
           if(nd.kind==='axle'&&hb>0&&(nd.gears||[]).some(function(q){return q.id===part.gid;}))addProf(0,0,'free',hb,nd.label);
@@ -9814,7 +9832,7 @@ function p3dPartsBuild0(){
             else ST.found[nd.key+'|g'+part.gid]=0; return; }
           if(nd.kind==='crank'){ if(nd.host.g.id===part.gid){
               /* the axle's head sits in the middle of this gear's face and does not turn with it: the crank pin and its boss must pass it */
-              var axN=ST.nodes.filter(function(q){ return q.kind==='axle'&&(q.gears||[]).some(function(gq){return gq.id===part.gid;}); })[0], hasHead=!!axN, hdR=(axN&&axN.slim)?d0/2+1.3:p3dHeadR(), capA=hasHead?nd.host.r-hdR-0.3:99;
+              var axN=ST.nodes.filter(function(q){ return q.kind==='axle'&&(q.gears||[]).some(function(gq){return gq.id===part.gid;}); })[0], hasHead=!!axN, hdR=(axN&&axN.slim)?d0/2+1.3:(axN&&axN.big)?d0/2+3.4:p3dHeadR(), capA=hasHead?nd.host.r-hdR-0.3:99;
               if(hasHead&&capA<d0/2+(hb>0?1.0:0)){ R.warn.push({lvl:'err',t:'The '+nd.label+' is only '+p3dF(nd.host.r)+' mm from the middle of its gear — too close to pass the head of the axle pin (needs '+p3dF(hdR+d0/2+(hb>0?1.3:0.3))+' mm). Move that pin further out, use a thinner pin, or make the machine bigger.'}); capA=99; }
               if(addProf(nd.host.r,0,'host',hb,nd.label,false,0,false,Math.min(capA,(ST.caps||{})[nd.key]||99)))ST.found[nd.key+'|host']=1; }
             else if((nd.host.above||[]).some(function(q){return q.id===part.gid;}))addProf(nd.host.r,0,'free',hb,nd.label); } }); }
@@ -9834,6 +9852,12 @@ function p3dPartsBuild0(){
         if(lpp){ var hi2=-1, bd2=1.0; loops.forEach(function(L,i){ if(i===oi)return; var b=p3dBBox([L]), dd=Math.hypot(b.cx-lpp.p[0],b.cy-lpp.p[1]); if(dd<bd2){ bd2=dd; hi2=i; } });
           if(hi2>=0){ var b2=p3dBBox([loops[hi2]]), rf=(2*p3dHolderDims().Rs+P.free)/2/Math.cos(Math.PI/48); loops[hi2]=p3dCirc(rf,48,b2.cx,b2.cy).reverse(); } } }
       if(cls==='paper'&&ST.paper){ if(/ring|arc/.test(String(part.label||''))){ asmZ=ST.paper.zRing; h=ST.paper.ringT; } else asmZ=ST.paper.zBoard; }
+      var fusedT=null;
+      if(ST.ptab&&((cls==='gear'&&part.gid===ST.paper.gear.id)||cls==='paper')){ var TB=ST.ptab, roleT=cls==='gear'?'gear':(/ring|arc/.test(String(part.label||''))?'ring':'board');
+        if(roleT==='ring'){ (R.dropSi||(R.dropSi={}))[part._si]=1; return; }                       /* the ring is part of the board now */
+        TB.all.forEach(function(q){ var i=findRound(q[0],q[1],0.8); if(i>=0){ loops.splice(i,1); if(i<oi)oi--; } });
+        if(roleT==='gear'){ TB.pts.forEach(function(q){ loops.push(p3dRectLoop(q,TB.lw+P.press,TB.lt+P.press,0).reverse()); }); TB.found.gear=1; extra=extra||'slots for the paper board'; }
+        else fusedT=TB; }
       /* paper table pins: every other screw hole becomes a click-pin hole, the rest are filled in */
       if(ST.ppin&&((cls==='gear'&&part.gid===ST.paper.gear.id)||cls==='paper')){ var PPq=ST.ppin, S9q=P3D_S, role=cls==='gear'?'gear':(/ring|arc/.test(String(part.label||''))?'ring':'board');
         PPq.drop.forEach(function(q){ var i=findRound(q[0],q[1],0.8); if(i>=0){ loops.splice(i,1); if(i<oi)oi--; } });
@@ -9847,8 +9871,8 @@ function p3dPartsBuild0(){
       /* hand winder: a handle standing on the gear, or a ring of crown teeth for the reel */
       if(cls==='gear'&&wp&&wp.ok&&part.gid===wp.g.id){ var KW=P3D_W;
         if(wp.mode==='top'){ var hx=wp.rh*Math.cos(wp.hang), hy=wp.rh*Math.sin(wp.hang);
-          var clash=posts.some(function(q){ return Math.hypot(q.x-hx,q.y-hy)<q.r+p3dKnob().R+1; })||profs.some(function(q){ return Math.hypot(q.x-hx,q.y-hy)<(q.boss?q.boss.r:d0/2)+p3dKnob().R+1; })||Math.hypot(hx,hy)<p3dHeadR()+p3dKnob().rW+1.6;
-          if(!clash&&standsOn(hx,hy,d0/2+p3dSnapBo()+1.2)){ profs.push(p3dKnobHole(hx,hy)); wp.built=true; extra='hole for the winder knob'; }
+          var clash=posts.some(function(q){ return Math.hypot(q.x-hx,q.y-hy)<q.r+p3dKnob().R+1; })||profs.some(function(q){ return Math.hypot(q.x-hx,q.y-hy)<(q.boss?q.boss.r:d0/2)+p3dKnob().R+1; })||Math.hypot(hx,hy)<d0/2+3.4+p3dKnob().r2+0.5;
+          if(!clash&&standsOn(hx,hy,p3dKnob().r2)){ profs.push(p3dKnobHole(hx,hy)); wp.built=true; extra='post for the winder knob'; }
           else R.warn.push({lvl:'err',t:'The winder knob has nowhere solid to stand on gear #'+wp.g.id+(clash?' — a crank pin is in the way':' — a cut-out is in the way (turn off gear spokes)')+'. Pick another gear for the winder.'}); }
         else { var lo=wp.Rin-0.6, hi=wp.Rout+0.6;
           var ringClear=loops.every(function(L,i){ if(i===oi)return true; var below=0, above=0, inside=0; L.forEach(function(q){ var rr=Math.hypot(q[0],q[1]); if(rr<lo)below++; else if(rr>hi)above++; else inside++; }); return !inside&&!(below&&above); })
@@ -9864,7 +9888,21 @@ function p3dPartsBuild0(){
             &&!profs.some(function(q){ return Math.hypot(q.x-(sl.x-ox),q.y-(sl.y-oy))<d0/2+0.8+P3D_W.TABW/2+1; });
           if(okS){ loops.push(SL); sl.cut=(sl.cut||0)+1; } }); }
       bb=p3dBBox([loops[oi]]);
-      var S0=p3dSolid(loops,h,posts,profs);
+      var hold=null;
+      if(cls!=='board'&&cls!=='paper'&&cls!=='gear'&&part.pose&&p3dHolderFused()){ try{ var stH=cxPenAt(c,s0), lpH=(stH&&stH.pen)?p3dToLocal({part:part},s0,[stH.pen[0]-ox,stH.pen[1]-oy]):null, DH=p3dHolderDims();
+          if(lpH)loops.forEach(function(L,i){ if(i===oi||hold)return; var b=p3dBBox([L]); if(Math.hypot(b.cx-lpH.p[0],b.cy-lpH.p[1])<0.8&&Math.abs(b.w-2*DH.Rs)<1.2&&Math.abs(b.h-2*DH.Rs)<1.2){
+              var bo=p3dBBox([loops[oi]]), dx=b.cx-bo.cx, dy=b.cy-bo.cy; hold={x:b.cx,y:b.cy,phi:(Math.hypot(dx,dy)>1?Math.atan2(dy,dx):0),D:DH};
+              loops[i]=p3dCirc(DH.Rs-0.3,48,b.cx,b.cy).reverse(); } }); }catch(_){ hold=null; } }
+      var S0=p3dSolid(loops,h,posts,profs), fusedOK=false, fusedO=null;
+      if(hold){ /* the holder stands on the arm as part of it: its plug fills the hole and its body overlaps the arm's top by 0.2 mm, so the slicer welds the two into one piece */
+        var hsH=Math.max(1,h-0.2), HmH=p3dHolderMesh(hsH), HtH=hold.D.H+hsH, cH=Math.cos(hold.phi), sH=Math.sin(hold.phi), nt=[];
+        HmH.tris.forEach(function(tr){ nt.push(tr.map(function(v){ var X=v[0], Y=-v[1]; return [hold.x+X*cH-Y*sH, hold.y+X*sH+Y*cH, HtH-v[2]]; })); });
+        S0={tris:S0.tris.concat(nt),bad:S0.bad}; hold.top=HtH; R.holderFused=true; extra=(extra?extra+' · ':'')+'pen holder built in'; }
+      if(fusedT){ /* built as it prints: mirrored, because turning it over to use it swaps left and right */
+        fusedO=loops[oi].map(function(q){ return [q[0],-q[1]]; }); if(ringArea2(fusedO)<0)fusedO.reverse();
+        var lugsM=fusedT.pts.map(function(q){ return p3dRectLoop([q[0],-q[1]],fusedT.lw,fusedT.lt,0.6); }), FT=null; try{ FT=p3dPaperTable(fusedO,fusedT.ro,fusedT.ri,lugsM,h,fusedT.ringT,fusedT.hL); }catch(_){ FT=null; }
+        if(FT&&!FT.bad){ S0={tris:FT.tris,bad:0}; fusedOK=true; fusedT.found.board=1; }
+        else R.warn.push({lvl:'err',t:'The one-piece paper board could not be built for this machine — switch “Paper board fixing” to Click pins.'}); }
       if(S0.bad){ /* Repairs, mildest first. A traced (curved) outline can carry near-collinear specks the
            ear-clipper chokes on, and insetting it for a seam can make it cross itself; a pin hole
            welded into a seam crosses the outline outright. */
@@ -9876,8 +9914,14 @@ function p3dPartsBuild0(){
             if(cands[ci][1]){ edgeHoles++; R.warn.push({lvl:'warn',t:'A pin hole lands on a seam of “'+p3dNice(part.label)+'”. The piece still prints, but that pin only has half a wall each side — nudge the gear, or change the board’s join.'}); } } } }
       var slot=p3dSlotFor(pkey,cls)||p3dSlotFor(part._pk,cls), zmax=h; if(ix&&!(S.p3d.over&&S.p3d.over[pkey]))slot=p3dSlotFor(part._pk,cls); posts.forEach(function(p){ if(h+p.h>zmax)zmax=h+p.h; }); var bossMax=0; profs.forEach(function(pf){ if(pf.boss&&pf.boss.h>bossMax)bossMax=pf.boss.h; }); if(h+bossMax>zmax)zmax=h+bossMax;
       R.parts.push({key:pkey,pk:part._pk,label:plabel,cls:cls,slot:slot,loops:loops,tris:S0.tris,bad:S0.bad,
-        w:bb.w,h:bb.h,cx:bb.cx,cy:bb.cy,z:zmax,th:h,posts:nPins,extra:extra,edgeHoles:edgeHoles,profs:profs,bossMax:bossMax,asm:{si:part._si,z:asmZ}}); };
+        w:bb.w,h:bb.h,cx:bb.cx,cy:bb.cy,z:zmax,th:h,posts:nPins,extra:extra,edgeHoles:edgeHoles,profs:profs,bossMax:bossMax,asm:{si:part._si,z:asmZ}});
+      if(hold){ var ph=R.parts[R.parts.length-1], x0=bb.cx-bb.w/2, x1=bb.cx+bb.w/2, y0=bb.cy-bb.h/2, y1=bb.cy+bb.h/2; ph.tris.forEach(function(tr){ tr.forEach(function(v){ if(v[0]<x0)x0=v[0]; if(v[0]>x1)x1=v[0]; if(v[1]<y0)y0=v[1]; if(v[1]>y1)y1=v[1]; }); }); ph.z=Math.max(ph.z,hold.top); ph.w=x1-x0; ph.h=y1-y0; ph.cx=(x0+x1)/2; ph.cy=(y0+y1)/2; ph.holder=hold; ph.shells=2; }
+      if(fusedOK){ var pf2=R.parts[R.parts.length-1], bf=p3dBBox([fusedO]); pf2.loops=[fusedO]; pf2.cx=bf.cx; pf2.cy=bf.cy; pf2.z=h+fusedT.ringT+fusedT.hL; pf2.label='paper board, ring and lugs in one piece (prints face-down)'; pf2.fused={hB:h,hR:fusedT.ringT,hL:fusedT.hL,lw:fusedT.lw,lt:fusedT.lt,pts:fusedT.pts};
+        pf2.asm.flip=true; pf2.asm.top=ST.paper.top; } };
     todo.forEach(function(td){ td[1].forEach(function(ls,ix){ handle(td[0],ls,ix); }); });
+    /* does an arm sweep over the hand-hold? */
+    try{ p3dGripPlan(c).forEach(function(q){ var hit=false; if(!ST.samp)return; ST.samp.forEach(function(s,i){ if(hit)return; Object.keys(ST.mem).forEach(function(k){ (ST.mem[k].polys[i]||[]).forEach(function(A){ if(!hit&&p3dPolyNear([q.px-ox,q.py-oy],A,q.rP-4))hit=true; }); }); });
+        if(hit)R.warn.push({lvl:'warn',t:'An arm swings over the '+(q.side<0?'left':'right')+' hand-hold as the machine turns — mind your fingers, or put the hand-hold on the other side.'}); }); R.grip=p3dGripPlan(c); }catch(_){}
     /* does anything swing into the winder? */
     try{ if(wp&&wp.ok&&ST.samp&&Object.keys(ST.mem).length){ var hitW=null, gW=wp.g, KW2=P3D_W;
         var pts=function(s){ if(wp.mode==='top'){ var th=(gW.phase||0)+(gW.rate||0)*s, a=wp.hang+th; return [[gW.x-ox+wp.rh*Math.cos(a),gW.y-oy+wp.rh*Math.sin(a),p3dKnob().R+1]]; }
@@ -9892,7 +9936,7 @@ function p3dPartsBuild0(){
     /* click pins, one per joint */
     ST.nodes.forEach(function(nd,ni){ if(nd.kind==='lock'&&!(ST.found[nd.key+'|g'+nd.host.g.id]&&ST.found[nd.key+'|g'+nd.up.id])){ nd.dead=1; ST.warn.push('Gears #'+nd.host.g.id+' and #'+nd.up.id+' share a shaft but a cut-out is where their lock pin should go — glue them together, or turn off gear spokes.'); return; }
       var under=nd.snap?nd.under:Math.max(1.5,(nd.inv?(nd.hostBot-nd.zLow+P3D_S.PLAY):(nd.zTop+P3D_S.PLAY-nd.hostTop))+nd.th-(p3dSnapBo()+P3D_S.BARB+P3D_S.TAPER));
-      var M=p3dSnapPin(under,!!nd.sq,!!(nd.inv||nd.slim)), k='pin:'+nd.key, hr=M.hr;
+      var M=p3dSnapPin(under,!!nd.sq,nd.big?'big':!!(nd.inv||nd.slim)), k='pin:'+nd.key, hr=M.hr;
       var prt=p3dMeshPart(k,nd.label+' · click pin '+(nd.sq?'▢':'⌀')+P.pinD+' × '+p3dF(M.len),'pin',M.tris,[[[0,-hr],[M.len,-P.pinD/2],[M.len,P.pinD/2],[0,hr]]]);
       prt.lying=true; prt.snapPin=M; prt.asm={node:nd}; nd.pinLen=M.len; nd.pinUnder=under; R.parts.push(prt); });
     ST.nodes.forEach(function(nd){ if(nd.kind==='axle'&&!nd.dead&&!ST.found[nd.key+'|board'])ST.warn.push('The '+nd.label+' has no proper hole in the board — it falls on an edge or on a join between board pieces. Add margin round the board, or move the join.'); });
@@ -9920,7 +9964,7 @@ function p3dPartsBuild0(){
           if(hit.length)R.warn.push({lvl:'warn',t:'A winder bracket stands inside gear #'+hit[0].id+'’s circle — turn the winder to point another way.'}); } }
       try{ if(cxGearOnMotor(wp.g,c))R.warn.push({lvl:'warn',t:'Gear #'+wp.g.id+' is on the motor and also carries the hand winder — use one or the other.'}); }catch(_){}
       if(wp.used)R.warn.push({lvl:'warn',t:'Gear #'+wp.g.id+' carries a crank pin as well as the winder, so an arm will sweep through the '+(wp.mode==='top'?'handle':'winder shaft')+'. Put the winder on a gear with no pins — add a small gear meshing with any other.'});
-      if(wp.mode==='side'&&wp.built&&wp.rc>wp.Hs+P.t-p3dKnob().R-1)R.warn.push({lvl:'warn',t:'The crank swings '+p3dF(wp.rc)+' mm but its shaft is only '+p3dF(wp.Hs+P.t)+' mm above the table — stand the machine at the table’s edge so the handle clears.'}); }
+      if(wp.mode==='side'&&wp.built&&wp.rc>wp.Hs+P.boardT-p3dKnob().R-1)R.warn.push({lvl:'warn',t:'The crank swings '+p3dF(wp.rc)+' mm but its shaft is only '+p3dF(wp.Hs+P.t)+' mm above the table — stand the machine at the table’s edge so the handle clears.'}); }
     p3dExtraParts(R,c);
     /* checks */
     var bed=p3dBed();
@@ -10122,13 +10166,14 @@ function p3dRenderPrint(){ var el=document.getElementById('p3dPrint'); if(!el)re
      '<li>Arms go on lowest first — switch on <b>Exploded view</b> above the picture to see the order. Each arm rests on a raised ring that sets its height; push the click pin down through the arm (and anything riding on it) into the stepped hole underneath.</li>'+
      (nSq?'<li>Square pins fix a branch arm to its arm so it cannot swivel — turn the branch until the square holes line up.</li>':'')+
      (nInv?'<li>'+nInv+' pin'+(nInv>1?'s have':' has')+' a slimmer head and go'+(nInv>1?'':'es')+' in from <b>underneath</b>: up through a slotted arm and into the arm above it.'+(nSleeve?' Slip the loose spacer ring on between the two arms.':'')+'</li>':'')+
+     ((STq.ptab)?'<li><b>Paper board:</b> it prints face-down — board, ring and three lugs in one piece — so the side the paper lies on is the smooth bed side. With the big gear already on its axle, turn the board over and press its three lugs into the slots in the gear.</li>':'')+
      ((STq.ppin)?'<li><b>Paper board:</b> before the big gear goes on its axle, push the three slim-headed pins up through it from underneath (heads sit in the pockets), drop the ring over them, then press the paper board down onto the pins'+(STq.ppin.click?' until they click':'')+'.</li>':'')+
      (nClip?'<li>Lay the paper on its board and slide the four clips over the paper and the rim — top jaw on the paper, bottom jaw under the board.</li>':'')+
      '<li>To take a pin out, pinch the two halves of its tip together from behind and push it back.</li>'+
-     ((R.wind&&R.wind.built&&R.wind.mode==='top')?'<li><b>Winder:</b> stand the knob over its hole on gear #'+R.wind.g.id+' and click its pin down through it. Hold the knob between finger and thumb and wind — the knob spins on its pin, so it stays still in your fingers.</li>':'')+
-     ((R.wind&&R.wind.built&&R.wind.mode==='side')?'<li><b>Reel winder:</b> push the two brackets into their slots (a firm push fit — make “Tab slots” smaller under Fine-tune the fit if they are loose), holes in line. Onto the shaft, from the inside end: collar, pinion (flat to flat), spacer sleeve; pass the shaft through the first bracket, add a collar, pass it through the second bracket, then the crank (flat to flat) and a last collar. The pinion should sit in the crown teeth of gear #'+R.wind.g.id+' with a little play. Last, stand the knob on the end of the crank and click its pin through it — the knob spins on the pin, so it stays still between your finger and thumb as you wind.</li>':'')+
-     (p3dHolderOn()?'<li><b>Pen holder:</b> it prints plug-up and the thumbscrew prints standing on its head. Push the plug into the big hole in the pen arm, drop the pen into the V, and tighten the thumbscrew until the pen just holds. Run the screw in and out a few times first to bed the thread.</li>':'')+'</ol>';
-  var buy=[]; try{ cxBOM().buy.forEach(function(row){ if(/small screws/i.test(row[0])&&R.stack&&R.stack.ppin)return; if(/screw|motor|zip tie/i.test(row[0]))buy.push(row[1]+' × '+row[0]+' — '+String(row[2]).replace(/dowels?/g,'pin')); }); }catch(_){}
+     ((R.wind&&R.wind.built&&R.wind.mode==='top')?'<li><b>Winder:</b> gear #'+R.wind.g.id+' has a post printed on it. Drop the knob over the post and click the wide-headed pin down the middle. The post takes the push of winding; the pin only keeps the knob on. Hold the knob between finger and thumb and wind — it spins on the post, so it stays still in your fingers.</li>':'')+
+     ((R.wind&&R.wind.built&&R.wind.mode==='side')?'<li><b>Reel winder:</b> push the two brackets into their slots (a firm push fit — make “Tab slots” smaller under Fine-tune the fit if they are loose), holes in line. Onto the shaft, from the inside end: collar, pinion (flat to flat), spacer sleeve; pass the shaft through the first bracket, add a collar, pass it through the second bracket, then the crank (flat to flat) and a last collar. The pinion should sit in the crown teeth of gear #'+R.wind.g.id+' with a little play. Last, drop the knob over the post on the end of the crank and click its wide-headed pin down the middle — the knob spins on the post, so it stays still between your finger and thumb as you wind.</li>':'')+
+     (p3dHolderOn()?'<li><b>Pen holder:</b> '+(R.holderFused?'it is printed as part of its arm, and the thumbscrew prints standing on its head. Drop the pen into the V,':'it prints plug-up and the thumbscrew prints standing on its head. Push the plug into the big hole in the pen arm, drop the pen into the V,')+' and tighten the thumbscrew until the pen just holds. Run the screw in and out a few times first to bed the thread.</li>':'')+'</ol>';
+  var buy=[]; try{ cxBOM().buy.forEach(function(row){ if(/small screws/i.test(row[0])&&R.stack&&(R.stack.ppin||R.stack.ptab))return; if(/screw|motor|zip tie/i.test(row[0]))buy.push(row[1]+' × '+row[0]+' — '+String(row[2]).replace(/dowels?/g,'pin')); }); }catch(_){}
   try{ if(cxHasPen())buy.push('1 × pen or pencil, about ⌀'+p3dF(Math.max(4,+(S.cx&&S.cx.penDia)||10))+' mm, and paper'); }catch(_){}
   if(buy.length)h+='<div class="p3d-sub" style="margin-top:14px">Not printed</div><ul class="p3d-steps">'+buy.map(function(b){ return '<li>'+p3dEsc(b)+'</li>'; }).join('')+'</ul>';
   h+='</details>';
@@ -10136,7 +10181,8 @@ function p3dRenderPrint(){ var el=document.getElementById('p3dPrint'); if(!el)re
 var P3D_BUSY=false;
 function p3dRenderBuild(){ var el=document.getElementById('p3dBuild'); if(!el)return; var P=p3dCfg(), h='';
   h+='<div class="p3d-sub">Thickness</div>';
-  h+=p3dRow('Gears, board &amp; mechanism','the machine’s layer height — everything stacks in steps of this',p3dNum('p3dT',P.t,0.2,1.6,12));
+  h+=p3dRow('Gears &amp; mechanism','the machine’s layer height — everything stacks in steps of this',p3dNum('p3dT',P.t,0.2,1.6,12));
+  h+=p3dRow('Backboard','thicker holds the axle pins straighter and firmer — 5 mm or more is best',p3dNum('p3dBoardT',P.boardT,0.5,3,12));
   h+=p3dRow('Arms','',p3dNum('p3dArmT',P.armT,0.2,1.2,12));
   h+=p3dRow('Paper board &amp; ring','',p3dNum('p3dPaperT',P.paperT,0.2,1,12));
   h+='<div class="p3d-sub">Pins &amp; fit</div>';
@@ -10149,13 +10195,18 @@ function p3dRenderBuild(){ var el=document.getElementById('p3dBuild'); if(!el)re
   if(Math.min(P.t,P.armT)<2.7)h+='<p class="p3d-note">Parts thinner than 2.7 mm cannot hold a click — their pins push in and stay by friction instead.</p>';
   var hasPB=false; try{ hasPB=!!cxPaperBoard(computeComplex()); }catch(_){}
   if(hasPB){ h+='<div class="p3d-sub">Paper</div>';
-    h+=p3dRow('Paper board fixing','three click pins come up through the gear and snap into the paper board — or use six small bought screws',
-     '<span class="p3d-seg"><button type="button" data-ppins="1" aria-pressed="'+(P.paperPins!==false)+'">Click pins</button><button type="button" data-ppins="0" aria-pressed="'+(P.paperPins===false)+'">Screws</button></span>');
     var RSq=null; try{ RSq=p3dParts().stack; }catch(_){}
-    if(P.paperPins!==false&&RSq&&!RSq.ppin)h+='<p class="p3d-note">There is no room for click pins on this paper board (the ring is too narrow, the gear has spokes, or the pins are too thick), so it uses the six small screws.</p>';
-    if(P.paperT<2.5&&P.paperPins!==false)h+='<p class="p3d-note">Paper board under 2.5 mm: its pins push in and hold by friction. At 2.6 mm or more they click.</p>';
+    var fixNow=(RSq&&RSq.ptab)?'one':(RSq&&RSq.ppin)?'pins':'screws', fixWant=P.paperOne!==false?'one':(P.paperPins!==false?'pins':'screws');
+    h+=p3dRow('Paper board fixing','one piece: the board, its ring and three lugs print together face-down, so the paper side is smooth, and the lugs press into slots in the gear',
+     '<span class="p3d-seg">'+[['one','One piece'],['pins','Click pins'],['screws','Screws']].map(function(q){ return '<button type="button" data-pfix="'+q[0]+'" aria-pressed="'+(fixWant===q[0])+'">'+q[1]+'</button>'; }).join('')+'</span>');
+    if(fixNow!==fixWant)h+='<p class="p3d-note">There is no room for that here (the ring is too narrow, the gear has spokes, or the parts are too thin), so this paper board uses '+(fixNow==='pins'?'click pins':fixNow==='one'?'the one-piece board':'the six small screws')+'.</p>';
+    if(fixNow==='one')h+='<p class="p3d-note">The lugs are a push fit, set by “Press fit” under Fine-tune the fit. If the board lifts off too easily, make that number smaller.</p>';
+    if(fixNow==='pins'&&P.paperT<2.5)h+='<p class="p3d-note">Paper board under 2.5 mm: its pins push in and hold by friction. At 2.6 mm or more they click.</p>';
     h+=p3dRow('Paper clips','four printed clips slide over the paper and the rim of its board, and hold by friction',
      '<span class="p3d-seg"><button type="button" data-clips="1" aria-pressed="'+(!!P.clips)+'">Four clips</button><button type="button" data-clips="0" aria-pressed="'+(!P.clips)+'">None</button></span>'); }
+  h+=p3dRow('Hand-hold','a paddle of back board past the outermost gear, to steady the machine with one hand while you wind with the other',
+     '<span class="p3d-seg">'+[['auto','Auto'],['left','Left'],['right','Right'],['both','Both'],['none','None']].map(function(q){ return '<button type="button" data-grip="'+q[0]+'" aria-pressed="'+((P.grip||'auto')===q[0])+'">'+q[1]+'</button>'; }).join('')+'</span>');
+  if((P.grip||'auto')==='auto')h+='<p class="p3d-note">Auto adds one hand-hold, on the side away from the winder, whenever a winder is fitted.</p>';
   var W=p3dWind(), cW=null, plW=null; try{ cW=computeComplex(); plW=p3dWindPlan(cW); }catch(_){}
   h+='<div class="p3d-sub">Hand winder</div>';
   h+=p3dRow('Winder','a handle on top of a gear, or a reel-style crank on the edge of the board',
@@ -10174,6 +10225,8 @@ function p3dRenderBuild(){ var el=document.getElementById('p3dBuild'); if(!el)re
   if(hasPen){ var pd=Math.max(4,Math.min(20,+(S.cx&&S.cx.penDia)||10));
     h+=p3dRow('Pen size','measure across the barrel of your pen','<span class="p3d-range"><input type="range" id="p3dPenD" min="4" max="20" step="0.5" value="'+pd+'" aria-label="pen diameter"><output id="p3dPenDOut">⌀'+p3dF(pd)+' mm</output></span>');
     h+='<p class="p3d-note">Fine liner ≈ 8 mm · ballpoint ≈ 7–9 mm · felt tip ≈ 10–11 mm · chunky marker ≈ 14–18 mm.</p>'; }
+  if(P.holder&&hasPen)h+=p3dRow('Made as',P3D_PENSPAN>0?'the pen sits on a joint here, so the holder has to be its own plug-in part':'built in prints the holder as part of its arm — nothing to work loose',
+     '<span class="p3d-seg"><button type="button" data-hfuse="1" aria-pressed="'+(P.holderFuse!==false&&!(P3D_PENSPAN>0))+'"'+(P3D_PENSPAN>0?' disabled':'')+'>Part of the arm</button><button type="button" data-hfuse="0" aria-pressed="'+(P.holderFuse===false||P3D_PENSPAN>0)+'">Separate plug</button></span>');
   if(P.holder&&hasPen){ var HD=p3dHolderDims(); h+='<p class="p3d-note">The pen sits in a V, so a slightly thinner pen still grips. The arm’s hole becomes ⌀'+p3dF(2*HD.Rs)+' mm to take the holder’s plug.</p>'; }
   h+='<details class="p3d-det" id="p3dFitDet"'+(P._openFit?' open':'')+'><summary>Fine-tune the fit <small>after the fit test</small></summary>';
   h+=p3dRow('Free fit','added to holes that must spin on a pin',p3dNum('p3dFree',P.free,0.05,0.05,1));
@@ -10233,10 +10286,12 @@ function p3dClick(e){ var P=p3dCfg(), t=e.target, b;
   if((b=t.closest('[data-pack]'))){ P.packBy=b.dataset.pack; p3dChanged(false); return; }
   if((b=t.closest('[data-pind]'))){ P.pinD=+b.dataset.pind; p3dChanged(true); return; }
   if((b=t.closest('[data-snap]'))){ P.snap=+b.dataset.snap; p3dChanged(true); return; }
+  if((b=t.closest('[data-grip]'))){ P.grip=b.dataset.grip; p3dChanged(true); return; }
   if((b=t.closest('[data-washer]'))){ P.washer=+b.dataset.washer; p3dChanged(true); return; }
-  if((b=t.closest('[data-ppins]'))){ P.paperPins=b.dataset.ppins==='1'; p3dChanged(true); return; }
+  if((b=t.closest('[data-pfix]'))){ var fx=b.dataset.pfix; P.paperOne=(fx==='one'); P.paperPins=(fx!=='screws'); p3dChanged(true); return; }
   if((b=t.closest('[data-clips]'))){ P.clips=b.dataset.clips==='1'; p3dChanged(true); return; }
   if((b=t.closest('[data-wind]'))){ p3dWind().mode=b.dataset.wind; p3dChanged(true); return; }
+  if((b=t.closest('[data-hfuse]'))){ if(b.disabled)return; P.holderFuse=b.dataset.hfuse==='1'; p3dChanged(true); return; }
   if((b=t.closest('[data-holder]'))){ if(b.disabled)return; P.holder=b.dataset.holder==='1'; p3dChanged(true); return; }
   if((b=t.closest('[data-finish]'))){ P.finish=b.dataset.finish; p3dChanged(false); return; }
   if((b=t.closest('[data-exp]'))){ p3dExport(b.dataset.exp,+b.dataset.plate||0); return; }
@@ -10248,7 +10303,7 @@ function p3dChange(e){ var P=p3dCfg(), t=e.target, v=+t.value;
   if(t.dataset&&t.dataset.pal!=null){ P.palette[+t.dataset.pal].hex=t.value; p3dChanged(false); return; }
   if(t.dataset&&t.dataset.palname!=null){ P.palette[+t.dataset.palname].name=String(t.value||'').slice(0,14)||('Filament '+(+t.dataset.palname+1)); p3dChanged(false); return; }
   if(t.dataset&&t.dataset.over!=null){ if(v>=1&&v<=8)P.over[t.dataset.over]=v; else delete P.over[t.dataset.over]; P._openParts=true; p3dChanged(false); return; }
-  var geom={p3dT:'t',p3dFree:'free',p3dPress:'press',p3dSlot:'slot'}, soft={p3dArmT:'armT',p3dPaperT:'paperT',p3dGap:'gap',p3dBedW:'bedW',p3dBedH:'bedH'};
+  var geom={p3dT:'t',p3dBoardT:'boardT',p3dFree:'free',p3dPress:'press',p3dSlot:'slot'}, soft={p3dArmT:'armT',p3dPaperT:'paperT',p3dGap:'gap',p3dBedW:'bedW',p3dBedH:'bedH'};
   if(t.id==='p3dPenD'){ if(isFinite(v)){ S.cx.penDia=Math.max(4,Math.min(20,v)); } p3dChanged(true); return; }
   if(t.id==='p3dWindGear'){ p3dWind().gear=(t.value===''?null:+t.value); p3dChanged(true); return; }
   if(t.id==='p3dWindAng'){ p3dWind().angle=(t.value===''||!isFinite(v))?null:((v%360)+360)%360; p3dChanged(true); return; }
@@ -10264,11 +10319,13 @@ function p3dChange(e){ var P=p3dCfg(), t=e.target, v=+t.value;
    teeth (crown + pinion) have their own module and do NOT follow the machine's.
    ========================================================================================== */
 var P3D_W={ HD:8, HH:26, GRIP_OD:14, GRIP_L:20, KH:16, MW:2.5, NP:10, FW:5, BRW:18, TABW:12, SPAN:18, CRANKW:14 };
-var P3D_T={ MAJ:8, P:2, DEPTH:0.8, CLR:0.3, HEAD_D:17, HEAD_H:6, ENG:8 };       /* thumbscrew thread */
+var P3D_T={ MAJ:8, P:2, DEPTH:0.8, CLR:0.45, HEAD_D:17, HEAD_H:6, ENG:8 };       /* thumbscrew thread */
 
 function p3dWind(){ var P=p3dCfg(); if(!P.wind||typeof P.wind!=='object')P.wind={};
   var W=P.wind; if(W.mode!=='top'&&W.mode!=='side')W.mode='none'; if(W.gear===undefined)W.gear=null;
   if(W.angle===undefined)W.angle=null; if(!(W.crank>0))W.crank=0; return W; }
+/* built into the pen arm (one print, nothing to work loose) unless the pen sits on a joint, where the plug is the pivot */
+function p3dHolderFused(){ try{ return p3dHolderOn()&&p3dCfg().holderFuse!==false&&!(P3D_PENSPAN>0); }catch(_){ return false; } }
 function p3dHolderOn(){ try{ return !!(S.p3d&&S.p3d.holder)&&cxHasPen(); }catch(_){ return false; } }
 /* ---- pen holder geometry, from the pen's diameter ---- */
 function p3dHolderDims(){ var dp=Math.max(+(S.cx&&S.cx.penDia)||10,4), R=dp/2+0.3, T=P3D_T, P=p3dCfg();
@@ -10330,7 +10387,7 @@ function p3dScrewMesh(len){ var T=P3D_T, n=P3D_NTH, rings=[], rMinor=T.MAJ/2-T.D
    walls — the outer boss face and the flat side of the cavity — so each end is a ring cut into a
    rectangle, and the whole thing is one closed shell with no boolean anywhere.
    Built spigot-UP, which is also how it prints. */
-function p3dHolderMesh(){ var D=p3dHolderDims(), T=P3D_T, tris=[], H=D.H, Ht=D.H+D.hs, n=P3D_NTH;
+function p3dHolderMesh(hsO){ var D=p3dHolderDims(); if(hsO>0)D.hs=hsO; var T=P3D_T, tris=[], H=D.H, Ht=D.H+D.hs, n=P3D_NTH;
   var al=Math.asin(Math.min(0.95,D.wB/D.Rb)), O=[[D.xo,-D.wB],[D.xo,D.wB]], na=40;          /* O edge 0 = boss face */
   for(var i=0;i<=na;i++){ var a=al+(2*Math.PI-2*al)*i/na; O.push([D.Rb*Math.cos(a),D.Rb*Math.sin(a)]); }
   var C=D.C, Sp=p3dCirc(D.Rs,48), rMinor=T.MAJ/2-T.DEPTH+T.CLR;
@@ -10379,8 +10436,8 @@ function p3dWindPlanFor(c,g){ var W=p3dWind(), P=p3dCfg(), K=P3D_W;
   var out={mode:W.mode,g:g,ok:true,why:'',used:!!(c.pen&&(c.pen.pins||[]).some(function(p){return p.g===g.id;}))};
   var covered=!!(c.pen&&c.pen.paper&&c.pen.paper.gear===g.id), conv=(S.cx.converters||[]).some(function(v){ return v.gear===g.id; });
   if(covered||conv){ out.ok=false; out.why='Gear #'+g.id+(covered?' carries the paper board':' carries a slide mechanism')+', so there is no room on it for the winder — pick another gear.'; return out; }
-  if(W.mode==='top'){ out.rh=root-(P.pinD/2+p3dSnapBo()+0.25)-1.5; out.hang=Math.PI/2;
-    if(out.rh<p3dHeadR()+p3dKnob().rW+0.8+1){ out.ok=false; out.why='Gear #'+g.id+' is too small to carry a handle — pick a bigger gear.'; }
+  if(W.mode==='top'){ out.rh=root-p3dKnob().r2-0.8; out.hang=Math.PI/2;
+    if(out.rh<P.pinD/2+3.4+p3dKnob().r2+0.5){ out.ok=false; out.why='Gear #'+g.id+' is too small to carry a handle — pick a bigger gear.'; }
     return out; }
   out.Rout=root-1; out.Rin=out.Rout-K.FW; out.Nc=Math.floor(2*out.Rin/K.MW);
   if(out.Rin<collarR+1.5||out.Nc<8){ out.ok=false; out.why='Gear #'+g.id+' is too small for a crown ring (it needs a root circle of about '+Math.ceil(2*(collarR+1.5+K.FW+1))+' mm) — pick a bigger gear.'; return out; }
@@ -10390,7 +10447,7 @@ function p3dWindPlanFor(c,g){ var W=p3dWind(), P=p3dCfg(), K=P3D_W;
   out.pT=K.FW-0.6; out.up=out.Rout-out.pT/2-0.3; out.u1=g.ra+2+t/2; out.u2=out.u1+K.SPAN;
   out.spacer=(out.u1-t/2)-(out.up+out.pT/2);
   out.Hs=g.layer*2*t+t+out.zs;                                   /* shaft centre above the board's top face */
-  out.auto=Math.max(12,Math.min(40,Math.floor(out.Hs+t-p3dKnob().R-2)));
+  out.auto=Math.max(12,Math.min(40,Math.floor(out.Hs+P.boardT-p3dKnob().R-2)));
   out.rc=W.crank>0?Math.max(10,Math.min(60,W.crank)):out.auto;
   /* the crank swings below the level of the board's top face, so it must turn beyond the board's edge:
      once the board's outline is known (p3dWindEdge) the crank moves out along the shaft to clear it */
@@ -10399,6 +10456,19 @@ function p3dWindPlanFor(c,g){ var W=p3dWind(), P=p3dCfg(), K=P3D_W;
   out.slots=[out.u1,out.u2].map(function(u){ return {u:u,x:g.x+u*Math.cos(out.phi),y:g.y+u*Math.sin(out.phi)}; });
   out.ratio=out.Nc/K.NP;
   return out; }
+/* A hand-hold: a paddle of back board sticking out past the outermost gear, to steady the machine with one
+   hand while the other winds. A tongue runs out from under that gear's axle to a round pad beyond its rim. */
+function p3dGripPlan(c){ try{ var P=p3dCfg(), W=p3dWind(), mode=P.grip||'auto', gs=(c&&c.gears)||[]; if(mode==='none'||!gs.length)return [];
+    var sides=[]; if(mode==='left')sides=[-1]; else if(mode==='right')sides=[1]; else if(mode==='both')sides=[-1,1];
+    var PB=null; try{ PB=cxPaperBoard(c); }catch(_){}
+    if(!sides.length){ if(W.mode==='none')return []; var wg=null; try{ var pl=p3dWindPlan(c); wg=pl&&pl.g; }catch(_){} var mx=0; gs.forEach(function(g){ mx+=g.x/gs.length; });
+      /* keep fingers away from where the pen and arms work (the paper's side); failing that, away from the winder */
+      var pg=PB?gs.filter(function(g){ return g.id===PB.gear; })[0]:null, ref=pg||wg; sides=[(ref&&ref.x<mx)?1:-1]; }
+    return sides.map(function(s){ var best=null, bv=-1e9; gs.forEach(function(g){ var rim=g.ra; if(PB&&PB.gear===g.id)rim=Math.max(rim,(PB.shape==='circle'?PB.dia:Math.max(PB.w||0,PB.h||0))/2+2); var v=s*g.x+rim; if(v>bv){ bv=v; best={g:g,rim:rim}; } });
+      var px=best.g.x+s*(best.rim+8+20), py=best.g.y; return {side:s,g:best.g,ax:best.g.x,ay:best.g.y,px:px,py:py,rT:13,rP:20}; }); }catch(_){ return []; } }
+function p3dGripPrims(c,prims){ p3dGripPlan(c).forEach(function(q){ prims.push({ax:q.ax,ay:q.ay,bx:q.px,by:q.py,r:q.rT}); prims.push({x:q.px,y:q.py,r:q.rP}); }); }
+function p3dGripBBox(c){ var b=c.bbox, m2=Math.max(p3dCfg().t*2,14), ch=false; p3dGripPlan(c).forEach(function(q){ var e=Math.max(0,q.rP+2-m2); b.minX=Math.min(b.minX,q.px-e); b.maxX=Math.max(b.maxX,q.px+e); b.minY=Math.min(b.minY,q.py-e); b.maxY=Math.max(b.maxY,q.py+e); ch=true; });
+  if(ch){ b.cx=(b.minX+b.maxX)/2; b.cy=(b.minY+b.maxY)/2; b.w=b.maxX-b.minX; b.h=b.maxY-b.minY; } }
 var P3D_WEDGE=null;
 /* how far the board runs on past the outer bracket, under the whole width the crank and knob sweep */
 function p3dWindEdge(wp,boards,ox,oy){ var d=[Math.cos(wp.phi),Math.sin(wp.phi)], n=[-d[1],d[0]], half=wp.rc+p3dKnob().R+1.5, far=0;
@@ -10422,7 +10492,7 @@ function p3dCrownTooth(pl,k){ var K=P3D_W, b=2*Math.PI*k/pl.Nc, e=[Math.cos(b),M
   var wb=pl.th/2+1.25*K.MW*tan, wt=pl.th/2-K.MW*tan, q=function(r,w){ return [r*e[0]+w*f[0],r*e[1]+w*f[1]]; };
   return {h:2.25*K.MW,rings:[{z:0,loop:[q(pl.Rin,-wb),q(pl.Rout,-wb),q(pl.Rout,wb),q(pl.Rin,wb)]},
                              {z:2.25*K.MW,loop:[q(pl.Rin+0.4,-wt),q(pl.Rout-0.4,-wt),q(pl.Rout-0.4,wt),q(pl.Rin+0.4,wt)]}]}; }
-function p3dBracketLoops(pl){ var K=P3D_W, P=p3dCfg(), hw=K.BRW/2, tb=Math.max(1,P.t-0.2), o=[[-K.TABW/2,-tb],[K.TABW/2,-tb],[K.TABW/2,0],[hw,0],[hw,pl.Hs]];
+function p3dBracketLoops(pl){ var K=P3D_W, P=p3dCfg(), hw=K.BRW/2, tb=Math.max(1,P.boardT-0.2), o=[[-K.TABW/2,-tb],[K.TABW/2,-tb],[K.TABW/2,0],[hw,0],[hw,pl.Hs]];
   for(var i=1;i<24;i++){ var a=Math.PI*i/24; o.push([hw*Math.cos(a),pl.Hs+hw*Math.sin(a)]); }
   o.push([-hw,pl.Hs],[-hw,0],[-K.TABW/2,0]);
   return [o,p3dCirc((P.pinD+P.free)/2/Math.cos(Math.PI/40),40,0,pl.Hs)]; }
@@ -10434,21 +10504,25 @@ function p3dStadium(L,w){ var r=w/2, o=[], n=16; for(var i=0;i<=n;i++){ var a=-M
 /* The winder knob: short and rounded, with a waist for finger and thumb. It is its own part and
    spins freely on a click pin, so your fingers stay still on it while the crank goes round.
    The pin's head sits flush in a pocket in the top; the pin clicks into the crank or gear below. */
-function p3dKnob(){ var P=p3dCfg(), K=P3D_W, d=P.pinD, S0=P3D_S, rb=(d+P.free)/2/Math.cos(Math.PI/40), rW=Math.max(5.2,d/2+2.6), rB=rW+3.4, rP=p3dHeadR()+0.35, H=K.KH, pd=S0.HEADH+S0.PLAY;
-  var hp=p3dHostProf(P.t,0);
-  return {H:H,rb:rb,rW:rW,rB:rB,rP:rP,pd:pd,R:rB,click:!!hp,under:hp?(H-pd+S0.PLAY+hp.hn+0.15):Math.max(1.5,H-pd+S0.PLAY+P.t-(p3dSnapBo()+S0.BARB+S0.TAPER)),
-    prof:[[rb,0],[rW+0.8,0],[rW+0.8,1.2],[rW,3],[rW,6],[rB-0.5,9.6],[rB,11.4],[rB,12.6],[rB-0.9,14.6],[Math.max(rP+1.2,rB-2.6),H],[rP,H],[rP,H-pd],[rb,H-pd]]}; }
+function p3dKnob(){ var P=p3dCfg(), K=P3D_W, d=P.pinD, S0=P3D_S, H=K.KH, lift=2.2, pd=2.1;
+  /* The knob turns on a post that is part of the gear (or crank): a low collar it sits on, lifting it clear of
+     the gears next door, and a sleeve it spins round. A wide-headed click pin runs down inside the sleeve and
+     snaps into the gear; its head clamps onto the sleeve's top, not the knob, so the knob stays free. */
+  var rs=d/2+1.7, r2=rs+2.0, hs=lift+(H-pd)+0.1, rb=(2*rs+P.free)/2/Math.cos(Math.PI/40), rW=rb+2.4, rB=rW+3.2, rH=d/2+3.4, rP=rH+0.35, hp=p3dHostProf(P.t,0);
+  return {H:H,lift:lift,hs:hs,rs:rs,r2:r2,rb:rb,rW:rW,rB:rB,rP:rP,rH:rH,pd:pd,R:rB,click:!!hp,pinTop:hs+0.2+S0.HEADH,
+    under:hp?(hs+0.2+hp.hn+0.15):Math.max(1.5,hs+0.2+P.t-(p3dSnapBo()+S0.BARB+S0.TAPER)),
+    prof:[[rb,0],[rW+0.6,0],[rW+0.6,1.2],[rW,3],[rW,6],[rB-0.5,9.6],[rB,11.4],[rB,12.6],[rB-0.9,14.6],[Math.max(rP+1.2,rB-2.6),H],[rP,H],[rP,H-pd],[rb,H-pd]]}; }
 function p3dKnobMesh(){ var k=p3dKnob(), n=40, tris=[], pr=k.prof, m=pr.length, pt=function(i,j){ var a=2*Math.PI*j/n, q=pr[i%m]; return [q[0]*Math.cos(a),q[0]*Math.sin(a),q[1]]; };
   for(var i=0;i<m;i++)for(var j=0;j<n;j++){ tris.push([pt(i,j),pt(i,j+1),pt(i+1,j+1)]); tris.push([pt(i,j),pt(i+1,j+1),pt(i+1,j)]); }
   return p3dOrient(tris); }
-function p3dKnobHole(x,y){ var P=p3dCfg(), hp=p3dHostProf(P.t,0); return {x:x,y:y,shape:'c',ang:0,rings:hp?hp.rings:[[0,(P.pinD+P.press)/2],[P.t,(P.pinD+P.press)/2]],boss:null,kind:'host'}; }
+function p3dKnobHole(x,y){ var P=p3dCfg(), k=p3dKnob(), hp=p3dHostProf(P.t,k.hs); return {x:x,y:y,shape:'c',ang:0,rings:hp?hp.rings:[[0,(P.pinD+P.press)/2],[P.t+k.hs,(P.pinD+P.press)/2]],boss:{r:k.rs,h:k.hs,r2:k.r2,h2:k.lift},kind:'host',knob:1}; }
 /* ---- winder + holder parts for printing; called from the parts builder ---- */
 function p3dExtraParts(R,c){ var P=p3dCfg(), K=P3D_W, pl=R.wind, add=function(p){ R.parts.push(p); };
-  var flatPart=function(key,label,cls,loops,h,posts,profs){ var S1=p3dSolid(loops,h,posts||null,profs||null), bb=p3dBBox([loops[0]]), z=h; (posts||[]).forEach(function(q){ if(h+q.h>z)z=h+q.h; });
+  var flatPart=function(key,label,cls,loops,h,posts,profs){ var S1=p3dSolid(loops,h,posts||null,profs||null), bb=p3dBBox([loops[0]]), z=h; (posts||[]).forEach(function(q){ if(h+q.h>z)z=h+q.h; }); (profs||[]).forEach(function(q){ if(q.boss&&h+q.boss.h>z)z=h+q.boss.h; });
     add({key:key,label:label,cls:cls,slot:p3dSlotFor(key,cls),loops:loops,tris:S1.tris,bad:S1.bad,w:bb.w,h:bb.h,cx:bb.cx,cy:bb.cy,z:z,th:h,posts:(posts||[]).length,profs:profs||[]}); };
   if(pl&&pl.ok&&pl.built){
-    var kn=p3dKnob(), kt=p3dKnobMesh(), kp=p3dMeshPart('wind:grip','winder knob (spins on its pin)','wind',kt,[p3dCirc(kn.rB,40),p3dCirc(kn.rb,40)]); kp.bad=p3dManifold(kt)?1:0; add(kp);
-    var kM=p3dSnapPin(kn.under,false,false), kk='pin:winder knob#1', kpp=p3dMeshPart(kk,'winder knob pin · click pin ⌀'+P.pinD+' × '+p3dF(kM.len),'pin',kM.tris,[[[0,-kM.hr],[kM.len,-P.pinD/2],[kM.len,P.pinD/2],[0,kM.hr]]]);
+    var kn=p3dKnob(), kt=p3dKnobMesh(), kp=p3dMeshPart('wind:grip','winder knob (spins on its post)','wind',kt,[p3dCirc(kn.rB,40),p3dCirc(kn.rb,40)]); kp.bad=p3dManifold(kt)?1:0; add(kp);
+    var kM=p3dSnapPin(kn.under,false,'big'), kk='pin:winder knob#1', kpp=p3dMeshPart(kk,'winder knob pin · click pin ⌀'+P.pinD+' × '+p3dF(kM.len),'pin',kM.tris,[[[0,-kM.hr],[kM.len,-P.pinD/2],[kM.len,P.pinD/2],[0,kM.hr]]]);
     kpp.lying=true; kpp.snapPin=kM; add(kpp);
     if(pl.mode==='side'){
       var pin=gearOutline(K.NP,K.MW,20,-0.08,14).poly.map(function(q){return [q[0],q[1]];});
@@ -10460,7 +10534,7 @@ function p3dExtraParts(R,c){ var P=p3dCfg(), K=P3D_W, pl=R.wind, add=function(p)
       add({key:k,label:'winder shaft · ⌀'+P.pinD+' × '+pl.len,cls:'pin',slot:p3dSlotFor(k,'pin'),loops:null,tris:M.tris,bad:0,w:pl.len,h:P.pinD,cx:pl.len/2,cy:0,z:M.z,th:M.z,lying:true});
       for(var i=1;i<=3;i++)flatPart('wind:collar#'+i,'snap collar','pin',[p3dCollarLoop(P.pinD,P)],P.collarH,null); } }
   if(p3dHolderOn()){ var D=p3dHolderDims(), Hm=p3dHolderMesh();
-    add(p3dMeshPart('pen:holder','pen holder (screw clamp, prints plug-up)','wind',Hm.tris,Hm.loops));
+    if(!(R.holderFused))add(p3dMeshPart('pen:holder','pen holder (screw clamp, prints plug-up)','wind',Hm.tris,Hm.loops));
     add(p3dMeshPart('pen:screw','pen thumbscrew · ⌀'+P3D_T.MAJ+' × '+Math.ceil(D.screwL),'wind',p3dScrewMesh(D.screwL),[p3dCirc(P3D_T.HEAD_D/2,28)])); } }
 
 /* ---- preview: the same parts, standing in the machine ---- */
@@ -10472,9 +10546,9 @@ function p3dSceneExtras(scene){ try{ var c=computeComplex(), P=p3dCfg(), K=P3D_W
     if(pl&&pl.ok){ var gp=scene.parts.filter(function(p){ return p.gid===pl.g.id; })[0];
       if(gp){ liftZ=(gp.zFace!=null?gp.zFace:(gp.zTop!=null?gp.zTop:P.t)); var yF=(gp.zFace!=null?P.t/2-gp.zFace:frontY(gp)), up=function(dx,dy){ return function(v){ return [v[0]+dx, yF-v[2], v[1]+dy]; }; };     /* print (X,Y,Z↑) → scene (x, y toward viewer, z) */
         if(pl.mode==='top'){ var hx=pl.rh*Math.cos(pl.hang), hy=pl.rh*Math.sin(pl.hang);
-          var kn1=p3dKnob(), kM1=p3dSnapPin(kn1.under,false,false);
-          push(p3dToScene(p3dKnobMesh(),up(hx,hy)),'wind','wind:grip',{spin:gp.spin,label:'winder knob'});
-          push(kM1.tris.map(function(tr){ var f=function(v){ return up(hx,hy)([v[1],v[2]-kM1.zc,kn1.H-v[0]]); }; return [f(tr[0]),f(tr[2]),f(tr[1])]; }),'pin','pin:winder knob#1',{spin:gp.spin,label:'winder knob pin',ax:[0,0,1],pinEx:1}); }
+          var kn1=p3dKnob(), kM1=p3dSnapPin(kn1.under,false,'big');
+          push(p3dToScene(p3dKnobMesh().map(function(tr){ return tr.map(function(v){ return [v[0],v[1],v[2]+kn1.lift]; }); }),up(hx,hy)),'wind','wind:grip',{spin:gp.spin,label:'winder knob'});
+          push(kM1.tris.map(function(tr){ var f=function(v){ return up(hx,hy)([v[1],v[2]-kM1.zc,kn1.pinTop-v[0]]); }; return [f(tr[0]),f(tr[2]),f(tr[1])]; }),'pin','pin:winder knob#1',{spin:gp.spin,label:'winder knob pin',ax:[0,0,1],pinEx:1}); }
         else { var teeth=[]; for(var k=0;k<pl.Nc;k++){ var T=p3dCrownTooth(pl,k), A=T.rings[0].loop.map(function(q){return [q[0],q[1],0];}), B=T.rings[1].loop.map(function(q){return [q[0],q[1],T.h];});
               p3dOrient(p3dSkin([A,B],true,true)).forEach(function(t){ teeth.push(t); }); }
           if(!gp.real)push(p3dToScene(teeth,up(0,0)),'gear','wind:crown',{spin:gp.spin,_pk:gp._pk});      /* the printed gear already carries its crown teeth */
@@ -10487,9 +10561,9 @@ function p3dSceneExtras(scene){ try{ var c=computeComplex(), P=p3dCfg(), K=P3D_W
           var asmPin=plate([pinL,p3dDBore(P.pinD,0.2)],pl.pT,pl.up-pl.pT/2);
           var shaft=p3dToScene(p3dCyl(P.pinD/2,pl.uS,pl.uE,20),function(v){ return [v[2],v[0],v[1]]; });
           var crank=plate([p3dStadium(pl.rc,K.CRANKW),p3dDBore(P.pinD,0.2)],P.t,pl.uC,null,[p3dKnobHole(pl.rc,0)]);
-          var kn2=p3dKnob(), kM2=p3dSnapPin(kn2.under,false,false), kx0=pl.uC+P.t;
-          var grip=p3dToScene(p3dKnobMesh(),function(v){ return [kx0+v[2],v[0]+pl.rc,v[1]]; });
-          var gpin=kM2.tris.map(function(tr){ var f=function(v){ return [kx0+kn2.H-v[0],v[1]+pl.rc,v[2]-kM2.zc]; }; return [f(tr[0]),f(tr[2]),f(tr[1])]; });
+          var kn2=p3dKnob(), kM2=p3dSnapPin(kn2.under,false,'big'), kx0=pl.uC+P.t;
+          var grip=p3dToScene(p3dKnobMesh(),function(v){ return [kx0+kn2.lift+v[2],v[0]+pl.rc,v[1]]; });
+          var gpin=kM2.tris.map(function(tr){ var f=function(v){ return [kx0+kn2.pinTop-v[0],v[1]+pl.rc,v[2]-kM2.zc]; }; return [f(tr[0]),f(tr[2]),f(tr[1])]; });
           var sp=p3dToScene(p3dCyl(P.pinD/2+2.4,pl.up+pl.pT/2+0.1,pl.u1-P.t/2-0.1,20),function(v){ return [v[2],v[0],v[1]]; });
           var spin=gp.spin, th=function(s){ return spin.theta?spin.theta(s):(spin.phase+spin.rate*s); };
           var pose=function(s){ var psi=pl.ratio*th(s),      /* the pinion's lowest tooth travels with the crown tooth under it */ cs=Math.cos(psi), sn=Math.sin(psi), b0=[0,1,0], c0=[d[1]*b0[2]-d[2]*b0[1], d[2]*b0[0]-d[0]*b0[2], d[0]*b0[1]-d[1]*b0[0]];
@@ -10504,9 +10578,12 @@ function p3dSceneExtras(scene){ try{ var c=computeComplex(), P=p3dCfg(), K=P3D_W
     if(p3dHolderOn()){ var arm=scene.parts.filter(function(p){ return !p.hw&&!p.p3dx&&/pen/.test(String(p.label||'')); })[0]||scene.parts.filter(function(p){ return !p.hw&&!p.p3dx&&/arm/.test(String(p.label||'')); })[0];
       var yTop=scene.p3dPenY!=null?scene.p3dPenY:(arm?frontY(arm):-10), D=p3dHolderDims(), Hm=p3dHolderMesh();
       var penPose=function(s){ var st=cxPenAt(c,s); if(!st||!st.pen)return {x:99999,z:99999,rot:0}; return {x:st.pen[0]-ox,z:st.pen[1]-oy,rot:0}; };
-      push(p3dToScene(Hm.tris,function(v){ return [v[0], yTop-D.H+v[2], -v[1]]; }),'wind','pen:holder',{pose:penPose});
+      var HF=scene.p3dHoldSp||null, phi=HF?HF.phi:0, cph=Math.cos(phi), sph=Math.sin(phi);
+      var scrPose=HF?function(s){ var q=penPose(s), a=HF.sp.pose?HF.sp.pose(s):null; return {x:q.x,z:q.z,rot:a?(a.rot||0):0}; }:penPose;
+      if(HF)yTop=P.t/2-(HF.z0+HF.th-0.2);
+      if(!HF)push(p3dToScene(Hm.tris,function(v){ return [v[0], yTop-D.H+v[2], -v[1]]; }),'wind','pen:holder',{pose:penPose});
       var scr=p3dScrewMesh(D.screwL), zin=P3D_T.HEAD_H+D.screwL, tipX=Math.max(D.R-0.3,D.xo-D.screwL+1.5);
-      push(p3dToScene(scr,function(v){ return [tipX+(zin-v[2]), yTop-D.H+D.zc+v[1], v[0]]; }),'wind','pen:screw',{pose:penPose});
+      push(p3dToScene(scr,function(v){ var X=tipX+(zin-v[2]), Z=v[0]; return [X*cph-Z*sph, yTop-D.H+D.zc+v[1], X*sph+Z*cph]; }),'wind','pen:screw',{pose:scrPose});
       /* a pen in the holder — not printed, drawn so the machine reads as a drawing machine */
       var penT=[], body=p3dCyl(D.dp/2,0,95,24), tip=[]; (function(){ var A=[],B=[]; for(var i=0;i<24;i++){ var a=2*Math.PI*i/24; A.push([D.dp/2*Math.cos(a),D.dp/2*Math.sin(a),0]); B.push([0.6*Math.cos(a),0.6*Math.sin(a),-9]); } tip=p3dOrient(p3dSkin([A,B],true,true)); })();
       body.concat(tip).forEach(function(t){ penT.push(t); });
@@ -10543,7 +10620,7 @@ function p3dFreeProf(th,hb,r){ return {rings:[[0,r],[th+(hb||0),r]]}; }
    split by an upright slot into two prongs that stand side by side on the bed, each carrying a
    barb. `under` is the distance from the underside of the head to where the barb's catch face
    begins. Square pins (sq) lock a branch arm to its host so it cannot swivel. */
-function p3dSnapPin(under,sq,small){ var P=p3dCfg(), d=P.pinD, r=d/2, bo=p3dSnapBo(), S0=P3D_S, hr=r+(small?1.3:2.2), K=12;
+function p3dSnapPin(under,sq,small){ var P=p3dCfg(), d=P.pinD, r=d/2, bo=p3dSnapBo(), S0=P3D_S, hr=r+(small==='big'?3.4:small?1.3:2.2), K=12;
   var e=sq?0:Math.max(0.35,d*0.09), zc=r-e, w=Math.max(1.0,0.34*d);
   var x0=S0.HEADH+Math.max(1.5,under), x1=x0+bo, x2=x1+S0.BARB, x3=x2+S0.TAPER;
   var xs=Math.max(S0.HEADH+0.8,x3-Math.max(8,1.8*d)); if(xs>x0-0.6)xs=Math.max(S0.HEADH+0.4,x0-0.6);
@@ -10602,7 +10679,13 @@ function p3dStack(c,todo){ var P=p3dCfg(), t=P.t, S0=P3D_S, pen=c.pen, ox=c.bbox
   ST.clipTop=(ST.paper&&P.clips)?1.5:0;
   /* the paper board and its ring are held to their gear by three click pins pushed up from under
      the gear: heads sunk in pockets in the gear's underside, tips clicking into the board */
-  if(ST.paper&&P.paperPins!==false){ var Bq=ST.paper.B, d5=P.pinD, need=d5/2+p3dSnapBo()+0.25+1.0, rp=d5/2+1.6, pgq=ST.paper.gear, rootq=pgq.rp-1.25*(2*pgq.rp/pgq.N), scr=(Bq.screws||[]);
+  /* or, better: the paper board, its ring and three rectangular lugs print as ONE piece, face-down, so the
+     paper side is the smooth bed side with no holes in it; the lugs press into slots in the gear */
+  if(ST.paper&&P.paperOne!==false){ var Bt=ST.paper.B, gt=ST.paper.gear, rootT=gt.rp-1.25*(2*gt.rp/gt.N), scT=(Bt.screws||[]), lt=4, lw=9, hL=+(t-0.3).toFixed(2);
+    var roomIn=Bt.screwR-Bt.ringID/2, roomOut=Bt.ringOD/2-Bt.screwR; lt=Math.max(3,Math.min(5,2*(Math.min(roomIn,roomOut)-1.2))); lw=Math.max(6,Math.min(12,Bt.screwR*0.5));
+    var okT=scT.length>=6&&Math.min(roomIn,roomOut)>=lt/2+1.2-1e-9&&(rootT-Bt.screwR)>=lt/2+2&&!(+S.spokes>0)&&hL>=1.6&&Bt.screwR-lt/2>=p3dHeadR()+1;
+    if(okT)ST.ptab={all:scT,pts:scT.filter(function(_,i){return i%2===0;}),lw:lw,lt:lt,hL:hL,ringT:ringT,ro:Bt.ringOD/2,ri:Bt.ringID/2,found:{}}; }
+  if(ST.paper&&!ST.ptab&&P.paperPins!==false){ var Bq=ST.paper.B, d5=P.pinD, need=d5/2+p3dSnapBo()+0.25+1.0, rp=d5/2+1.6, pgq=ST.paper.gear, rootq=pgq.rp-1.25*(2*pgq.rp/pgq.N), scr=(Bq.screws||[]);
     var okq=scr.length>=6&&(Bq.screwR-Bq.ringID/2)>=need&&(Bq.ringOD/2-Bq.screwR)>=need&&(rootq-Bq.screwR)>=rp+1.0&&!(+S.spokes>0)&&t>=S0.HEADH+S0.PLAY+0.8&&Bq.screwR>=p3dHeadR()+rp+0.5;
     if(okq){ var hpq=p3dHostProf(P.paperT,0); ST.ppin={pts:scr.filter(function(_,i){return i%2===0;}),drop:scr.filter(function(_,i){return i%2===1;}),rp:rp,click:!!hpq,hn:hpq?hpq.hn:0,
         under:hpq?(t-(S0.HEADH+S0.PLAY)+ringT+hpq.hn+0.15):Math.max(1.5,t-(S0.HEADH+S0.PLAY)+ringT+P.paperT-(p3dSnapBo()+S0.BARB+S0.TAPER)-0.1),found:{}}; } }
@@ -10702,6 +10785,11 @@ function p3dStackAxles(ST,c,nodes,motorKey){ var P=p3dCfg(), t=P.t, S0=P3D_S;
   /* a crank pin close to the middle of its gear: that gear's axle gets the slimmer head so the pin's boss can pass it */
   Object.keys(nodes).forEach(function(k){ var nd=nodes[k]; if(nd.kind!=='crank')return; var ax=nodes['A'+cxShaftKeyOf(nd.host.g)]; if(!ax)return;
     if(nd.host.r-p3dHeadR()-0.3<P.pinD/2+1.0)ax.slim=true; });
+  /* a big gear gets a wide-headed axle pin to hold it flat (where no crank pin passes close to the middle) */
+  Object.keys(nodes).forEach(function(k){ var nd=nodes[k]; if(nd.kind!=='axle'||nd.slim)return; var gs=sh[cxShaftKeyOf(nd.gears&&nd.gears[0]?nd.gears[0]:{})]||nd.gears||[]; if(gs.length!==1||gs[0].rp<18)return;
+    if((nd.riders||[]).some(function(r){ return ST.mem[r.key]; }))return;
+    var near=false; Object.keys(nodes).forEach(function(k2){ var n2=nodes[k2]; if(n2.kind==='crank'&&n2.host.g.id===gs[0].id&&n2.host.r<P.pinD/2+3.4+P.pinD/2+2.0+0.3)near=true; });
+    if(!near)nd.big=true; });
   /* gears that share a shaft turn as one: a lock pin through the upper gear clicks into the lower */
   ST.locks=[];
   Object.keys(sh).forEach(function(k){ var gs=sh[k].slice().sort(function(a,b){return a.layer-b.layer;});
@@ -10714,7 +10802,7 @@ function p3dStackAxles(ST,c,nodes,motorKey){ var P=p3dCfg(), t=P.t, S0=P3D_S;
     if(nd.penJoint){ var pz=[]; [nd.host.key].concat(nd.riders.map(function(r){return r.key;})).forEach(function(mk){ if(ST.mem[mk])pz.push(ST.mem[mk]); }); pz.sort(function(a,b){return a.z-b.z;});
       if(pz.length>1){ ST.penSpan=pz[pz.length-1].z-pz[0].z; ST.penLow=pz.slice(0,-1).map(function(m){return m.key;}); ST.penNode=nd; } return; }
     var stack=[], hostTop, th, hostRef;
-    if(nd.host.kind==='board'){ hostTop=0; th=t; hostRef={kind:'board'}; (nd.gears||[]).forEach(function(g){ stack.push({kind:'gear',g:g,z0:ST.gearZ(g),z1:ST.gearTop(g)}); }); }
+    if(nd.host.kind==='board'){ hostTop=0; th=P.boardT; hostRef={kind:'board'}; (nd.gears||[]).forEach(function(g){ stack.push({kind:'gear',g:g,z0:ST.gearZ(g),z1:ST.gearTop(g)}); }); }
     else if(nd.host.kind==='gear'){ hostTop=ST.gearTop(nd.host.g); th=t; hostRef={kind:'gear',id:nd.host.g.id};
       (nd.host.above||[]).forEach(function(g){ stack.push({kind:'gear',g:g,z0:ST.gearZ(g),z1:ST.gearTop(g),thru:1}); }); }
     else { var ms=[]; if(ST.mem[nd.host.key])ms.push({m:ST.mem[nd.host.key],host:1}); nd.riders.forEach(function(r){ var m=ST.mem[r.key]; if(m)ms.push({m:m,slot:r.slot}); });
@@ -10775,13 +10863,17 @@ function p3dSceneReal(scene){ try{
     var ST=R.stack, P=p3dCfg(), t=P.t, S0=P3D_S, c=computeComplex(), ox=c.bbox.cx, oy=c.bbox.cy;
     var yOf=function(z){ return t/2-z; };
     var by={}; R.parts.forEach(function(p){ if(p.asm&&p.asm.si!=null&&p.asm.z!=null)(by[p.asm.si]||(by[p.asm.si]=[])).push(p); });
-    var out=[], gearSp={}, paperSp=null, maxTop=1, penMem=null;
+    var out=[], gearSp={}, paperSp=null, maxTop=1, penMem=null; scene.p3dHoldSp=null;
     scene.parts.forEach(function(sp,i){
       if(sp.p3k&&sp.p3k!=='pen')return;                                  /* the engine's dowels: click pins take their place */
+      if(R.dropSi&&R.dropSi[i])return;                                    /* the paper ring, when it is printed as part of the board */
       if(sp.mem&&!ST.mem[sp.mem]&&sp.pose){ var q0=sp.pose(0); if(q0&&Math.abs(q0.x)>9e4)return; }
       var L=by[i];
-      if(L){ var tris=[], top=-1e9; L.forEach(function(p){ var z0=p.asm.z; if(z0+p.z>top)top=z0+p.z;
+      if(L){ var tris=[], top=-1e9; L.forEach(function(p){ var z0=p.asm.z; if(!p.asm.flip&&z0+p.z>top)top=z0+p.z;
+          if(p.asm.flip){ var tp=p.asm.top; if(tp>top)top=tp;            /* printed face-down: turned over to use */
+            p.tris.forEach(function(tr){ tris.push([[tr[0][0],yOf(tp-tr[0][2]),-tr[0][1]],[tr[1][0],yOf(tp-tr[1][2]),-tr[1][1]],[tr[2][0],yOf(tp-tr[2][2]),-tr[2][1]]]); }); return; }
           p.tris.forEach(function(tr){ tris.push([[tr[0][0],yOf(z0+tr[0][2]),tr[0][1]],[tr[1][0],yOf(z0+tr[1][2]),tr[1][1]],[tr[2][0],yOf(z0+tr[2][2]),tr[2][1]]]); }); });
+        L.forEach(function(p){ if(p.holder)scene.p3dHoldSp={sp:sp,phi:p.holder.phi,z0:p.asm.z,th:p.th}; });
         sp.tris=tris; sp.zTop=top; sp.zFace=L[0].asm.z+L[0].th; sp.real=1; sp.cls=L[0].cls; if(top>maxTop)maxTop=top; }
       else { var mn=1e9; sp.tris.forEach(function(tr){ tr.forEach(function(v){ if(v[1]<mn)mn=v[1]; }); }); sp.zTop=t/2-mn; }
       if(sp.gid!=null)gearSp[sp.gid]=sp;
@@ -10815,9 +10907,9 @@ function p3dSceneReal(scene){ try{
       var tris=M.tris.map(function(tr){ var f=function(v){ return [q.x+v[1],yOf(q.z0+v[0]),q.y+(v[2]-M.zc)]; }; return [f(tr[0]),f(tr[1]),f(tr[2])]; });
       out.push({tris:tris,col:'#cccccc',p3dx:1,cls:'pin',_pk:p.key,hw:0,ax:[0,0,1],label:p.label,zTop:q.z0,pinEx:-1,spin:gs.spin}); });
     /* paper clips round the rim of the paper board */
-    if(paperSp)R.parts.forEach(function(p){ if(!p.asm||p.asm.clip==null)return; var D=p.asm.D, B=ST.paper.B, i=p.asm.clip, pb=paperSp.p, circ=B.shape==='circle';
+    if(paperSp)R.parts.forEach(function(p){ if(!p.asm||p.asm.clip==null)return; var D=p.asm.D, B=ST.paper.B, i=p.asm.clip, pb=paperSp.p, circ=B.shape==='circle', pcy=(pb.asm&&pb.asm.flip)?-pb.cy:pb.cy;
       var A=(circ?Math.PI/4:0)+i*Math.PI/2, half=circ?pb.w/2:(i%2?pb.h/2:pb.w/2), ca=Math.cos(A), sa=Math.sin(A), z0=ST.paper.zBoard;
-      var tris=p.tris.map(function(tr){ var f=function(v){ var rad=half+v[0], tg=v[2]-D.w/2; return [pb.cx+rad*ca-tg*sa,yOf(z0+v[1]),pb.cy+rad*sa+tg*ca]; }; return [f(tr[0]),f(tr[2]),f(tr[1])]; });
+      var tris=p.tris.map(function(tr){ var f=function(v){ var rad=half+v[0], tg=v[2]-D.w/2; return [pb.cx+rad*ca-tg*sa,yOf(z0+v[1]),pcy+rad*sa+tg*ca]; }; return [f(tr[0]),f(tr[2]),f(tr[1])]; });
       out.push({tris:tris,col:'#cccccc',p3dx:1,cls:'paper',_pk:p.key,hw:0,ax:[ca,0,sa],label:p.label,spin:paperSp.sp.spin,pose:paperSp.sp.pose,zTop:z0+D.g+D.jaw,clipEx:1}); });
     scene.p3dReal={maxTop:maxTop}; scene.p3dStack=ST; scene.p3dPaperBoard=paperSp;
   }catch(e){ try{ p3dSay('⚠ preview fell back to the simple model: '+e.message); }catch(_){} } }
@@ -10826,7 +10918,8 @@ function p3dSceneReal(scene){ try{
 function p3dScenePaper(scene){ try{ var t=p3dCfg().t, ST=scene.p3dStack, PB=scene.p3dPaperBoard;
     scene.parts.forEach(function(sp){ if(!(sp.col==='#fbf7ec'&&sp.alpha))return; sp.paperSheet=true; sp.alpha=1; sp.col='#fdfdfa'; sp.fixedCol=true; sp.ax=[0,0.002,0];
       if(ST&&ST.paper&&PB&&PB.p&&PB.p.loops){ var L=PB.p.loops, bi=0, ba=0; L.forEach(function(q,i){ var A=Math.abs(ringArea2(q)); if(A>ba){ ba=A; bi=i; } });
-        var Sd=p3dSolid([L[bi]],0.14,null); if(Sd&&!Sd.bad&&Sd.tris.length){ var z0=ST.paper.top+0.01;
+        var Lo=L[bi]; if(PB.p.asm&&PB.p.asm.flip){ Lo=Lo.map(function(q){ return [q[0],-q[1]]; }); if(ringArea2(Lo)<0)Lo.reverse(); }
+        var Sd=p3dSolid([Lo],0.14,null); if(Sd&&!Sd.bad&&Sd.tris.length){ var z0=ST.paper.top+0.01;
           sp.tris=Sd.tris.map(function(tr){ return [[tr[0][0],t/2-(z0+tr[0][2]),tr[0][1]],[tr[1][0],t/2-(z0+tr[1][2]),tr[1][1]],[tr[2][0],t/2-(z0+tr[2][2]),tr[2][1]]]; });
           sp.spin=PB.sp.spin; sp.pose=PB.sp.pose; sp.zTop=z0+0.14; } } });
   }catch(_){} }
@@ -10911,7 +11004,7 @@ function p3dViewInit(){ var cv=document.getElementById('gl'); if(!cv||!cv.parent
 var P3D_DESK={on:false,state:'idle',err:'',pack:null,glr:null,ruler:{x:0,z:0,a:0,set:false},lay:null,drag:null,URL:'assets/3d-contraptions/desk-pack.bin',
   L:[-0.52,-0.6],SH:1024,HALF:760,SHD:512,keyS:'',keyD:''};
 function p3dDeskOn(){ return !!(P3D_DESK.on&&P3D_DESK.state==='ready'); }
-function p3dDeskY(){ var t=p3dCfg().t; return t/2+t+0.05; }
+function p3dDeskY(){ var P=p3dCfg(); return P.t/2+P.boardT+0.05; }
 function p3dDeskParse(buf){ var dv=new DataView(buf); if(dv.getUint32(0,true)!==0x4b443350)throw new Error('not a desk pack');
   var n=dv.getUint32(4,true), head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,n))), base=8+n;
   var sl=function(o){ return buf.slice(base+o[0],base+o[0]+o[1]); };
