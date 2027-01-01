@@ -256,7 +256,19 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
         <div class="row"><label for="mat">Material</label><select id="mat"></select></div>
         <p class="note" id="matNote" style="margin:0 0 6px"></p>
         <div id="printCtl"></div>
-        <p>Print flat side down, with no supports unless you use an undercut. Use 3 walls, 5 top and bottom layers and 50% infill, at 0.12–0.2 mm layers: those are the settings the ones that flew were printed with. For the wood aerofoil use 15% infill instead: it is thicker, so this keeps the weight about the same. A boomerang this size is a hard, fast object, so throw it in an open field with nobody in its circle.</p>
+        <p>Print flat side down, with no supports unless you use an undercut. Use 3 walls and 50% infill: those are the settings the ones that flew were printed with. For the wood aerofoil use 15% infill instead: it is thicker, so this keeps the weight about the same. A boomerang this size is a hard, fast object, so throw it in an open field with nobody in its circle.</p>
+      </div></details>
+      <details open><summary>Smooth finish</summary><div class="body">
+        <p>A print is a stack of flat layers, so a curved wing is really a flight of tiny steps. Thinner layers make the steps smaller. The two smoother settings also round off the creases in the curves and make the thickness a whole number of layers. They work on every shape, and the flight stays almost the same.</p>
+        <div class="seg" id="finSeg" role="group" aria-label="Layer height"><button data-l="0.2">Standard · 0.2 mm</button><button data-l="0.12">Smooth · 0.12 mm</button><button data-l="0.08">Extra smooth · 0.08 mm</button></div>
+        <p class="note" id="finNote" style="margin:0" aria-live="polite"></p>
+        <label class="tog"><input type="checkbox" id="showLayers"> Show the printed layers in the 3D and Section views</label>
+        <div class="steps"><ul>
+          <li id="finSet"></li>
+          <li><b>To save time,</b> use your slicer’s variable layer height tool instead: thin layers where the top is nearly flat, thicker ones lower down where the edges are steep.</li>
+          <li><b>Put the seam on the trailing edge,</b> lined up or painted on. A random seam leaves small dots all round the edges.</li>
+          <li><b>To lose the last of the steps,</b> sand along the blade with 240 grit and then 400. Do each arm the same.</li>
+        </ul></div>
       </div></details>
       <details open><summary>Before the first throw</summary><div class="body steps">
         <ul>
@@ -343,7 +355,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   </div>
 </div>
 <footer class="sitefoot">Part of the <a href="/">Curiosity.diy workshop benches</a>. Flight maths after Hugh Hunt (Cambridge); STLs are built watertight and checked before each release.</footer>
-<div class="dl"><span id="dlNote">Exports a watertight STL at 0.5 mm, rotated to fit your bed.</span><button class="btn go" id="dl">Download STL</button></div>
+<div class="dl"><span id="dlNote"></span><button class="btn go" id="dl">Download STL</button></div>
 
 <script>
 /* Boomerang geometry + physics engine.
@@ -384,7 +396,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     shape: 'triangle', sides: 3, sideCurve: -0.15, reach: 0.45, organic: 0, seed: 1, st1: 1, st2: 1, st3: 1, st4: 1, st5: 1, st6: 1, st7: 1, st8: 1,
     split: false, cutAt: 0.3, cutArm: 0, tabs: 1, clear: 0.2,
     spin: 0, elev: 5, aim: 45, wind: 1, person: 1.75,
-    material: 'PLA', fill: 0.8, CL: 0.5, throwKmh: 70, tilt: 20, bed: 260, target: 25,
+    material: 'PLA', layer: 0.2, fill: 0.8, CL: 0.5, throwKmh: 70, tilt: 20, bed: 260, target: 25,
   };
 
   const PRESETS = {
@@ -912,20 +924,70 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     }
   }
 
+  // ---------- print finish: gentler curves for finer layers ----------
+  // Rounds the crease where a flat top meets its bevel. Each point takes the height of a small sloping plane fitted
+  // to its neighbours inside the outline, so bevels and thin edges keep their shape right up to the edge.
+  const FINISH = { 0.2: { sigma: 0, res: 0.5 }, 0.12: { sigma: 0.9, res: 0.4 }, 0.08: { sigma: 1.4, res: 0.4 } };
+  const finish = (P) => FINISH[P && P.layer] || FINISH[0.2];
+  function gauss(a, nx, ny, w) {
+    const r = w.length - 1, t = new Float32Array(a.length), o = new Float32Array(a.length);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { let v = a[i * ny + j] * w[0]; for (let k = 1; k <= r; k++) { if (j >= k) v += a[i * ny + j - k] * w[k]; if (j + k < ny) v += a[i * ny + j + k] * w[k]; } t[i * ny + j] = v; }
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { let v = t[i * ny + j] * w[0]; for (let k = 1; k <= r; k++) { if (i >= k) v += t[(i - k) * ny + j] * w[k]; if (i + k < nx) v += t[(i + k) * ny + j] * w[k]; } o[i * ny + j] = v; }
+    return o;
+  }
+  function roundCurves(H, whole, nx, ny, res, sigma) {
+    const r = Math.ceil(2.6 * sigma / res), w = []; for (let k = 0; k <= r; k++) w.push(Math.exp(-0.5 * (k * res / sigma) ** 2));
+    const n = nx * ny, F = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(() => new Float32Array(n));
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      const k = i * ny + j; if (whole[k] >= 0) continue;
+      const x = (i - nx / 2) * res * 0.05, y = (j - ny / 2) * res * 0.05, h = H[k];
+      F[0][k] = 1; F[1][k] = x; F[2][k] = y; F[3][k] = x * x; F[4][k] = x * y; F[5][k] = y * y; F[6][k] = h; F[7][k] = h * x; F[8][k] = h * y;
+    }
+    const G = F.map(f => gauss(f, nx, ny, w)), full = w.reduce((a, b, i) => a + (i ? 2 * b : b), 0) ** 2;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      const k = i * ny + j; if (whole[k] > 1.6 * res || G[0][k] < 0.12 * full) continue;
+      const x = (i - nx / 2) * res * 0.05, y = (j - ny / 2) * res * 0.05, m = G[0][k];
+      const mx = G[1][k] / m, my = G[2][k] / m, mh = G[6][k] / m;
+      const xx = G[3][k] / m - mx * mx, xy = G[4][k] / m - mx * my, yy = G[5][k] / m - my * my, xh = G[7][k] / m - mx * mh, yh = G[8][k] / m - my * mh;
+      const d = xx * yy - xy * xy; if (!(d > 1e-3 * xx * yy) || !(xx > 0) || !(yy > 0)) { H[k] = mh; continue; }
+      H[k] = mh + (xh * yy - yh * xy) / d * (x - mx) + (yh * xx - xh * xy) / d * (y - my);
+    }
+  }
+  // the nearest thickness made of whole layers, with a 0.2 mm first layer
+  const wholeLayers = (t, layer) => 0.2 + Math.max(1, Math.round((t - 0.2) / layer)) * layer;
+  // how wide the layer steps are on the curved top: the middle one, and the widest tenth
+  function steps(grid, layer) {
+    const { nx, ny, res, sdf, H } = grid, a = [];
+    for (let i = 1; i < nx - 1; i++) for (let j = 1; j < ny - 1; j++) {
+      const k = i * ny + j; if (sdf[k] > -1.5) continue;
+      const g = Math.hypot(H[k + ny] - H[k - ny], H[k + 1] - H[k - 1]) / (2 * res); if (g > 0.05 && g < 1.7) a.push(layer / g);
+    }
+    a.sort((p, q) => p - q); return a.length ? { mid: a[a.length >> 1], wide: a[Math.floor(a.length * 0.9)] } : { mid: 0, wide: 0 };
+  }
+
   function sampleGrid(model, res) {
     const [x0, y0, x1, y1] = model.bboxWorld;
     const nx = Math.ceil((x1 - x0) / res) + 1, ny = Math.ceil((y1 - y0) / res) + 1;
     const sdf = new Float32Array(nx * ny), H = new Float32Array(nx * ny), B = new Float32Array(nx * ny), Ef = model.novel ? new Float32Array(nx * ny) : null;
+    const fin = finish(model.P), whole = fin.sigma ? new Float32Array(nx * ny) : null;
     for (let i = 0; i < nx; i++) {
       const x = x0 + i * res + 1e-4;
       for (let j = 0; j < ny; j++) {
         const e = model.eval(x, y0 + j * res + 1.7e-4, true), k = i * ny + j;
         let s = e.sdf; if (Math.abs(s) < 1e-5) s = 1e-5;
         sdf[k] = s; H[k] = e.H; B[k] = e.B; if (Ef) Ef[k] = e.E;
+        if (whole) whole[k] = e.whole === undefined ? s : e.whole;
       }
     }
     const rc = Math.max(1, Math.round(0.9 / res));
     blur(H, nx, ny, rc); blur(B, nx, ny, rc); blur(B, nx, ny, rc); if (Ef) blur(Ef, nx, ny, rc);
+    if (whole) {
+      const P = model.P, eMin = Math.min(P.edgeLE, P.edgeTE), T = P.thick;
+      for (let k = 0; k < H.length; k++) if (H[k] > T) H[k] = T;          // no low bump where blades blend into the hub
+      roundCurves(H, whole, nx, ny, res, fin.sigma);
+      const f = (wholeLayers(T, P.layer) + 0.2 * P.layer) / T;
+      for (let k = 0; k < H.length; k++) H[k] = Math.max(eMin, Math.min(H[k], T) * f);
+    }
     return { x0: x0 + 1e-4, y0: y0 + 1.7e-4, res, nx, ny, sdf, H, B, E: Ef, T: model.P ? model.P.thick : 5 };
   }
 
@@ -1020,7 +1082,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     const cs = cutSpec(model), half = model.P.clear / 2;
     const ev = (x, y) => {
       const e = model.evalRaw(x, y, true), j = jointField(model, cs, e);
-      return Object.assign({}, e, { sdf: Math.max(e.sdf, (which === 0 ? j : -j) + half) });
+      return Object.assign({}, e, { whole: e.sdf, sdf: Math.max(e.sdf, (which === 0 ? j : -j) + half) });
     };
     return { P: model.P, cut: cs, which, bboxWorld: model.bboxWorld, mirror: model.mirror,
       evalRaw: ev, eval: (x, y) => ev(model.mirror * x, y) };
@@ -1214,7 +1276,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     return buf;
   }
 
-  const api = { SHAPES, tipShape, NOVEL, LETTERS, CLOSED, cutSpec, piece, splitFits, autoCut, bedFit, gridOutline, ringWidth, BASE, PRESETS, MATERIALS, preset, makeModel, sampleGrid, physics, lockThickness, mesh, stlBinary, tipPoints, section, armGap, assess, density, RHO_AIR };
+  const api = { SHAPES, tipShape, NOVEL, LETTERS, CLOSED, cutSpec, piece, splitFits, autoCut, bedFit, gridOutline, ringWidth, BASE, PRESETS, MATERIALS, preset, makeModel, sampleGrid, physics, lockThickness, mesh, finish, wholeLayers, steps, stlBinary, tipPoints, section, armGap, assess, density, RHO_AIR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BoomEngine = api;
 })(this);
 
@@ -1672,7 +1734,7 @@ const CTL = {
 
 let presetName = store.get('boom.preset'); if (!E.PRESETS[presetName]) presetName = 'bow';
 const savedP = store.get('boom.params') || {};
-let P = Object.assign(E.preset(presetName), savedP); delete P.label; if (!E.MATERIALS[P.material]) P.material = 'PLA';
+let P = Object.assign(E.preset(presetName), savedP); delete P.label; if (!E.MATERIALS[P.material]) P.material = 'PLA'; if (![0.2, 0.12, 0.08].includes(P.layer)) P.layer = 0.2;
 const goodSection = Q => Object.assign(Q, { sect: 'plate', le: 0.1, te: 0.2, tipThin: 0, elbowTaper: 0.12, edgeTE: 0.8, ucOn: false, spin: 0, ver: 3 });
 if (savedP.thick && !(savedP.ver >= 3)) goodSection(P);          // the older long-bevel sections did not fly
 if (!(savedP.ver >= 2)) { P.ucFrom = 0.55; P.ucTo = 0.96; P.ver = 3; }   // undercuts now sit out toward the tips
@@ -1771,6 +1833,7 @@ function syncInputs() {
   if ($('tab1')) { $('tab1').setAttribute('aria-pressed', P.tabs !== 2); $('tab2').setAttribute('aria-pressed', P.tabs === 2); }
   if ($('cutArm')) $('cutArm').value = P.cutArm || 0;
   $('profClassic').setAttribute('aria-pressed', P.sect !== 'aerofoil'); $('profFoil').setAttribute('aria-pressed', P.sect === 'aerofoil');
+  for (const b of document.querySelectorAll('#finSeg button')) b.setAttribute('aria-pressed', +b.dataset.l === P.layer);
   $('ucOn').checked = !!P.ucOn; $('ucArm').value = P.ucArm; $('lock').checked = lockOn;
   $('s_thick').disabled = lockOn;
   $('hR').setAttribute('aria-pressed', P.handed === 'right'); $('hL').setAttribute('aria-pressed', P.handed === 'left');
@@ -1790,7 +1853,7 @@ $('presets').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   if (TUNEUI.open) hideTune();
   presetName = b.dataset.p; resetZoom();
-  const keep = { handed: P.handed, CL: P.CL, throwKmh: P.throwKmh, tilt: P.tilt, bed: P.bed, target: P.target, material: P.material, split: P.split, tabs: P.tabs, clear: P.clear, spin: P.spin, elev: P.elev, aim: P.aim, wind: P.wind, person: P.person };
+  const keep = { handed: P.handed, CL: P.CL, throwKmh: P.throwKmh, tilt: P.tilt, bed: P.bed, target: P.target, material: P.material, split: P.split, tabs: P.tabs, clear: P.clear, spin: P.spin, elev: P.elev, aim: P.aim, wind: P.wind, person: P.person, layer: P.layer };
   P = Object.assign(E.preset(presetName), keep);
   if (P.family === 'novel') P.split = false;
   if (P.split) doAutoCut(); else { buildControls(); update(); }
@@ -1830,7 +1893,7 @@ $('hR').onclick = () => { P.handed = 'right'; syncInputs(); schedule(); };
 $('hL').onclick = () => { P.handed = 'left'; syncInputs(); schedule(); };
 $('profClassic').onclick = () => { Object.assign(P, { sect: 'plate', le: 0.1, te: 0.2, tipThin: 0, fill: 0.8, thick: Math.min(P.thick, 3.4) }); buildControls(); schedule(); };
 $('profFoil').onclick = () => { Object.assign(P, { sect: 'aerofoil', tipThin: 0, fill: 0.55, thick: Math.max(P.thick, 6) }); buildControls(); schedule(); };
-$('reset').onclick = () => { if (TUNEUI.open) hideTune(); const keep = { handed: P.handed, CL: P.CL, bed: P.bed }; P = Object.assign(E.preset(presetName), keep); lockOn = false; buildControls(); update(); };
+$('reset').onclick = () => { if (TUNEUI.open) hideTune(); const keep = { handed: P.handed, CL: P.CL, bed: P.bed, layer: P.layer }; P = Object.assign(E.preset(presetName), keep); lockOn = false; buildControls(); update(); };
 $('calib').onclick = () => {
   const m = parseFloat($('meas').value);
   if (!(m > 2 && m < 120) || !ph) { $('calNote').textContent = 'Enter the circle you measured, in metres across.'; return; }
@@ -1838,6 +1901,22 @@ $('calib').onclick = () => {
   store.set('boom.CL', P.CL); syncInputs(); update();
   $('calNote').textContent = `C_L set to ${P.CL.toFixed(2)} from your ${m} m throw. Every other design is now predicted from the same calibration.`;
 };
+
+// ---------- finish: layer height, and the printed layers drawn in the 3D and Section views ----------
+const FIN = { 0.2: { name: 'Standard', shell: 5, time: 1 }, 0.12: { name: 'Smooth', shell: 8, time: 1.4 }, 0.08: { name: 'Extra smooth', shell: 12, time: 1.9 } };
+let showLayers = store.get('boom.layers') !== false;
+const layersOn = () => showLayers && document.querySelector('.gtabs [data-g=make]').getAttribute('aria-selected') === 'true';
+function finText() {
+  const f = FIN[P.layer], st = E.steps(grid, P.layer), T = P.layer < 0.2 ? E.wholeLayers(P.thick, P.layer) : P.thick, n = 1 + Math.round((T - 0.2) / P.layer);
+  const mm = v => v.toFixed(v < 1 ? 2 : 1) + ' mm';
+  $('finNote').textContent = (st.mid ? `On this shape most steps on the curves are about ${mm(st.mid)} wide` + (P.layer < 0.2 ? `, down from ${mm(st.mid * 0.2 / P.layer)} at 0.2 mm layers. ` : '. ') : '')
+    + `${n} layers, ${T.toFixed(2)} mm thick.` + (f.time > 1 ? ` Takes roughly ${f.time} times as long to print.` : '');
+  $('finSet').innerHTML = `<b>Set the slicer to ${P.layer} mm layers,</b> with a 0.2 mm first layer and ${f.shell} top and ${f.shell} bottom layers` + (P.layer < 0.2 ? '. The extra layers keep the top and bottom as thick as the standard print, so the weight stays within a few percent.' : '.');
+  $('dlNote').textContent = P.layer < 0.2 ? `Exports a watertight STL with the ${f.name.toLowerCase()} finish. Slice it at ${P.layer} mm layers.` : 'Exports a watertight STL, rotated to fit your bed.';
+}
+$('finSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; P.layer = +b.dataset.l; if (TUNEUI.open) hideTune(); syncInputs(); schedule(); });
+$('showLayers').checked = showLayers;
+$('showLayers').addEventListener('change', e => { showLayers = e.target.checked; store.set('boom.layers', showLayers); if (view === 'fly' || view === 'plan') setView('3d'); else setView(view); });
 
 let pending = 0;
 function schedule() { if (pending) return; pending = requestAnimationFrame(() => { pending = 0; update(); }); }
@@ -1852,7 +1931,7 @@ function update() {
   model = E.makeModel(P);
   grid = E.sampleGrid(model, 1.2); planGrid = null; planPiece = null; planFine = null;
   ph = E.physics(model, grid);
-  showReadouts();
+  showReadouts(); finText();
   draw();
   store.set('boom.params', P); store.set('boom.preset', presetName);
   scheduleZones(); schedHistory();
@@ -1873,7 +1952,7 @@ function histButtons() { $('undo').disabled = HIST.i <= 0; $('redo').disabled = 
 function loadState(Q, preset) {
   if (typeof TUNEUI !== 'undefined' && TUNEUI.open) hideTune();
   presetName = E.PRESETS[preset] ? preset : presetName;
-  P = Q; buildControls(); if (typeof SIM !== 'undefined') SIM.key = ''; update();
+  P = Q; if (![0.2, 0.12, 0.08].includes(P.layer)) P.layer = 0.2; buildControls(); if (typeof SIM !== 'undefined') SIM.key = ''; update();
   if (view === 'fly' && typeof runSim === 'function') runSim();
 }
 function stepHistory(d) {
@@ -2101,7 +2180,7 @@ function setView(v) {
   const flat = v === 'plan' || v === 'sec';
   c3.hidden = flat; c2.hidden = !flat; $('secBar').hidden = v !== 'sec'; if (v === 'sec') secBar(); $('flip').hidden = v !== '3d'; $('flyBtns').hidden = v !== 'fly'; $('simInfo').hidden = v !== 'fly'; $('handBar').hidden = v !== 'hand'; $('stage').classList.toggle('hv', v === 'hand');
   if (v !== 'fly') cancelAnimationFrame(SIM.raf);
-  $('hint').textContent = v === '3d' ? 'Drag to turn · pinch or scroll to zoom' : v === 'fly' ? `Boomerang drawn ${VIS_SCALE}× size · dashed: simple-model circle` : v === 'hand' ? 'To scale · drag to tilt · scroll to zoom' : v === 'plan' ? 'Pinch or scroll to zoom · drag to move · double-click to reset' : '';
+  $('hint').textContent = v === '3d' ? (layersOn() ? 'Zoom in to see the printed layers · drag to turn' : 'Drag to turn · pinch or scroll to zoom') : v === 'fly' ? `Boomerang drawn ${VIS_SCALE}× size · dashed: simple-model circle` : v === 'hand' ? 'To scale · drag to tilt · scroll to zoom' : v === 'plan' ? 'Pinch or scroll to zoom · drag to move · double-click to reset' : '';
   draw();
 }
 $('v3d').onclick = () => setView('3d'); $('vplan').onclick = () => setView('plan'); $('vsec').onclick = () => setView('sec'); $('vfly').onclick = () => setView('fly'); $('vhand').onclick = () => setView('hand');
@@ -2274,12 +2353,45 @@ function station() {
   const w = model.novel ? model.strokeAt(a, a.pts[i][0], a.pts[i][1]).w : a.wRoot + (a.wTip - a.wRoot) * E.tipShape(a.s[i] / a.len);
   return { c: a.pts[i], nx: -(y1 - y0) / L * a.lead, ny: (x1 - x0) / L * a.lead, w, a };
 }
+// the rounded top the smoother finishes export, sampled finely around the section line
+function finishedTop(st, half) {
+  const m = Object.create(model), cx = st.c[0] * model.mirror, cy = st.c[1], r = half + 5;
+  m.bboxWorld = [cx - r, cy - r, cx + r, cy + r];
+  const g = E.sampleGrid(m, 0.35);
+  return (x, y, h) => {
+    const a = (x * model.mirror - g.x0) / g.res, b = (y - g.y0) / g.res, i = Math.floor(a), j = Math.floor(b);
+    if (i < 0 || j < 0 || i > g.nx - 2 || j > g.ny - 2) return h;
+    const s = a - i, t = b - j, k = i * g.ny + j;
+    return (g.H[k] * (1 - t) + g.H[k + 1] * t) * (1 - s) + (g.H[k + g.ny] * (1 - t) + g.H[k + g.ny + 1] * t) * s;
+  };
+}
+// what the printer lays down: each layer reaches out to where the shape crosses the layer's middle
+function printedLayers(ctx, pts, X, Y) {
+  const L = P.layer, tmax = Math.max(...pts.map(p => p[1])), ink = css('--ink'), och = css('--ochre');
+  for (let z0 = 0, i = 0; z0 < tmax; i++) {
+    const h = i ? L : 0.2, z1 = z0 + h, mid = z0 + h / 2; let a = -1;
+    for (let k = 0; k <= pts.length; k++) {
+      const on = k < pts.length && pts[k][1] > mid && pts[k][2] < mid;
+      if (on && a < 0) a = k;
+      if (!on && a >= 0) {
+        const xa = X(pts[a][0]), xb = X(pts[k - 1][0]), ya = Y(z1), hh = Y(z0) - ya, r = Math.min(hh / 2, 3);
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(xa, ya, Math.max(1, xb - xa), hh, r); else ctx.rect(xa, ya, Math.max(1, xb - xa), hh);
+        ctx.fillStyle = och; ctx.fill();
+        if (hh > 2.2) { ctx.strokeStyle = ink; ctx.globalAlpha = Math.min(0.55, hh / 14); ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1; }
+        a = -1;
+      }
+    }
+    z0 = z1;
+  }
+}
 function drawSection() {
   const { ctx, W, H } = fit2d(); ctx.clearRect(0, 0, W, H);
   const st = station(), half = st.w + 3, pts = [];
+  const top3 = P.layer < 0.2 ? finishedTop(st, half) : null;
   for (let u = half; u >= -half; u -= 0.15) {
     const x = st.c[0] + st.nx * u, y = st.c[1] + st.ny * u, e = model.evalRaw(x, y, true);
-    if (e.sdf < 0) pts.push([-u, e.H, e.B]);        // leading edge (u > 0) drawn on the left
+    if (e.sdf < 0) pts.push([-u, top3 ? top3(x, y, e.H) : e.H, e.B]);        // leading edge (u > 0) drawn on the left
   }
   if (pts.length < 2) return;
   const ex = SEC.ex, top = 82, bot = 112, x0 = pts[0][0], x1 = pts[pts.length - 1][0], chord = x1 - x0;
@@ -2292,8 +2404,9 @@ function drawSection() {
   ctx.beginPath(); ctx.moveTo(X(pts[0][0]), Y(pts[0][2]));
   for (const p of pts) ctx.lineTo(X(p[0]), Y(p[1]));
   for (let k = pts.length - 1; k >= 0; k--) ctx.lineTo(X(pts[k][0]), Y(pts[k][2]));
-  ctx.closePath(); ctx.fillStyle = css('--ochre'); ctx.fill();
-  ctx.strokeStyle = css('--ink'); ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.closePath(); ctx.fillStyle = css('--ochre'); ctx.globalAlpha = layersOn() ? 0.3 : 1; ctx.fill(); ctx.globalAlpha = 1;
+  if (layersOn()) printedLayers(ctx, pts, X, Y);
+  else { ctx.strokeStyle = css('--ink'); ctx.lineWidth = 1.5; ctx.stroke(); }
   // undercut highlight
   if (pts.some(p => p[2] > 0.05)) {
     ctx.beginPath(); ctx.moveTo(X(pts[0][0]), base);
@@ -2317,7 +2430,7 @@ function drawSection() {
   // width dimension
   const yd = base + 12; ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(X(x0), yd); ctx.lineTo(X(x1), yd); ctx.moveTo(X(x0), yd - 5); ctx.lineTo(X(x0), yd + 5); ctx.moveTo(X(x1), yd - 5); ctx.lineTo(X(x1), yd + 5); ctx.stroke();
-  ctx.fillStyle = css('--muted'); ctx.fillText(`${chord.toFixed(0)} mm wide · ${ex === 1 ? 'true scale' : 'height drawn 3×'}`, W / 2, yd + 16);
+  ctx.fillStyle = css('--muted'); ctx.fillText(`${chord.toFixed(0)} mm wide · ${ex === 1 ? 'true scale' : 'height drawn 3×'}${layersOn() ? ` · ${P.layer} mm layers` : ''}`, W / 2, yd + 16);
   // airflow arrow: the leading edge meets the air as the boomerang spins
   ctx.strokeStyle = css('--sky'); ctx.lineWidth = 2.5; const ay = top + 22, ax0 = Math.max(16, X(x0) - 40);
   ctx.beginPath(); ctx.moveTo(ax0 - 4, ay); ctx.lineTo(ax0 + 34, ay); ctx.moveTo(ax0 + 26, ay - 6); ctx.lineTo(ax0 + 34, ay); ctx.lineTo(ax0 + 26, ay + 6); ctx.stroke();
@@ -2338,6 +2451,29 @@ function init3d() {
     const f = new T.DirectionalLight(0xffd7a8, 0.35); f.position.set(3 * k, -2 * k, -1.5 * k); sc.add(f);
   };
   const mat = new T.MeshStandardMaterial({ color: 0xc97a30, roughness: 0.55, metalness: 0.02 });
+  // printed layers: the light catches the edge of each step, fading to smooth when a step is finer than the screen can show
+  const layerU = { uLayer: { value: 0 } };
+  mat.extensions = { derivatives: true };
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uLayer = layerU.uLayer;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vObjN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vObjN = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vObjN; uniform float uLayer; uniform mat3 normalMatrix;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (uLayer > 0.0) {
+        vec3 on = normalize(vObjN); float sl = length(on.xy);
+        if (on.z > 0.12 && sl > 0.012) {
+          float q = (vObj.z - 0.2) / uLayer + 0.5, w = max(fwidth(q), 1e-4);      // layers, and layers per pixel
+          float run = uLayer * on.z / sl;                                          // how wide this step is, in mm
+          float band = clamp(0.16 / run, 0.12, 0.6), f = fract(q), a = max(w, 0.04);
+          float riser = smoothstep(0.0, a, f) * (1.0 - smoothstep(band, band + a, f)) + smoothstep(1.0 - a, 1.0, f) * 0.5;
+          vec3 stepN = normalize(mix(vec3(0.0, 0.0, 1.0), vec3(on.xy / sl, 0.45), clamp(riser, 0.0, 1.0)));
+          float mpp = length(fwidth(vObj.xy));                                     // millimetres per pixel: hide the steps when zoomed right out
+          float show = (1.0 - smoothstep(0.28, 0.62, w)) * (1.0 - smoothstep(0.3, 0.55, mpp));
+          normal = normalize(normalMatrix * normalize(mix(on, stepN, show)));
+        }
+      }`);
+  };
   const scene = new T.Scene(); lights(scene, 100);
   const mesh = new T.Mesh(new T.BufferGeometry(), mat); scene.add(mesh);
   const bed = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: 0x3a2a22, transparent: true, opacity: 0.55, side: T.DoubleSide }));
@@ -2368,7 +2504,7 @@ function init3d() {
     design: { theta: -1.35, phi: 0.9, dist: 520, zoomed: false, min: 120, max: 1400 },
     fly: { theta: -2.5, phi: 1.2, dist: 30, zoomed: false, min: 4, max: 160 },
   };
-  const o = { T, r, scene, cam: new T.PerspectiveCamera(35, 1, 1, 5000), mesh, bed, edges, fs, person, hands, boom, shadow, trail, trailG, land, catchZone, windArrow, hunt, views };
+  const o = { T, r, scene, cam: new T.PerspectiveCamera(35, 1, 1, 5000), mesh, layerU, bed, edges, fs, person, hands, boom, shadow, trail, trailG, land, catchZone, windArrow, hunt, views };
   const pts = new Map(); let lastD = 0;
   const cur = () => view === 'hand' ? HAND.v : views[view === 'fly' ? 'fly' : 'design'];
   c3.addEventListener('pointerdown', e => { c3.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); });
@@ -2406,18 +2542,24 @@ function render3d() {
   const th = fly && P.handed === 'left' ? -v.theta : v.theta, tg = fly ? flyTarget() : [0, 0, 0];
   cam.position.set(tg[0] + v.dist * Math.sin(v.phi) * Math.cos(th), tg[1] + v.dist * Math.sin(v.phi) * Math.sin(th), tg[2] + v.dist * Math.cos(v.phi));
   cam.up.set(0, 0, 1); cam.lookAt(tg[0], tg[1], tg[2]);
+  three.layerU.uLayer.value = !fly && layersOn() ? P.layer : 0;
   three.r.render(fly ? three.fs : three.scene, cam);
 }
 
-function draw3d() {
+let fineT = 0;
+function draw3d(fine) {
   if (!three) three = init3d();
   if (!three) { setView('plan'); return; }
+  // the layers need a finer surface than the sliders do, so draw at once and refine when things settle
+  const lay = layersOn(); clearTimeout(fineT);
+  if (lay && fine !== true) fineT = setTimeout(() => { if (view === '3d' && layersOn()) draw3d(true); }, 320);
+  const res = fine === true ? 0.6 : grid.res;
   let m;
   if (P.split) {
     // two pieces, pulled apart along the arm so the dovetail shows
     const cs = E.cutSpec(model), a = cs.a, n = a.pts.length, i = Math.max(1, Math.min(n - 2, Math.round(cs.sc / a.len * (n - 1))));
     let tx = (a.pts[i + 1][0] - a.pts[i - 1][0]) * model.mirror, ty = a.pts[i + 1][1] - a.pts[i - 1][1]; const tl = Math.hypot(tx, ty); tx /= tl; ty /= tl;
-    const parts = [0, 1].map(w => E.mesh(E.piece(model, w), grid.res, { splitWalls: true }));
+    const parts = [0, 1].map(w => E.mesh(E.piece(model, w), res, { splitWalls: true }));
     const n0 = parts[0].positions.length;
     const pos = new Float32Array(n0 + parts[1].positions.length); pos.set(parts[0].positions); pos.set(parts[1].positions, n0);
     for (let k = 0; k < n0; k += 3) { pos[k] -= tx * 6; pos[k + 1] -= ty * 6; }
@@ -2425,7 +2567,7 @@ function draw3d() {
     const idx = new Uint32Array(parts[0].indices.length + parts[1].indices.length); idx.set(parts[0].indices);
     for (let k = 0; k < parts[1].indices.length; k++) idx[parts[0].indices.length + k] = parts[1].indices[k] + n0 / 3;
     m = { positions: pos, indices: idx };
-  } else m = E.mesh(model, grid.res, { splitWalls: true }, grid);
+  } else m = fine === true ? E.mesh(model, res, { splitWalls: true }) : E.mesh(model, grid.res, { splitWalls: true }, grid);
   const T = three.T, geo = new T.BufferGeometry();
   const ang = (!ph.fitsFlat && ph.fits ? ph.bedFit.ang : 0) * Math.PI / 180, c = Math.cos(ang), s = Math.sin(ang);
   const p = m.positions;
@@ -2730,15 +2872,15 @@ $('dl').onclick = async () => {
   $('dl').disabled = true; $('dl').textContent = 'Building…';
   await new Promise(r => setTimeout(r, 30));
   try {
-    const fine = P.split ? null : E.mesh(model, 0.5);
+    const fres = E.finish(P).res, fine = P.split ? null : E.mesh(model, fres);
     const ang = !ph.fitsFlat && ph.fits ? ph.bedFit.ang : 0;
     const label = (E.PRESETS[presetName] ? E.PRESETS[presetName].label : 'Custom').replace(/[^A-Za-z0-9]+/g, '-').replace(/-+$/, '');
-    const base = `Boomerang-${label}-${P.handed}-handed`;
-    const info = `Boomerang Designer settings\n\n${Object.entries(P).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nPredicted circle: ${ph.diameter_m.toFixed(1)} m across\nSpin assumed: ${ph.revs.toFixed(1)} rev/s at ${P.throwKmh} km/h\nPrinted mass: ${ph.mass_g.toFixed(0)} g\nRotated on the bed: ${ang} degrees\n`;
+    const base = `Boomerang-${label}-${P.handed}-handed` + (P.layer < 0.2 ? `-${P.layer}mm-layers` : '');
+    const info = `Boomerang Designer settings\n\n${Object.entries(P).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nPredicted circle: ${ph.diameter_m.toFixed(1)} m across\nSpin assumed: ${ph.revs.toFixed(1)} rev/s at ${P.throwKmh} km/h\nPrinted mass: ${ph.mass_g.toFixed(0)} g\nRotated on the bed: ${ang} degrees\n\nSLICER SETTINGS\n- Layer height: ${P.layer} mm, first layer 0.2 mm\n- ${FIN[P.layer].shell} top and ${FIN[P.layer].shell} bottom layers, 3 walls, ${P.sect === 'aerofoil' ? 15 : 50}% infill\n- Seam on the trailing edge, not random\n- To smooth it further, sand along the blade with 240 grit and then 400\n`;
     let files;
     if (P.split) {
       const sf = E.splitFits(model, 2);
-      files = [0, 1].map(w => ({ name: `${base} piece ${w ? 'B' : 'A'}.stl`, data: new Uint8Array(E.stlBinary(E.mesh(E.piece(model, w), 0.5), sf.pieces[w].ang)) }));
+      files = [0, 1].map(w => ({ name: `${base} piece ${w ? 'B' : 'A'}.stl`, data: new Uint8Array(E.stlBinary(E.mesh(E.piece(model, w), fres), sf.pieces[w].ang)) }));
       const how = `\nPRINTING IN TWO PIECES\n- Print both pieces flat side down, same material and settings, so they weigh what the one-piece design would.\n- Dry-fit first: the dovetail drops in from above. Sand lightly if it is tight.\n- Glue with thin CA (super glue) or 5-minute epoxy along the whole joint, press flat on a sheet of glass or the bed, and clamp or weigh down until set.\n- Wipe off squeeze-out so the top stays smooth. A thin bead of glue weighs well under a gram, so the balance is unchanged.\n- Test throw gently first. If the joint ever creaks, add a strip of glass-fibre tape across the joint on the top face.\n`;
       files.push({ name: base + ' settings and assembly.txt', data: new TextEncoder().encode(info + how) });
     } else files = [{ name: base + '.stl', data: new Uint8Array(E.stlBinary(fine, ang)) }, { name: base + ' settings.txt', data: new TextEncoder().encode(info) }];
@@ -2843,7 +2985,7 @@ function setGroup(g) {
   for (const d of document.querySelectorAll('.grp')) d.hidden = d.dataset.g !== g;
   store.set('boom.grp', g);
   if (g === 'throw' && view !== 'fly') setView('fly');
-  if (g === 'make' && view === 'fly') setView('3d');
+  if (g === 'make' && view === 'fly') setView('3d'); else if (view === '3d' || view === 'sec') setView(view);
   scheduleZones();
 }
 showProjName();
