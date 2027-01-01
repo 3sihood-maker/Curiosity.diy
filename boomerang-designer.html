@@ -965,11 +965,11 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     a.sort((p, q) => p - q); return a.length ? { mid: a[a.length >> 1], wide: a[Math.floor(a.length * 0.9)] } : { mid: 0, wide: 0 };
   }
 
-  function sampleGrid(model, res) {
+  function sampleGrid(model, res, forPrint) {      // forPrint: with the chosen finish; the flight maths uses the plain shape, so layer height can't change a rating
     const [x0, y0, x1, y1] = model.bboxWorld;
     const nx = Math.ceil((x1 - x0) / res) + 1, ny = Math.ceil((y1 - y0) / res) + 1;
     const sdf = new Float32Array(nx * ny), H = new Float32Array(nx * ny), B = new Float32Array(nx * ny), Ef = model.novel ? new Float32Array(nx * ny) : null;
-    const fin = finish(model.P), whole = fin.sigma ? new Float32Array(nx * ny) : null;
+    const fin = forPrint ? finish(model.P) : FINISH[0.2], whole = fin.sigma ? new Float32Array(nx * ny) : null;
     for (let i = 0; i < nx; i++) {
       const x = x0 + i * res + 1e-4;
       for (let j = 0; j < ny; j++) {
@@ -1190,7 +1190,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   // ---------- watertight mesher (marching squares columns) ----------
   function mesh(model, res, opts, grid) {
     opts = opts || {};
-    const g = grid || sampleGrid(model, res); res = g.res;
+    const g = grid || sampleGrid(model, res, true); res = g.res;
     const { nx, ny, x0, y0, sdf, H, B } = g;
     const pos = [], idx = [];
     const nodeT = new Int32Array(nx * ny).fill(-1), nodeB = new Int32Array(nx * ny).fill(-1);
@@ -1478,6 +1478,10 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   /* Perfect throw: pattern search over the throw for the closest return to the hands.
    * A generator so the page can run it a step at a time and show progress. */
   const BOUNDS = { throwKmh: [40, 100], tilt: [0, 45], elev: [-2, 20], aim: [10, 85], spinK: [0.85, 1.15] };
+  // How far a throw is from coming home. Ending near you isn't enough: a throw that just drops 8 m away must never beat
+  // one that flies round and lands 9 m off, so a path that never turns back costs up to 20 m more.
+  const missed = r => r.catchDist + (r.maxDist < 8 ? 15 : 0) + 20 * Math.max(0, Math.min(1, (r.catchDist / Math.max(r.maxDist, 1) - 0.35) / 0.6)) + (r.flightTime < 1.5 ? 10 : 0);
+  const cameBack = r => r.maxDist >= 7 && r.flightTime >= 1.5 && r.catchDist < 4;
   function* optimise(ph, grid, P, S0) {
     const els = elements(grid, ph, 10, P.handed === 'left' ? -1 : 1);
     const base = Object.assign({}, S0, { fast: true, els });
@@ -1488,8 +1492,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
       const r = simulate(ph, grid, P, Object.assign({}, base, x, { spinRps: spinOf(x) }));
       // steer clear of throws that only just make it: a slightly weaker flick should come back too
       const q = r.catchDist < 6 ? simulate(ph, grid, P, Object.assign({}, base, x, { spinRps: spinOf(x) * 0.92 })) : r;
-      let c = r.catchDist + 0.15 * Math.min(8, q.catchDist);
-      if (r.maxDist < 8) c += 15;                              // must actually go out and come back
+      let c = missed(r) + 0.15 * Math.min(8, q.catchDist);      // must actually go out and come back
       c += 0.02 * Math.max(0, x.throwKmh - 85);                // prefer a comfortable throw
       c += 0.03 * Math.max(0, x.tilt - 35);
       return { c, r };
@@ -1499,13 +1502,13 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     // 1. a wide, quick look at the whole range of throws, so it can't get stuck near a poor starting point
     let cur = cost(x), evals = 1; const step = { throwKmh: 5, tilt: 7, elev: 4, aim: 12, spinK: 0.06 }, total = 150;
     const quickEls = elements(grid, ph, 13, P.handed === 'left' ? -1 : 1), seeds = [{ x, c: cur.c }];
-    for (const throwKmh of [50, 60, 70, 80]) for (const tilt of [8, 20, 32]) for (const elev of [2, 9, 16]) for (const aim of vars.includes('aim') ? [25, 48, 70] : [x.aim]) {
-      const y = Object.assign({}, x, { throwKmh, tilt, elev, aim });
+    for (const throwKmh of [50, 60, 70, 80]) for (const tilt of [8, 20, 32]) for (const elev of [2, 9, 16]) for (const aim of vars.includes('aim') ? [25, 48, 70] : [x.aim]) for (const spinK of vars.includes('spinK') ? [0.92, 1.1] : [x.spinK]) {
+      const y = Object.assign({}, x, { throwKmh, tilt, elev, aim, spinK });
       const r = simulate(ph, grid, P, Object.assign({}, base, y, { els: quickEls, _hz: 100, spinRps: spinOf(y) }));
-      seeds.push({ x: y, c: r.catchDist + (r.maxDist < 8 ? 15 : 0) });
-      if (seeds.length % 6 === 0) yield { evals: Math.round(seeds.length / 3), total, best: Math.min(cur.c, ...seeds.slice(-6).map(q => q.c)) };
+      seeds.push({ x: y, c: missed(r) });
+      if (seeds.length % 6 === 0) yield { evals: Math.round(seeds.length / 5), total, best: Math.min(cur.c, ...seeds.slice(-6).map(q => q.c)) };
     }
-    evals = Math.round(seeds.length / 3);
+    evals = Math.round(seeds.length / 5);
     // 2. walk downhill from the best few that are not neighbours
     seeds.sort((a, b) => a.c - b.c); const picks = [];
     for (const q of seeds) if (picks.length < 3 && picks.every(z => vars.some(k => Math.abs(z.x[k] - q.x[k]) > 1.5 * step[k]))) picks.push(q);
@@ -1533,7 +1536,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
       q.spinRps = S0.lockSpin ? spinOf(Object.assign({}, x, q)) : Math.round(spinOf(Object.assign({}, x, q))); return q; };
     const costF = (x) => { const q = snapT(x), r = simulate(ph, grid, P, Object.assign({}, S0, q, { fast: false, els: undefined }));
       const w = r.catchDist < 6 ? simulate(ph, grid, P, Object.assign({}, base, q, { spinRps: q.spinRps * 0.92 })) : r;
-      return { c: r.catchDist + 0.15 * Math.min(8, w.catchDist) + (r.maxDist < 8 ? 15 : 0) + 0.02 * Math.max(0, x.throwKmh - 85) + 0.03 * Math.max(0, x.tilt - 35), r }; };
+      return { c: missed(r) + 0.15 * Math.min(8, w.catchDist) + 0.02 * Math.max(0, x.throwKmh - 85) + 0.03 * Math.max(0, x.tilt - 35), r }; };
     let curF = costF(x); evals++;
     const fstep = { throwKmh: 3, tilt: 2, elev: 1.5, aim: 3, spinK: 0.05 };
     const totalF = evals + 24;
@@ -1549,7 +1552,10 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
       }
       if (!improved) for (const k of vars) fstep[k] /= 2;
     }
-    return { x: snapT(x), catchDist: curF.r.catchDist, evals };
+    // never hand back a throw that does worse than the one already on the sliders
+    const r0 = simulate(ph, grid, P, Object.assign({}, S0, { fast: false, els: undefined }));
+    if (missed(r0) <= missed(curF.r)) return { x: { throwKmh: S0.throwKmh, tilt: S0.tilt, elev: S0.elev, aim: S0.aim, spinRps: S0.spinRps || 0 }, catchDist: r0.catchDist, ok: cameBack(r0), same: true, evals };
+    return { x: snapT(x), catchDist: curF.r.catchDist, ok: cameBack(curF.r), same: false, evals };
   }
   function runOptimise(ph, grid, P, S0) { const g = optimise(ph, grid, P, S0); let s; do { s = g.next(); } while (!s.done); return s.value; }
 
@@ -1609,17 +1615,22 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     const score1 = ok ? lead.f.score : firstScore;
     // 4. the throw that suits this shape, keeping the spin as set
     const sp = q => q.Q.spin > 0 ? q.Q.spin : q.ph.revs, now = simulate(win.ph, win.g, win.Q, Object.assign({}, S0, { fast: false, els: undefined, spinRps: sp(win) }));
-    let throwX = null, d1 = now.catchDist;
-    if (ok && d1 > 0.5) {
-      const it = optimise(win.ph, win.g, win.Q, Object.assign({}, S0, { spinRps: win.Q.spin > 0 ? win.Q.spin : null, lockSpin: true })); let st;
-      while (!(st = it.next()).done) yield { evals: total, total, best: shown, stage: 'throw' };
-      if (st.value.catchDist < d1 - 0.15) { const x = st.value.x; throwX = { throwKmh: x.throwKmh, tilt: x.tilt, elev: x.elev, aim: x.aim }; d1 = st.value.catchDist; }
+    let throwX = null, d1 = now.catchDist, back = cameBack(now);
+    if (d1 > 0.5) {
+      // first with the spin as set; if that can't bring it home, let the spin change too
+      for (const lockSpin of [true, false]) {
+        const it = optimise(win.ph, win.g, win.Q, Object.assign({}, S0, { spinRps: win.Q.spin > 0 ? win.Q.spin : null, lockSpin })); let st;
+        while (!(st = it.next()).done) yield { evals: total, total, best: shown, stage: 'throw' };
+        const o = st.value, x = o.x;
+        if (!o.same && (!back || (o.ok && o.catchDist < d1 - (lockSpin ? 0.15 : 0.5)))) { throwX = { throwKmh: x.throwKmh, tilt: x.tilt, elev: x.elev, aim: x.aim }; if (!lockSpin) throwX.spin = x.spinRps; d1 = o.catchDist; back = o.ok; }
+        if (back && d1 < 1) break;
+      }
     }
-    return { P: win.Q, throw: throwX, improved: ok, scoreBefore: firstScore, scoreAfter: score1, catchAfter: d1, evals, keys: vars.map(v => v[0]).concat(S0.lockTarget ? ['thick'] : []) };
+    return { P: win.Q, throw: throwX, comesBack: back, improved: ok, scoreBefore: firstScore, scoreAfter: score1, catchAfter: d1, evals, keys: vars.map(v => v[0]).concat(S0.lockTarget ? ['thick'] : []) };
   }
   function runTune(E, P0, S0) { const g = tuneShape(E, P0, S0); let s; do { s = g.next(); } while (!s.done); return s.value; }
 
-  const api = { forgiving, simulate, elements, TUNE, optimise, runOptimise, BOUNDS, tuneShape, runTune };
+  const api = { cameBack, forgiving, simulate, elements, TUNE, optimise, runOptimise, BOUNDS, tuneShape, runTune };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BoomSim = api;
 })(this);
 
@@ -1907,7 +1918,7 @@ const FIN = { 0.2: { name: 'Standard', shell: 5, time: 1 }, 0.12: { name: 'Smoot
 let showLayers = store.get('boom.layers') !== false;
 const layersOn = () => showLayers && document.querySelector('.gtabs [data-g=make]').getAttribute('aria-selected') === 'true';
 function finText() {
-  const f = FIN[P.layer], st = E.steps(grid, P.layer), T = P.layer < 0.2 ? E.wholeLayers(P.thick, P.layer) : P.thick, n = 1 + Math.round((T - 0.2) / P.layer);
+  const f = FIN[P.layer], st = E.steps(P.layer < 0.2 ? E.sampleGrid(model, 1.2, true) : grid, P.layer), T = P.layer < 0.2 ? E.wholeLayers(P.thick, P.layer) : P.thick, n = 1 + Math.round((T - 0.2) / P.layer);
   const mm = v => v.toFixed(v < 1 ? 2 : 1) + ' mm';
   $('finNote').textContent = (st.mid ? `On this shape most steps on the curves are about ${mm(st.mid)} wide` + (P.layer < 0.2 ? `, down from ${mm(st.mid * 0.2 / P.layer)} at 0.2 mm layers. ` : '. ') : '')
     + `${n} layers, ${T.toFixed(2)} mm thick.` + (f.time > 1 ? ` Takes roughly ${f.time} times as long to print.` : '');
@@ -2112,7 +2123,7 @@ for (const d of document.querySelectorAll('details')) d.addEventListener('toggle
 // ---------- flight rating: how many ordinary throws come back, against boomerangs that really flew ----------
 const RATE = { timer: 0, id: 0, key: '', last: null };
 const rateWord = s => s >= 12 ? ['Good', 'var(--ok,#4f8f3a)'] : s >= 5 ? ['Borderline', 'var(--ochre)'] : ['Unlikely', 'var(--earth)'];
-function rateKey() { const { throwKmh, tilt, elev, aim, wind, spin, bed, target, split, cutAt, clear, ...rest } = P; return JSON.stringify(rest); }
+function rateKey() { const { throwKmh, tilt, elev, aim, wind, spin, bed, target, split, cutAt, clear, layer, ...rest } = P; return JSON.stringify(rest); }
 function scheduleRate() {
   if (!window.BoomSim) return; const key = rateKey(); if (key === RATE.key) return;
   RATE.key = key; const id = ++RATE.id; $('rRate').textContent = '…'; $('rRate').style.color = ''; $('rRateSub').textContent = 'working out rating';
@@ -2122,7 +2133,7 @@ function scheduleRate() {
     const step = () => {
       if (id !== RATE.id) return; const t0 = performance.now(); let st; do { st = it.next(); } while (!st.done && performance.now() - t0 < 14);
       if (!st.done) return void setTimeout(step, 0);
-      const s = st.value.score, [w, col] = rateWord(s); RATE.last = st.value;
+      const s = st.value.score, [w, col] = rateWord(s); RATE.last = st.value; if (view === 'fly' && SIM.res) simInfo();
       $('rRate').textContent = w; $('rRate').style.color = col; $('rRateSub').textContent = `${s.toFixed(0)}% of ordinary throws return`;
     };
     step();
@@ -2357,7 +2368,7 @@ function station() {
 function finishedTop(st, half) {
   const m = Object.create(model), cx = st.c[0] * model.mirror, cy = st.c[1], r = half + 5;
   m.bboxWorld = [cx - r, cy - r, cx + r, cy + r];
-  const g = E.sampleGrid(m, 0.35);
+  const g = E.sampleGrid(m, 0.35, true);
   return (x, y, h) => {
     const a = (x * model.mirror - g.x0) / g.res, b = (y - g.y0) / g.res, i = Math.floor(a), j = Math.floor(b);
     if (i < 0 || j < 0 || i > g.nx - 2 || j > g.ny - 2) return h;
@@ -2807,7 +2818,8 @@ function verdict(r) {
 function simInfo() {
   const r = SIM.res; if (!r) return;
   if (OPT.running) return;
-  const [v] = verdict(r), tip = fieldTip(r);
+  const [v] = verdict(r), rated = RATE.last ? RATE.last.score : 0;
+  const tip = !window.BoomSim.cameBack(r) && rated >= 12 ? 'The shape can come back, but not with this throw. Press Perfect throw to find one that suits it.' : fieldTip(r);
   $('simInfo').innerHTML = `<b>${v}</b><span>${(caught(r) ? r.catchT : r.flightTime).toFixed(1)} s in the air · ${r.maxDist.toFixed(0)} m out · ${r.maxHeight.toFixed(1)} m high</span>${tip ? `<span class="tip">${tip}</span>` : ''}${P.family === 'novel' ? '<span class="nov">Experimental shape: none of the novelty shapes has come back in a real throw yet.</span>' : ''}
     <div class="simrow"><button class="btn go2" id="perfect">Perfect throw</button><button class="btn go2" id="tune">Tune boomerang</button>${OPT.prev ? '<button class="btn" id="undoThrow">My throw</button>' : ''}</div>`;
 }
@@ -2829,10 +2841,13 @@ async function perfectThrow() {
   } while (!st.done);
   const x = st.value.x;
   OPT.prev = before; OPT.running = false;
-  Object.assign(P, { throwKmh: Math.round(x.throwKmh), tilt: Math.round(x.tilt), elev: Math.round(x.elev * 2) / 2, aim: Math.round(x.aim), spin: Math.round(x.spinRps) });
+  Object.assign(P, st.value.same ? {} : { throwKmh: Math.round(x.throwKmh), tilt: Math.round(x.tilt), elev: Math.round(x.elev * 2) / 2, aim: Math.round(x.aim), spin: Math.round(x.spinRps) });
+  if (st.value.same) OPT.prev = null;
   syncInputs(); SIM.key = ''; SIM.playing = true; update();
   runSim();
-  $('perfectNote').textContent = `Perfect throw for this boomerang, in ${P.wind} m/s wind: ${P.throwKmh} km/h, ${P.spin} turns a second, lay-over ${P.tilt}°, ${P.elev}° up, ${P.aim}° to the ${P.handed === 'left' ? 'left' : 'right'} of the wind. The sliders below now show it.`;
+  const how = `${P.throwKmh} km/h, ${P.spin ? P.spin + ' turns a second' : 'spin on auto'}, lay-over ${P.tilt}°, ${P.elev}° up, ${P.aim}° to the ${P.handed === 'left' ? 'left' : 'right'} of the wind`;
+  $('perfectNote').textContent = !st.value.ok ? `No throw brought this one back. The closest was ${st.value.catchDist.toFixed(1)} m away, at ${how}. Try Tune the boomerang to change its shape.`
+    : st.value.same ? `The throw you have set is already the best I could find: ${how}.` : `Perfect throw for this boomerang, in ${P.wind} m/s wind: ${P.throwKmh} km/h, ${P.spin} turns a second, lay-over ${P.tilt}°, ${P.elev}° up, ${P.aim}° to the ${P.handed === 'left' ? 'left' : 'right'} of the wind. The sliders below now show it.`;
 }
 document.addEventListener('click', e => {
   if (e.target.id === 'perfect' || e.target.id === 'perfect2') perfectThrow();
@@ -2902,9 +2917,10 @@ $('dl').onclick = async () => {
 
 // ---------- tune the boomerang: raise the flight rating by adjusting the shape ----------
 const TUNEUI = { running: false, open: false, mode: 'tuned', mine: null, tuned: null, keys: [], mineM: null, tunedM: null };
-const TUNE_LABEL = { throwKmh: 'Throw speed', tilt: 'Lay-over', elev: 'Throw angle', aim: 'Angle off the wind', thick: 'Thickness', tipThin: 'Thinner toward tips', te: 'Trailing bevel', length: 'Arm length', width: 'Arm width', angle: 'Elbow angle', asym: 'Dingle arm length', sweep: 'Blade sweep', swirl: 'Swirl', sideCurve: 'Side curve', reach: 'Arm reach' };
+const THROWK = ['throwKmh', 'spin', 'tilt', 'elev', 'aim'];
+const TUNE_LABEL = { throwKmh: 'Throw speed', spin: 'Spin', tilt: 'Lay-over', elev: 'Throw angle', aim: 'Angle off the wind', thick: 'Thickness', tipThin: 'Thinner toward tips', te: 'Trailing bevel', length: 'Arm length', width: 'Arm width', angle: 'Elbow angle', asym: 'Dingle arm length', sweep: 'Blade sweep', swirl: 'Swirl', sideCurve: 'Side curve', reach: 'Arm reach' };
 function tuneWhy(k, up) {
-  if (['throwKmh', 'tilt', 'elev', 'aim'].includes(k)) return 'The throw that suits the new shape best.';
+  if (THROWK.includes(k)) return '';
   return ({
     thick: up ? 'Heavier for the same wing area, so it turns a wider circle.' : 'Lighter for its wing area, so it turns a tighter circle and comes back sooner.',
     te: up ? 'A longer back bevel, which lifts less.' : 'A shorter back bevel, which lifts more. Long ones stopped the early prints flying.',
@@ -2944,9 +2960,9 @@ async function tuneBoomerang(again) {
   } while (!st.done);
   TUNEUI.running = OPT.running = false;
   const orig = original || mine;
-  TUNEUI.mine = orig; TUNEUI.tuned = Object.assign({}, mine, st.value.P, st.value.throw || {});
+  TUNEUI.mine = orig; TUNEUI.tuned = Object.assign({}, mine, st.value.P, st.value.throw || {}); TUNEUI.back = st.value.comesBack;
   TUNEUI.rateMine = original ? TUNEUI.rateMine : st.value.scoreBefore; TUNEUI.rateTuned = st.value.scoreAfter; TUNEUI.gain = st.value.improved;
-  TUNEUI.keys = [...new Set((original ? TUNEUI.keys : []).concat(st.value.keys))].filter(k => !['throwKmh', 'tilt', 'elev', 'aim'].includes(k)).concat(['throwKmh', 'tilt', 'elev', 'aim']);
+  TUNEUI.keys = [...new Set((original ? TUNEUI.keys : []).concat(st.value.keys))].filter(k => !THROWK.includes(k)).concat(THROWK);
   TUNEUI.mineM = designMetrics(orig); TUNEUI.tunedM = designMetrics(TUNEUI.tuned);
   TUNEUI.open = true; showTuned('tuned');
   $('tuneBox').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
@@ -2957,23 +2973,25 @@ function renderTune() {
   const box = $('tuneBox'), a = TUNEUI.mine, b = TUNEUI.tuned, ma = TUNEUI.mineM, mb = TUNEUI.tunedM;
   const snapV = (k, v) => { const st = +(($('s_' + k) || {}).step || 0.01); return +(Math.round(v / st) * st).toFixed(4); };
   const rows = TUNEUI.keys.filter(k => Math.abs(b[k] - a[k]) > 1e-6).map(k => `<li><b>${TUNE_LABEL[k] || k}</b> <span class="chg">${FMT[k] ? FMT[k](snapV(k, +a[k])) : a[k]} → ${FMT[k] ? FMT[k](snapV(k, +b[k])) : b[k]}</span><small>${tuneWhy(k, b[k] > a[k])}</small></li>`).join('');
-  const thr = ['throwKmh', 'tilt', 'elev', 'aim'].some(k => Math.abs(b[k] - a[k]) > 1e-6), ra = TUNEUI.rateMine, rb = TUNEUI.rateTuned;
+  const shp = TUNEUI.keys.some(k => !THROWK.includes(k) && Math.abs(b[k] - a[k]) > 1e-6), thr = THROWK.some(k => Math.abs(b[k] - a[k]) > 1e-6), ra = TUNEUI.rateMine, rb = TUNEUI.rateTuned;
   const tag = r => { const [w, col] = rateWord(r); return `<b style="color:${col}">${w} ${r.toFixed(0)}%</b>`; };
-  box.innerHTML = `<h2>${rows ? (TUNEUI.gain ? 'Better flight rating' : 'No more to gain from tuning') : 'Tuning can’t beat your design'}</h2>
-    <p class="cmp">${rows ? `<span>${tag(ra)} yours</span><span>→</span><span>${tag(rb)} tuned</span>` : `<span>${tag(ra)} flight rating</span>`}</p>
-    ${rows ? `<p class="note" style="margin:4px 0">${thr ? 'With the throw below, it' : 'With your current throw, it'} passes ${mb.d.toFixed(1)} m from your hands (yours: ${ma.d.toFixed(1)} m).</p>` : `<p class="note" style="margin:4px 0">No nearby size, width or angle scored higher, so nothing has changed.${ra < 5 ? ' This shape is hard to get back; a standard shape will do better.' : ''} To improve your throw instead, use Perfect throw.</p>`}
+  box.innerHTML = `<h2>${TUNEUI.gain && shp ? 'Better flight rating' : shp ? 'No more to gain from tuning' : thr ? 'Your shape stays. Here’s a throw that suits it' : 'Tuning can’t beat your design'}</h2>
+    <p class="cmp">${shp ? `<span>${tag(ra)} yours</span><span>→</span><span>${tag(rb)} tuned</span>` : `<span>${tag(ra)} flight rating</span>`}</p>
+    ${rows ? `<p class="note" style="margin:4px 0">${thr ? 'With the throw below, it' : 'With your current throw, it'} passes ${mb.d.toFixed(1)} m from your hands (yours: ${ma.d.toFixed(1)} m).${!shp ? ' No nearby size, width or angle scored higher, so the shape hasn’t changed.' : ''}${TUNEUI.back === false ? ' No throw brought it all the way back, so treat this shape as a long shot.' : ''}</p>` : `<p class="note" style="margin:4px 0">No nearby size, width or angle scored higher, so nothing has changed.${ra < 5 ? ' This shape is hard to get back; a standard shape will do better.' : ''} To improve your throw instead, use Perfect throw.</p>`}
+    ${lockOn && !TUNEUI.gain ? `<p class="note" style="margin:4px 0">Your flight circle is locked on the Maths tab, so tuning can’t change the thickness, which is usually what helps most.</p><div class="row"><button class="btn go2" id="tuneUnlock">Unlock and tune again</button></div>` : ''}
     ${rows ? `<ul class="chglist">${rows}</ul>
-    <p class="note" style="margin:6px 0">Circle ${ma.D.toFixed(1)} → ${mb.D.toFixed(1)} m · mass ${ma.mass.toFixed(0)} → ${mb.mass.toFixed(0)} g</p>
-    <div class="seg" role="group" aria-label="Compare designs"><button id="tuneMine" aria-pressed="${TUNEUI.mode === 'mine'}">Show mine</button><button id="tuneTuned" aria-pressed="${TUNEUI.mode === 'tuned'}">Show tuned</button></div>
-    <div class="row"><button class="btn go2" id="tuneKeep">Keep tuned</button><button class="btn" id="tuneDiscard">Back to mine</button>${TUNEUI.gain ? '<button class="btn" id="tuneAgain">Tune again</button>' : ''}</div>` :
+    ${!shp ? '' : `<p class="note" style="margin:6px 0">Circle ${ma.D.toFixed(1)} → ${mb.D.toFixed(1)} m · mass ${ma.mass.toFixed(0)} → ${mb.mass.toFixed(0)} g</p>`}
+    <div class="seg" role="group" aria-label="Compare designs"><button id="tuneMine" aria-pressed="${TUNEUI.mode === 'mine'}">Show ${shp ? 'mine' : 'my throw'}</button><button id="tuneTuned" aria-pressed="${TUNEUI.mode === 'tuned'}">Show ${shp ? 'tuned' : 'new throw'}</button></div>
+    <div class="row"><button class="btn go2" id="tuneKeep">Keep ${shp ? 'tuned' : 'new throw'}</button><button class="btn" id="tuneDiscard">Back to mine</button>${TUNEUI.gain ? '<button class="btn" id="tuneAgain">Tune again</button>' : ''}</div>` :
     `<div class="row"><button class="btn" id="tuneDiscard">Close</button></div>`}
-    ${rows ? `<p class="note" style="margin:4px 0 0">The rating counts how many of 81 ordinary throws come back, so it doesn't depend on one lucky throw.${thr ? ' The throw was then set to suit the new shape.' : ''}${P.wind > 2.3 ? ' Today’s wind is strong for a boomerang: try a calmer moment.' : ''} It's the simulator's best guess, so test-throw it.</p>` : ''}`;
+    ${rows ? `<p class="note" style="margin:4px 0 0">The rating counts how many of 81 ordinary throws come back, so it doesn't depend on one lucky throw.${thr && shp ? ' The throw was then set to suit the new shape.' : ''}${P.wind > 2.3 ? ' Today’s wind is strong for a boomerang: try a calmer moment.' : ''} It's the simulator's best guess, so test-throw it.</p>` : ''}`;
   box.hidden = false;
 }
 document.addEventListener('click', e => {
   const id = e.target.id;
   if (id === 'tune' || id === 'tune2') tuneBoomerang(false);
   if (id === 'tuneAgain') tuneBoomerang(true);
+  if (id === 'tuneUnlock') { if (TUNEUI.mode !== 'mine') setDesign(TUNEUI.mine); hideTune(); lockOn = false; syncInputs(); tuneBoomerang(false); }
   if (id === 'tuneMine') showTuned('mine');
   if (id === 'tuneTuned') showTuned('tuned');
   if (id === 'tuneKeep') { if (TUNEUI.mode !== 'tuned') setDesign(TUNEUI.tuned); hideTune(); pushHistory(); }
