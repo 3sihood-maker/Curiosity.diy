@@ -37,6 +37,7 @@ const ITEMS=[
  {src:'g34.webp',title:'Planetary gear fidget',tool:'Crazy Fidget Maker',href:'/crazy-fidget-maker.html',cat:'threed'},
  {src:'g36.webp',title:'Three-gear drawing machine',tool:'3D Contraptions',href:'/3d-contraptions.html',cat:'threed'},
  {src:'g37.webp',title:'Six-gear drawing machine',tool:'3D Contraptions',href:'/3d-contraptions.html',cat:'threed'},
+ {src:'g45.webp',title:'Macro flight through a drawing machine',tool:'3D Contraptions film',href:'/drawing-machine-film/',cat:'threed'},
  {src:'g35.webp',title:'Aperiodic tile puzzle',tool:'The Curious 3D Puzzle Maker',href:'/puzzle-3d.html',cat:'threed'},
  {src:'g38.webp',title:'Delta-wing glider',tool:'Fun Flying Objects',href:'/fun-flying-objects.html',cat:'threed'},
  {src:'g39.webp',title:'Balsa-style glider',tool:'Fun Flying Objects',href:'/fun-flying-objects.html',cat:'threed'},
