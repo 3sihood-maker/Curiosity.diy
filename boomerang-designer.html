@@ -220,7 +220,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
       </div>
       <p class="legend"><span><i style="background:#5f9f47"></i>likely to fly well</span><span><i style="background:#e0a032"></i>may struggle</span><span><i style="background:#cc4a2e"></i>unlikely to fly or print</span></p>
       <p class="legend" style="margin-top:-2px">Slider colours are worked out from the flight maths and print limits for the design as it stands, so they shift as you change it.</p>
-      <p class="legend" style="margin-top:-2px"><span><b>Flight rating:</b> It flies 81 ordinary throws on the computer (three spins, speeds, lay-overs and heights) and counts how many come back. Three printed boomerangs that really fly score 12–33%. Five that failed score 0–14%, so anything near the middle could go either way. Test-throw to be sure.</span></p>
+      <p class="legend" style="margin-top:-2px"><span><b>Flight rating:</b> It flies 81 ordinary throws on the computer (three spins, speeds, lay-overs and heights) and counts how many come back. The three tested examples below, which really fly, score 15–50%. Five that failed score 0–14%, so anything near the middle could go either way. Test-throw to be sure.</span></p>
 
       <div class="grp" data-g="design">
       <div class="presets" id="presets" role="group" aria-label="Shape presets"></div>
@@ -385,7 +385,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   };
 
   const BASE = {
-    family: 'v', handed: 'right',
+    family: 'v', handed: 'right', trace: '',
     arms: 3, length: 105, sweep: 0,
     angle: 105, asym: 1.0, turn: 8, flare: 12,
     width: 42, tipWidth: 0.95, hubR: 22, fillet: 14,
@@ -420,6 +420,13 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     comet:     { label: 'Comet', family: 'novel', novel: 'comet', length: 178, width: 32, tipWidth: 0.95, thick: 3.2, fillet: 12, hubR: 22 },
     shape:     { label: 'Shapes', family: 'novel', novel: 'shape', shape: 'triangle', sides: 3, sideCurve: 0, reach: 0.75, length: 136, width: 24, tipWidth: 1.1, thick: 3.2, fillet: 10, hubR: 10 },
     letter:    { label: 'Letter', family: 'novel', novel: 'letter', letter: 'Y', length: 112, width: 26, tipWidth: 0.95, thick: 3.2, fillet: 10, hubR: 22 },
+  });
+  // Tested examples: printed in PLA, thrown and filmed coming back. The 3-blade and the two-blade are close relatives of
+  // the prints that were thrown, redrawn with this page's own controls; the hook keeps its traced outline exactly.
+  Object.assign(PRESETS, {
+    tested3:    { label: 'Tested 3-blade', tested: true, family: 'radial', arms: 3, length: 124, sweep: -12, width: 32, tipWidth: 1.3, thick: 3, hubR: 34, fillet: 15, fill: 0.5 },
+    testedHook: { label: 'Silady omega (traced)', tested: true, family: 'v', trace: 'hook', angle: 176, length: 200, asym: 1, turn: -58, flare: 52, width: 26, tipWidth: 0.95, thick: 4, hubR: 26, fill: 0.5 },
+    tested2:    { label: 'Tested two-blade', tested: true, family: 'v', angle: 90, length: 200, asym: 1.05, turn: -16, flare: 4, width: 32, tipWidth: 1.15, thick: 4, hubR: 24, fill: 0.68, ucOn: true },
   });
   function preset(name, over) { return Object.assign({}, BASE, PRESETS[name] || {}, over || {}); }
   const density = (P) => (MATERIALS[P.material] || MATERIALS.PLA).density;
@@ -541,6 +548,37 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   }
 
   // ---------- V family: one smoothed bent stick ----------
+  // outline of the hook traced from a Stephen Silady design, in 1/50 mm about its centre of area, at the size that was printed and thrown
+  const TRACES = { hook: [5007,0,5003,141,4990,281,4969,421,4940,558,4903,694,4858,828,4806,959,4748,1087,4684,1212,4613,1334,4537,1453,4456,1568,4280,1788,4186,1893,4037,2043,3828,2231,3606,2405,3375,2566,3076,2753,2832,2893,2584,3027,1144,3770,397,4164,26,4366,-278,4544,-516,4695,-747,4857,-969,5030,-1128,5168,-1231,5265,-1380,5415,-1475,5518,-1612,5680,-1698,5791,-1859,6022,-2006,6263,-2141,6510,-2519,7266,-2660,7589,-2720,7716,-2791,7838,-2832,7895,-2926,7999,-2980,8045,-3037,8085,-3099,8119,-3165,8145,-3233,8163,-3302,8173,-3373,8175,-3443,8169,-3512,8154,-3578,8131,-3641,8100,-3701,8062,-3755,8018,-3805,7969,-3893,7858,-3930,7798,-3993,7673,-4041,7540,-4071,7403,-4078,7333,-4080,7192,-4069,7051,-4043,6842,-4020,6703,-3991,6565,-3933,6362,-3812,6031,-3757,5902,-3696,5774,-3558,5529,-3402,5294,-3228,5073,-3135,4967,-2988,4815,-2833,4672,-2671,4536,-2504,4407,-2331,4285,-2155,4168,-1915,4021,-1546,3814,-1045,3557,-412,3248,733,2704,1299,2418,1670,2216,1974,2039,2272,1851,2503,1689,2722,1512,2826,1418,2926,1318,3021,1214,3110,1105,3192,990,3266,871,3333,747,3390,618,3457,418,3487,280,3498,210,3510,70,3512,0,3510,-71,3498,-211,3487,-281,3457,-418,3390,-618,3333,-747,3266,-871,3191,-990,3109,-1105,3021,-1214,2926,-1319,2826,-1418,2722,-1513,2502,-1689,2272,-1851,1974,-2039,1670,-2216,1299,-2419,733,-2704,-413,-3248,-1046,-3557,-1547,-3814,-1915,-4021,-2155,-4169,-2332,-4285,-2504,-4408,-2671,-4536,-2833,-4672,-2988,-4816,-3135,-4967,-3229,-5073,-3402,-5295,-3558,-5529,-3696,-5775,-3757,-5902,-3812,-6031,-3933,-6362,-3991,-6565,-4020,-6703,-4043,-6842,-4069,-7052,-4080,-7192,-4078,-7333,-4071,-7403,-4041,-7541,-3993,-7673,-3930,-7799,-3892,-7858,-3805,-7969,-3755,-8018,-3700,-8063,-3641,-8101,-3578,-8132,-3511,-8155,-3442,-8169,-3372,-8175,-3302,-8173,-3232,-8163,-3164,-8145,-3099,-8118,-3037,-8085,-2979,-8045,-2926,-7999,-2831,-7895,-2791,-7837,-2720,-7716,-2519,-7265,-2140,-6510,-2005,-6262,-1859,-6022,-1698,-5791,-1611,-5680,-1475,-5518,-1380,-5414,-1231,-5264,-1128,-5168,-968,-5030,-746,-4856,-516,-4695,-278,-4543,26,-4366,397,-4163,1145,-3769,2584,-3026,2832,-2892,3077,-2753,3376,-2566,3606,-2405,3828,-2231,4038,-2043,4186,-1892,4281,-1788,4457,-1568,4538,-1453,4613,-1334,4684,-1212,4748,-1087,4807,-958,4858,-827,4903,-694,4940,-558,4969,-420,4990,-281,5003,-141] };
+  function traceParts(name) {
+    const f = TRACES[name], ol = []; for (let i = 0; i < f.length; i += 2) ol.push([f[i] / 50, f[i + 1] / 50]);
+    const n = ol.length; let hi = 0, lo = 0;
+    for (let i = 0; i < n; i++) { const r = Math.hypot(ol[i][0], ol[i][1]); if (ol[i][1] > 0 && r > Math.hypot(ol[hi][0], ol[hi][1])) hi = i; if (ol[i][1] < 0 && (ol[lo][1] >= 0 || r > Math.hypot(ol[lo][0], ol[lo][1]))) lo = i; }
+    const seq = (a, b) => { const o = []; for (let i = a; ; i = (i + 1) % n) { o.push(ol[i]); if (i === b) break; } return o; };
+    const e1 = seq(hi, lo), e2 = seq(lo, hi), mx = e => Math.max(...e.map(p => p[0])), outer = mx(e1) > mx(e2) ? e1 : e2;
+    return { ol, outer, inner: outer === e1 ? e2 : e1, tips: [ol[hi], ol[lo]] };
+  }
+  const traceCache = {};
+  // A traced outline keeps its exact shape; only its size, thickness and blade section change.
+  function applyTrace(P, m) {
+    const tp = traceCache[P.trace] || (traceCache[P.trace] = traceParts(P.trace)), k = P.length / 200;
+    const sc = e => e.map(p => [p[0] * k, p[1] * k]), O = sc(tp.outer), I = sc(tp.inner), all = sc(tp.ol), tips = sc(tp.tips), n = all.length;
+    const near = (e, x, y) => { let b = 1e18, qx = 0, qy = 0; for (let i = 1; i < e.length; i++) { const ax = e[i - 1][0], ay = e[i - 1][1], dx = e[i][0] - ax, dy = e[i][1] - ay; let t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1); t = t < 0 ? 0 : t > 1 ? 1 : t; const px = ax + t * dx, py = ay + t * dy, d = (x - px) * (x - px) + (y - py) * (y - py); if (d < b) { b = d; qx = px; qy = py; } } return [Math.sqrt(b), qx, qy]; };
+    const inside = (x, y) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const a = all[i], b = all[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    const apY = O.map(p => { const w = near(I, p[0], p[1]); return [(p[0] + w[1]) / 2, (p[1] + w[2]) / 2]; }).reduce((a, b) => b[0] > a[0] ? b : a)[1];
+    m.arms.forEach((a, i) => { a.role = i ? 'dingle' : 'lift'; }); m.trace = P.trace;
+    m.evalRaw = (x, y, h) => {
+      const q = near(O, x, y), w = near(I, x, y), d = Math.min(q[0], w[0]), sdf = inside(x, y) ? -d : d; if (!h) return { sdf };
+      const t = q[0] / (q[0] + w[0] || 1), dy = (q[2] + w[2]) / 2 - apY, s = smoothstep(11 * k, -11 * k, dy);      // the leading edge swaps sides once, at the elbow
+      const kb = bevelK(P, Math.abs(dy), P.elbowTaper * 200 * k), H = section(t, P.thick, P, kb) * s + section(1 - t, P.thick, P, kb) * (1 - s);
+      let tw = 0; for (const p of tips) tw = Math.max(tw, smoothstep(19.5 * k, 5.2 * k, Math.hypot(x - p[0], y - p[1])));
+      return finishHeights(P, H, 0, sdf, tw);
+    };
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of all) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    m.bbox = [x0 - 5, y0 - 5, x1 + 5, y1 + 5];
+    m.eval = (x, y, h) => m.evalRaw(m.mirror * x, y, h); m.bboxWorld = m.mirror === 1 ? m.bbox : [-m.bbox[2], m.bbox[1], -m.bbox[0], m.bbox[3]];
+    return m;
+  }
   function buildV(P) {
     const steps = 60, a2 = P.angle / 2;
     const lift = bentStick(0, 0, -90 + a2, P.length, P.turn, P.flare, steps);
@@ -805,7 +843,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     return model;
   }
 
-  function makeModel(P) {
+  function makeModel(P) { const m = makeModel0(P); return P.trace && TRACES[P.trace] && P.family === 'v' ? applyTrace(P, m) : m; }
+  function makeModel0(P) {
     if (P.family === 'novel') {
       const model = { P, radial: false, arms: [], com: [0, 0] };
       makeNovel(P, model);
@@ -1276,7 +1315,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     return buf;
   }
 
-  const api = { SHAPES, tipShape, NOVEL, LETTERS, CLOSED, cutSpec, piece, splitFits, autoCut, bedFit, gridOutline, ringWidth, BASE, PRESETS, MATERIALS, preset, makeModel, sampleGrid, physics, lockThickness, mesh, finish, wholeLayers, steps, stlBinary, tipPoints, section, armGap, assess, density, RHO_AIR };
+  const api = { TRACES, SHAPES, tipShape, NOVEL, LETTERS, CLOSED, cutSpec, piece, splitFits, autoCut, bedFit, gridOutline, ringWidth, BASE, PRESETS, MATERIALS, preset, makeModel, sampleGrid, physics, lockThickness, mesh, finish, wholeLayers, steps, stlBinary, tipPoints, section, armGap, assess, density, RHO_AIR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BoomEngine = api;
 })(this);
 
@@ -1568,6 +1607,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
     let vars = P0.novel === 'shape' ? [thick, ['length', 8, 80, 185], ['width', 3, 20, 44], ['reach', 0.15, 0.2, 1.2], ['swirl', 10, -45, 45]]
       : [thick, ['length', 10, novel ? 60 : radial ? 50 : 80, radial ? 170 : novel ? 185 : 230], ['width', 3, 24, 64]]
         .concat(novel ? [['swirl', 10, -90, 90]] : radial ? [['sweep', 8, -30, 45]] : [['angle', 10, 40, 240], ['asym', 0.08, 0.6, 1.3]]);
+    if (P0.trace) vars = [thick, ['length', 10, 120, 205]];                 // a traced outline keeps its shape: only size and thickness can change
     if (!foil && P0.te > 0.24) vars.push(['te', 0.1, 0.2, 0.75]);          // long wedges are what stopped the early prints lifting
     if (P0.tipThin > 0.01) vars.push(['tipThin', 0.08, 0, 0.4]);
     if (S0.lockTarget) vars = vars.filter(v => v[0] !== 'thick');
@@ -1792,8 +1832,8 @@ function buildControls() {
   const radial = P.family === 'radial', novel = P.family === 'novel', shapeF = novel && P.novel === 'shape';
   const kind = shapeF ? (E.SHAPES[P.shape] || {}).kind : '';
   const stretch = lobeNames().map((nm, i) => ['st' + (i + 1), nm + ' length', 0.6, 1.5, 0.01, pct, i ? '' : 'stretch any arm out or pull it in; the balance and flight are worked out again']);
-  if (novel) P.split = false;
-  $('shapeHelp').textContent = novel
+  const traced = !!P.trace; if (novel || traced) P.split = false;
+  $('shapeHelp').textContent = traced ? 'This outline is traced from a Stephen Silady design, so its shape stays exactly as it is. You can change its size, thickness and blade section. At this size it was printed in PLA, weighed 29 g and came back.' : novel
     ? (NOVEL_HELP[P.novel] || '') + ' Each part’s leading edge is worked out from the spin. Experimental: none of these has come back in a real throw yet, so check the flight rating and test-throw gently.'
     : radial
     ? 'Blades leave a central hub. Every blade gets the same shape and section; only the undercut, if you turn it on, goes on the blade you choose. Each blade’s leading edge faces the spin.'
@@ -1806,6 +1846,7 @@ function buildControls() {
     + (shapeF ? CTL.shapeS.filter(c => c[0] === 'sides' ? ['poly', 'circle', 'flower', 'star'].includes(kind) : c[0] === 'reach' ? ['poly', 'circle'].includes(kind) : c[0] === 'sideCurve' ? kind !== 'circle' && kind !== 'flower' : true)
         .map(c => c[0] === 'sides' && kind !== 'poly' ? ['sides', { flower: 'Petals', circle: 'Arms', star: 'Points' }[kind], kind === 'star' ? 5 : 3, 8, 1, v => v, ''] : c[0] === 'sideCurve' && kind === 'heart' ? ['sideCurve', 'Heart width', -0.6, 0.6, 0.01, v => v < -0.04 ? 'narrow' : v > 0.04 ? 'wide' : 'classic', ''] : c[0] === 'sideCurve' && kind === 'crescent' ? ['sideCurve', 'Curl', -0.6, 0.8, 0.01, v => v < -0.04 ? 'open' : v > 0.04 ? 'curled' : 'classic', ''] : c).concat(CTL.shapeAll).map(slider).join('')
         + `<div class="row"><button class="btn" id="reshuffle">New organic shape</button></div>`
+      : traced ? slider(['length', 'Size', 120, 205, 1, v => Math.round(v / 2) + '%', 'the whole outline, larger or smaller; 100% is the size that was thrown'])
       : (novel ? CTL.shapeN.concat(CTL.shapeAll) : (radial ? CTL.shapeR : CTL.shapeV).concat(CTL.shapeAll, radial ? CTL.hubR : CTL.elbowV)).map(slider).join(''))
     + (stretch.length ? '<p class="sub">Stretch the arms</p>' + stretch.map(slider).join('') : '');
   $('secCtl').innerHTML = CTL.sec.filter(c => P.sect !== 'aerofoil' || !['le', 'te', 'nose'].includes(c[0])).map(slider).join('');
@@ -1823,8 +1864,10 @@ function buildControls() {
     ${slider(CTL.split[0])}<div class="row"><button class="btn" id="autoCut">Auto position</button></div>
     <div class="seg" role="group" aria-label="Dovetails"><button id="tab1">1 dovetail</button><button id="tab2">2 dovetails</button></div>
     ${slider(CTL.split[1])}<p class="note" id="splitNote" style="margin:4px 0 0"></p>` : '';
-  $('split').disabled = novel;
-  if (novel) $('splitBox').innerHTML = '<p class="note" style="margin:6px 0">Two-piece printing isn’t available for novelty shapes yet. Make it smaller if it doesn’t fit.</p>';
+  for (const d of document.querySelectorAll('details')) { const t = d.querySelector('summary').textContent; if (t === 'Leading-edge undercut' || t === 'Tuning weights') d.hidden = traced; }
+  if (traced) { P.ucOn = false; P.wLift = P.wDingle = 0; }
+  $('split').disabled = novel || traced;
+  if (novel || traced) $('splitBox').innerHTML = '<p class="note" style="margin:6px 0">Two-piece printing isn’t available for ' + (traced ? 'the traced shape' : 'novelty shapes') + ' yet. Make it smaller if it doesn’t fit.</p>';
   $('ucArm').innerHTML = novel
     ? `<option value="lift">Part 1 only</option><option value="all">Every part</option>`
     : radial
@@ -1854,11 +1897,12 @@ function syncInputs() {
 
 // short names so all the shapes fit on two lines, even on a phone; the full name is the tooltip
 const CHIP = { bow: 'Bow', classic: 'Classic V', omega: 'Omega', keyhole: 'Keyhole', asym: 'Asymmetric', two: '2-blade', tri: '3-blade', cross: 'Cross', quad: '4-blade',
-  bolt: 'Bolt', star: 'Star', hurricane: 'Hurricane', trident: 'Trident', gull: 'Seagull', comet: 'Comet', letter: 'Letter', shape: 'Shapes' };
+  bolt: 'Bolt', star: 'Star', hurricane: 'Hurricane', trident: 'Trident', gull: 'Seagull', comet: 'Comet', letter: 'Letter', shape: 'Shapes', tested3: '3-blade', testedHook: 'Silady omega', tested2: 'Two-blade' };
 // two rows: bent sticks, then bladed (radial) shapes
 const chipRow = ks => '<div class="prow">' + ks.filter(k => E.PRESETS[k]).map(k => `<button class="chip" data-p="${k}" title="${E.PRESETS[k].label}" aria-label="${E.PRESETS[k].label}">${CHIP[k] || E.PRESETS[k].label}</button>`).join('') + '</div>';
-const allP = Object.keys(E.PRESETS), radialP = ['two', 'tri', 'quad', 'cross'];
+const allP = Object.keys(E.PRESETS).filter(k => !E.PRESETS[k].tested), radialP = ['two', 'tri', 'quad', 'cross'];
 $('presets').innerHTML = chipRow(allP.filter(k => E.PRESETS[k].family === 'v')) + chipRow(radialP.concat(allP.filter(k => E.PRESETS[k].family === 'radial' && !radialP.includes(k))))
+  + '<p class="plabel">Tested examples: printed, thrown and filmed coming back</p>' + chipRow(['tested3', 'testedHook', 'tested2'])
   + '<p class="plabel">Novelty shapes (experimental)</p>' + chipRow(['bolt', 'star', 'hurricane', 'trident']) + chipRow(['gull', 'comet', 'letter', 'shape']);
 $('presets').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
@@ -1866,7 +1910,7 @@ $('presets').addEventListener('click', e => {
   presetName = b.dataset.p; resetZoom();
   const keep = { handed: P.handed, CL: P.CL, throwKmh: P.throwKmh, tilt: P.tilt, bed: P.bed, target: P.target, material: P.material, split: P.split, tabs: P.tabs, clear: P.clear, spin: P.spin, elev: P.elev, aim: P.aim, wind: P.wind, person: P.person, layer: P.layer };
   P = Object.assign(E.preset(presetName), keep);
-  if (P.family === 'novel') P.split = false;
+  if (P.family === 'novel' || P.trace) P.split = false;
   if (P.split) doAutoCut(); else { buildControls(); update(); }
 });
 document.addEventListener('input', e => {
