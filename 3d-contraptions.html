@@ -9371,7 +9371,7 @@ document.getElementById('shrinkBtn').addEventListener('click',()=>{const on=docu
    Hardware rule carried over from the laser tool: clearances are ABSOLUTE millimetres and
    never scale with the machine.
    ========================================================================================== */
-var P3D_BUILD='printgear-13';
+var P3D_BUILD='printgear-14';
 var P3D_CLASSES=[
   {k:'gear', name:'Gears',               slot:2},
   {k:'arm',  name:'Arms',                slot:3},
@@ -10515,6 +10515,8 @@ function p3dKnob(){ var P=p3dCfg(), K=P3D_W, d=P.pinD, S0=P3D_S, H=K.KH, lift=2.
 function p3dKnobMesh(){ var k=p3dKnob(), n=40, tris=[], pr=k.prof, m=pr.length, pt=function(i,j){ var a=2*Math.PI*j/n, q=pr[i%m]; return [q[0]*Math.cos(a),q[0]*Math.sin(a),q[1]]; };
   for(var i=0;i<m;i++)for(var j=0;j<n;j++){ tris.push([pt(i,j),pt(i,j+1),pt(i+1,j+1)]); tris.push([pt(i,j),pt(i+1,j+1),pt(i+1,j)]); }
   return p3dOrient(tris); }
+/* the crank is always wider than the collar the knob sits on, whatever the pin size */
+function p3dCrankW(){ return Math.max(P3D_W.CRANKW,2*(p3dKnob().r2+1.2)); }
 function p3dKnobHole(x,y){ var P=p3dCfg(), k=p3dKnob(), hp=p3dHostProf(P.t,k.hs); return {x:x,y:y,shape:'c',ang:0,rings:hp?hp.rings:[[0,(P.pinD+P.press)/2],[P.t+k.hs,(P.pinD+P.press)/2]],boss:{r:k.rs,h:k.hs,r2:k.r2,h2:k.lift},kind:'host',knob:1}; }
 /* ---- winder + holder parts for printing; called from the parts builder ---- */
 function p3dExtraParts(R,c){ var P=p3dCfg(), K=P3D_W, pl=R.wind, add=function(p){ R.parts.push(p); };
@@ -10528,7 +10530,7 @@ function p3dExtraParts(R,c){ var P=p3dCfg(), K=P3D_W, pl=R.wind, add=function(p)
       var pin=gearOutline(K.NP,K.MW,20,-0.08,14).poly.map(function(q){return [q[0],q[1]];});
       flatPart('wind:pinion','winder pinion · '+K.NP+' teeth','wind',[pin,p3dDBore(P.pinD,P.press+0.1)],pl.pT,null);
       var br=p3dBracketLoops(pl); flatPart('wind:bracket#1','winder bracket','wind',br,P.t,null); flatPart('wind:bracket#2','winder bracket','wind',br,P.t,null);
-      flatPart('wind:crank','winder crank','wind',[p3dStadium(pl.rc,K.CRANKW),p3dDBore(P.pinD,P.press+0.1)],P.t,null,[p3dKnobHole(pl.rc,0)]);
+      flatPart('wind:crank','winder crank','wind',[p3dStadium(pl.rc,p3dCrankW()),p3dDBore(P.pinD,P.press+0.1)],P.t,null,[p3dKnobHole(pl.rc,0)]);
       flatPart('wind:spacer','winder spacer sleeve','pin',[p3dCirc(P.pinD/2+2.4,32),p3dCirc((P.pinD+P.free)/2/Math.cos(Math.PI/32),32)],Math.max(1,pl.spacer),null);
       var M=p3dPinMesh(P.pinD,pl.len), k='pin:winder shaft#1';
       add({key:k,label:'winder shaft · ⌀'+P.pinD+' × '+pl.len,cls:'pin',slot:p3dSlotFor(k,'pin'),loops:null,tris:M.tris,bad:0,w:pl.len,h:P.pinD,cx:pl.len/2,cy:0,z:M.z,th:M.z,lying:true});
@@ -10560,7 +10562,7 @@ function p3dSceneExtras(scene){ try{ var c=computeComplex(), P=p3dCfg(), K=P3D_W
           var pinL=gearOutline(K.NP,K.MW,20,-0.08,14).poly.map(function(q){return [q[0],q[1]];});
           var asmPin=plate([pinL,p3dDBore(P.pinD,0.2)],pl.pT,pl.up-pl.pT/2);
           var shaft=p3dToScene(p3dCyl(P.pinD/2,pl.uS,pl.uE,20),function(v){ return [v[2],v[0],v[1]]; });
-          var crank=plate([p3dStadium(pl.rc,K.CRANKW),p3dDBore(P.pinD,0.2)],P.t,pl.uC,null,[p3dKnobHole(pl.rc,0)]);
+          var crank=plate([p3dStadium(pl.rc,p3dCrankW()),p3dDBore(P.pinD,0.2)],P.t,pl.uC,null,[p3dKnobHole(pl.rc,0)]);
           var kn2=p3dKnob(), kM2=p3dSnapPin(kn2.under,false,'big'), kx0=pl.uC+P.t;
           var grip=p3dToScene(p3dKnobMesh(),function(v){ return [kx0+kn2.lift+v[2],v[0]+pl.rc,v[1]]; });
           var gpin=kM2.tris.map(function(tr){ var f=function(v){ return [kx0+kn2.pinTop-v[0],v[1]+pl.rc,v[2]-kM2.zc]; }; return [f(tr[0]),f(tr[2]),f(tr[1])]; });
